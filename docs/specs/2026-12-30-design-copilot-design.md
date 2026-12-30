@@ -47,6 +47,7 @@ ai-design-copilot-skill-for-ui-ux/
 │   └── logo.svg                         # Square high-contrast SVG mark with 10% safe margin
 ├── scripts/
 │   ├── build-ui.mjs                     # Bundles ui/src with @modelcontextprotocol/ext-apps into ui/dist/studio.html
+│   ├── seed-grammars.mjs                # Reproducible clean-room MIT grammar generator & verifier
 │   ├── install-local.mjs                # Installs/updates ~/.gemini/config/plugins/design-copilot
 │   └── standalone-studio.mjs            # Browser-tab studio launcher for non-Antigravity CLI agents
 ├── server/
@@ -87,27 +88,27 @@ ai-design-copilot-skill-for-ui-ux/
 
 1. **Zero network egress:** Neither the MCP server, the bundled `studio.html`, nor `SKILL.md` makes outbound internet requests. The only tool that touches an external URL is `learn_url`, and only when a user explicitly supplies a target URL to inspect locally with Playwright.
 2. **User state isolated from git:** Runtime user data (`taste-ledger.json`, active studio sessions, and custom learned grammars) lives in `${PLUGIN_DATA}` (`~/.gemini/config/plugin_data/design-copilot/` on Antigravity, or `~/.design-copilot/` in standalone CLI mode). No personal machine paths or personal preferences are stored inside the repository.
-3. **Permissive commercial-safe dependencies only:** All adapted upstream patterns come from MIT or Apache-2.0 sources (`emilkowalski/skills`, `VoltAgent/awesome-design-md`, `google-labs-code/design.md`, `tyfarrago-hub/taste` `ui-ux-pro-max` tables, and `arvindrk/extract-design-system`), documented in `THIRD_PARTY_NOTICES.md`. Libraries with non-commercial Commons Clause restrictions or mandatory commercial icon license keys are excluded from `craft-floor.md`.
+3. **Permissive commercial-safe dependencies and clean-room seeds only:** All adapted upstream patterns come strictly from pure MIT or Apache-2.0 files (`emilkowalski/skills`, pure-MIT `version: alpha` structural ratios from `VoltAgent/awesome-design-md`, `google-labs-code/design.md`, `tyfarrago-hub/taste` `ui-ux-pro-max` open font/palette tables, and `arvindrk/extract-design-system`), documented in `THIRD_PARTY_NOTICES.md`. Any upstream file carrying a secondary `getdesign.md License` header is strictly excluded, as are component libraries with Commons Clause restrictions or mandatory paid icon license keys. Proprietary fonts (`Söhne`, `SF Pro`, `Cereal`) and trademarked brand palettes are replaced with open web fonts (`Geist`, `Plus Jakarta Sans`, `Inter`, `Instrument Serif`, `JetBrains Mono`) and neutral semantic palettes via `scripts/seed-grammars.mjs`.
 4. **Loopback authentication:** Whenever `server/index.mjs` binds an ephemeral `127.0.0.1` HTTP/SSE port for live React route syncing or browser pop-out, every HTTP and SSE request requires a per-session 24-byte random hex `?key=` token (exchanged for an `HttpOnly; SameSite=Strict` loopback cookie) and strict `Origin` checks so arbitrary browser tabs cannot read previews or mutate files.
 
 ## 4. Orthogonal Design Primitives
 
 ### 4.1 Ten Pre-Seeded Brand-Neutral Design Grammars (`references/grammars/*.json`)
 
-Each grammar stores structural math and plain-English mentor notes without brand logos, copyrighted assets, or trademarked skin names:
+Each grammar stores clean-room MIT structural math, open web-font pairings, and plain-English mentor notes without brand logos, proprietary font names, or `getdesign.md`-licensed material. Every grammar explicitly declares `surfaceContext` (`"app_ui"` vs `"marketing_landing"`) plus optional `contextOverrides` so product dashboards and operational screens never inherit marketing-page hero gradients or oversized landing spacing:
 
-| Grammar Slug | Structural Signature | Best-Fit Project Types |
-| :--- | :--- | :--- |
-| `precision-dark` | Deep `#0a0b0d` canvas, 4-step charcoal elevation, `1px` 8%-white hairlines, `-0.03em` display tracking, single chromatic focus/CTA signal | `developer_tool`, `ai_tool`, `dashboard` |
-| `clean-fintech` | Crisp `#ffffff` / `#f6f9fc` surfaces, deep navy ink `#0d253d`, `tabular-nums` data alignment, light-weight negative-tracked display headings, `#e3e8ee` hairlines | `fintech`, `dashboard`, `saas_landing` |
-| `warm-marketplace` | Soft stone/paper ground, warm cream and white elevated cards, generous 24px-32px spacing rhythm, human sans hierarchy built around scannable facts | `marketplace`, `consumer_web`, `real_estate` |
-| `high-density-ops` | Tight 4px/8px grid, slate-on-bone contrast, compact 32px controls, zero decorative shadows, semantic status-only color | `dashboard`, `internal_tool`, `trading_analytics` |
-| `stark-monochrome` | High-contrast black and paper white, geometric sans paired with crisp monospace metadata, `1px` ruled drafting-grid borders, zero drop shadows | `developer_tool`, `saas_landing`, `docs` |
-| `keyboard-launcher` | Translucent dark surface ladder, crisp `kbd` shortcut chips, command-first focal bar, sub-180ms `ease-out` micro-transitions | `ai_tool`, `developer_tool`, `productivity` |
-| `calm-workspace` | Warm `#fbfbfa` paper canvas, low-contrast stone dividers, `65ch` reading measure, subtle tonal hover fills instead of box borders | `productivity`, `docs`, `knowledge_app` |
-| `tactile-consumer` | Generous optical radii (`14px-20px`), soft multi-layer ambient elevation, >=40% negative space floor, large high-confidence display type | `consumer_web`, `mobile_app`, `marketing` |
-| `editorial-paper` | Warm ivory ground, high-contrast serif headline + clean sans body pairing, crisp ink rules, calm narrative pacing | `ai_tool`, `editorial`, `saas_landing` |
-| `cinematic-stage` | Alternating dark-stage showcase bands and paper-white reading bands, pure high-contrast pill CTAs, media-forward framing | `creative_tool`, `marketing`, `portfolio` |
+| Grammar Slug | Default Context | Clean-Room Provenance & Structural Signature | Best-Fit Project Types |
+| :--- | :--- | :--- | :--- |
+| `precision-dark` | `app_ui` | Pure-MIT issue-tracker proportions (`#0a0b0d` canvas, 4-step charcoal elevation, `1px` 8%-white hairlines, `-0.03em` `Geist`/`Inter` display tracking, single chromatic focus/CTA signal) | `developer_tool`, `ai_tool`, `dashboard` |
+| `clean-fintech` | `app_ui` | Pure-MIT payment-console proportions (`#ffffff` / `#f6f9fc` surfaces, deep navy ink `#0d253d`, `tabular-nums`, `Plus Jakarta Sans` + `Inter`, `#e3e8ee` hairlines, zero hero mesh gradients in `app_ui`) | `fintech`, `dashboard`, `saas_landing` |
+| `warm-marketplace` | `app_ui` | Pure-MIT hospitality/listing proportions (warm stone/paper ground, cream and white elevated cards, 24px-32px rhythm, neutral semantic accent replacing trademarked brand reds) | `marketplace`, `consumer_web`, `real_estate` |
+| `high-density-ops` | `app_ui` | Clean-room synthesis from pure-MIT banking consoles (`mercury`/`wise`) + open token scales (tight 4px/8px grid, slate-on-bone contrast, compact 32px controls, semantic status-only color) | `dashboard`, `internal_tool`, `trading_analytics` |
+| `stark-monochrome` | `app_ui` | Pure-MIT edge-platform proportions (black and paper-white contrast, `Geist` sans + `JetBrains Mono` metadata, `1px` drafting-grid rules, zero drop shadows or hero meshes in `app_ui`) | `developer_tool`, `saas_landing`, `docs` |
+| `keyboard-launcher` | `app_ui` | Pure-MIT desktop-launcher proportions (translucent dark surface ladder, crisp `kbd` shortcut chips, command-first focal bar, sub-180ms `ease-out` micro-transitions) | `ai_tool`, `developer_tool`, `productivity` |
+| `calm-workspace` | `app_ui` | Clean-room paper-workspace math (warm `#fbfbfa` paper canvas, low-contrast `#e8e7e3` stone dividers, `65ch` reading measure, quiet tonal hover fills; excludes marketing-page navy banners) | `productivity`, `docs`, `knowledge_app` |
+| `tactile-consumer` | `marketing_landing` | Pure-MIT hardware-showcase proportions (optical radii `14px-20px`, subtle ambient elevation, >=40% negative space floor, high-confidence display scale) | `consumer_web`, `mobile_app`, `marketing` |
+| `editorial-paper` | `marketing_landing` | Clean-room research-journal math + `ui-ux-pro-max` serif+sans pairing (warm ivory `#faf9f5` ground, `Instrument Serif` / `Newsreader` headlines + `Inter` body, crisp ink rules) | `ai_tool`, `editorial`, `saas_landing` |
+| `cinematic-stage` | `marketing_landing` | Pure-MIT creative-showcase proportions (alternating dark-stage showcase bands and paper-white reading bands, pure high-contrast pill CTAs, media-forward framing) | `creative_tool`, `marketing`, `portfolio` |
 
 Each grammar JSON follows a normalized token schema:
 
@@ -115,6 +116,8 @@ Each grammar JSON follows a normalized token schema:
 {
   "id": "clean-fintech",
   "name": "Clean Fintech",
+  "surfaceContext": "app_ui",
+  "provenance": "Clean-room structural distillation (MIT) with open Plus Jakarta Sans + Inter + JetBrains Mono stack",
   "summary": "Crisp white and cool-slate surfaces with deep navy ink, hairline borders, and tabular numbers that keep financial or metric-dense screens calm.",
   "whyItWorks": [
     "Replaces heavy gray shadows with 1px cool-slate hairlines so dense cards and tables never blur together.",
