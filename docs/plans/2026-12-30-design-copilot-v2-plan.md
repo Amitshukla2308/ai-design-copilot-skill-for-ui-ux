@@ -123,7 +123,7 @@
 - Modify: `README.md`
 - Modify: `tests/security-hygiene.test.mjs`
 
-- [ ] **Step 1: Update `tests/security-hygiene.test.mjs` to fail on any mention of external blogs/brands (`figma`, `linear`, `stripe`, `airbnb`, `vercel`, `raycast`, `notion`, `anthropic`, `runway`, `refactoring ui`, etc.)**
+- [ ] **Step 1: Update `tests/security-hygiene.test.mjs` to fail on any mention of external design blogs, third-party tutorials, or copied brand names**
 - [ ] **Step 2: Run `node --test tests/security-hygiene.test.mjs` to verify RED**
 - [ ] **Step 3: Purge legacy files/mentions, write first-principles `design-principles.md`, `functional-blueprints.md`, updated `SKILL.md`, and `README.md`, rebuild bundles, run full `npm test`, and reinstall via `npm run install:local`**
 - [ ] **Step 4: Launch live v2 Studio in browser, capture host-verified screenshots of `Compare 3` (expressive navigation + artistic variance) and `Focus Stage` (`Preset | Customise` on Typography/Color Theory/Brand + Selected Section Prompt), inspect visually, and commit**

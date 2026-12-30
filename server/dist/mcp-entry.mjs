@@ -239,10 +239,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path8) {
-  if (!path8)
+function getElementAtPath(obj, path7) {
+  if (!path7)
     return obj;
-  return path8.reduce((acc, key) => acc?.[key], obj);
+  return path7.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -491,11 +491,11 @@ function aborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path8, issues) {
+function prefixIssues(path7, issues) {
   return issues.map((iss) => {
     var _a;
     (_a = iss).path ?? (_a.path = []);
-    iss.path.unshift(path8);
+    iss.path.unshift(path7);
     return iss;
   });
 }
@@ -684,7 +684,7 @@ function treeifyError(error40, _mapper) {
     return issue2.message;
   };
   const result = { errors: [] };
-  const processError = (error41, path8 = []) => {
+  const processError = (error41, path7 = []) => {
     var _a, _b;
     for (const issue2 of error41.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
@@ -694,7 +694,7 @@ function treeifyError(error40, _mapper) {
       } else if (issue2.code === "invalid_element") {
         processError({ issues: issue2.issues }, issue2.path);
       } else {
-        const fullpath = [...path8, ...issue2.path];
+        const fullpath = [...path7, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -724,9 +724,9 @@ function treeifyError(error40, _mapper) {
   processError(error40);
   return result;
 }
-function toDotPath(path8) {
+function toDotPath(path7) {
   const segs = [];
-  for (const seg of path8) {
+  for (const seg of path7) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -14909,8 +14909,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path8) {
-      let input = path8;
+    function removeDotSegments(path7) {
+      let input = path7;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -14984,11 +14984,11 @@ var require_utils = __commonJS({
       }
       return output.join("");
     }
-    function removeDotSegmentsRelative(path8) {
-      if (path8 === "" || path8[0] === "/") {
-        return removeDotSegments(path8);
+    function removeDotSegmentsRelative(path7) {
+      if (path7 === "" || path7[0] === "/") {
+        return removeDotSegments(path7);
       }
-      const segments = path8.split("/");
+      const segments = path7.split("/");
       const last = segments.length - 1;
       const output = [];
       let trailingDirectory = false;
@@ -15351,8 +15351,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path8 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path8 && path8 !== "/" ? path8 : void 0;
+        const path7 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path7 && path7 !== "/" ? path7 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -18916,12 +18916,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f2;
     };
-    function addFormats(ajv, list, fs8, exportName) {
+    function addFormats(ajv, list, fs7, exportName) {
       var _a;
       var _b;
       (_a = (_b = ajv.opts.code).formats) !== null && _a !== void 0 ? _a : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f2 of list)
-        ajv.addFormat(f2, fs8[f2]);
+        ajv.addFormat(f2, fs7[f2]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -18930,11 +18930,11 @@ var require_dist = __commonJS({
 });
 
 // server/index.mjs
-import fs7 from "node:fs";
+import fs6 from "node:fs";
 import os from "node:os";
-import path7 from "node:path";
+import path6 from "node:path";
 import crypto2 from "node:crypto";
-import { fileURLToPath as fileURLToPath2 } from "node:url";
+import { fileURLToPath } from "node:url";
 
 // node_modules/zod/v3/external.js
 var external_exports = {};
@@ -19414,8 +19414,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path8, errorMaps, issueData } = params;
-  const fullPath = [...path8, ...issueData.path || []];
+  const { data, path: path7, errorMaps, issueData } = params;
+  const fullPath = [...path7, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -19531,11 +19531,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path8, key) {
+  constructor(parent, value, path7, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path8;
+    this._path = path7;
     this._key = key;
   }
   get path() {
@@ -23119,11 +23119,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path8) {
-  if (path8.length === 0) {
+function getDotPath(path7) {
+  if (path7.length === 0) {
     return "object root";
   }
-  return path8.reduce((acc, seg, index) => {
+  return path7.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -30613,36 +30613,8 @@ function exportOptionDesignArtifacts({ targetDir, option, hardVetoes = [] }) {
 }
 
 // server/ledger.mjs
-import fs3 from "node:fs";
-import path3 from "node:path";
-
-// server/grammars.mjs
 import fs2 from "node:fs";
 import path2 from "node:path";
-import { fileURLToPath } from "node:url";
-function findPluginRoot(startDir) {
-  let cur = startDir;
-  for (let i = 0; i < 4; i++) {
-    if (fs2.existsSync(path2.join(cur, "plugin.json"))) return cur;
-    const parent = path2.dirname(cur);
-    if (parent === cur) break;
-    cur = parent;
-  }
-  return path2.resolve(startDir, "..");
-}
-var ROOT = findPluginRoot(path2.dirname(fileURLToPath(import.meta.url)));
-var DEFAULT_GRAMMARS_DIR = path2.join(ROOT, "skills/design-copilot/references/grammars");
-var DEFAULT_DATA_DIR = path2.join(ROOT, "skills/design-copilot/references/data");
-
-// server/ledger.mjs
-var ALL_TOPOLOGIES = Object.freeze([
-  "split-workbench",
-  "editorial-narrative",
-  "canvas-command",
-  "comparative-matrix",
-  "guided-flow",
-  "dense-ledger"
-]);
 var VETO_CATALOG = Object.freeze({
   "no-drop-shadows": {
     id: "no-drop-shadows",
@@ -30667,7 +30639,7 @@ var VETO_CATALOG = Object.freeze({
 });
 function createEmptyLedger() {
   return {
-    version: 1,
+    version: 2,
     updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
     contextualAffinities: {},
     exposureCounts: {},
@@ -30677,15 +30649,13 @@ function createEmptyLedger() {
   };
 }
 function getLedgerPath(dataDir) {
-  return path3.join(dataDir, "taste-ledger.json");
+  return path2.join(dataDir, "taste-ledger.json");
 }
 function loadLedger(dataDir) {
   const filePath = getLedgerPath(dataDir);
-  if (!fs3.existsSync(filePath)) {
-    return createEmptyLedger();
-  }
+  if (!fs2.existsSync(filePath)) return createEmptyLedger();
   try {
-    const raw = JSON.parse(fs3.readFileSync(filePath, "utf8"));
+    const raw = JSON.parse(fs2.readFileSync(filePath, "utf8"));
     return {
       ...createEmptyLedger(),
       ...raw,
@@ -30697,23 +30667,20 @@ function loadLedger(dataDir) {
   }
 }
 function saveLedger(dataDir, ledger) {
-  fs3.mkdirSync(dataDir, { recursive: true });
+  fs2.mkdirSync(dataDir, { recursive: true });
   const filePath = getLedgerPath(dataDir);
   const tmpPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-  const payload = {
-    ...ledger,
-    updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-  };
-  fs3.writeFileSync(tmpPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
-  fs3.renameSync(tmpPath, filePath);
+  const payload = { ...ledger, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
+  fs2.writeFileSync(tmpPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
+  fs2.renameSync(tmpPath, filePath);
 }
 function computeTasteDelta({
   sessionId,
-  projectType = "dashboard",
+  projectType = "general",
   initialGrammar,
   finalGrammarId,
   finalDials = {},
-  selectedTopology = "split-workbench",
+  selectedTopology = "asymmetric-editorial",
   rejectedGrammars = []
 } = {}) {
   const startDials = initialGrammar?.dialsDefault || {};
@@ -30761,7 +30728,7 @@ function computeTasteDelta({
 }
 function recordLockOutcome({ dataDir, delta }) {
   const ledger = loadLedger(dataDir);
-  const pType = delta.projectType || "dashboard";
+  const pType = delta.projectType || "general";
   if (!ledger.contextualAffinities[pType]) {
     ledger.contextualAffinities[pType] = {
       grammars: {},
@@ -30782,10 +30749,7 @@ function recordLockOutcome({ dataDir, delta }) {
   bucket.topologies[delta.selectedTopology] = Number(
     ((bucket.topologies[delta.selectedTopology] || 0) + 1).toFixed(4)
   );
-  bucket.dialPreferences = {
-    ...bucket.dialPreferences,
-    ...delta.finalDials || {}
-  };
+  bucket.dialPreferences = { ...bucket.dialPreferences, ...delta.finalDials || {} };
   ledger.exposureCounts[delta.finalGrammarId] = (ledger.exposureCounts[delta.finalGrammarId] || 0) + 1;
   const existingVetoIds = new Set(ledger.hardVetoes.map((v2) => v2.id));
   let pendingVetoCandidate = null;
@@ -30819,15 +30783,13 @@ function confirmVeto({ dataDir, ruleId, accept }) {
   const ledger = loadLedger(dataDir);
   const spec = VETO_CATALOG[ruleId];
   if (!spec) return ledger;
-  if (accept) {
-    if (!ledger.hardVetoes.some((v2) => v2.id === ruleId)) {
-      ledger.hardVetoes.push({
-        id: spec.id,
-        label: spec.label,
-        rule: spec.rule,
-        confirmedAt: (/* @__PURE__ */ new Date()).toISOString()
-      });
-    }
+  if (accept && !ledger.hardVetoes.some((v2) => v2.id === ruleId)) {
+    ledger.hardVetoes.push({
+      id: spec.id,
+      label: spec.label,
+      rule: spec.rule,
+      confirmedAt: (/* @__PURE__ */ new Date()).toISOString()
+    });
   }
   ledger.rejectionStreaks[ruleId] = { count: 0, sessions: [] };
   saveLedger(dataDir, ledger);
@@ -30841,25 +30803,25 @@ function removeVeto({ dataDir, ruleId }) {
 }
 
 // server/slop-checker.mjs
-import fs4 from "node:fs";
-import path4 from "node:path";
+import fs3 from "node:fs";
+import path3 from "node:path";
 var UI_EXTENSIONS = /* @__PURE__ */ new Set([".tsx", ".jsx", ".html", ".vue", ".svelte", ".css"]);
 var IGNORED_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "build", ".next", "coverage", "prototypes"]);
 function collectUiFiles(targetPath) {
-  if (!fs4.existsSync(targetPath)) return [];
-  const stat = fs4.statSync(targetPath);
+  if (!fs3.existsSync(targetPath)) return [];
+  const stat = fs3.statSync(targetPath);
   if (stat.isFile()) {
-    return UI_EXTENSIONS.has(path4.extname(targetPath).toLowerCase()) ? [targetPath] : [];
+    return UI_EXTENSIONS.has(path3.extname(targetPath).toLowerCase()) ? [targetPath] : [];
   }
   const results = [];
   function walk(dir) {
-    for (const entry of fs4.readdirSync(dir, { withFileTypes: true })) {
+    for (const entry of fs3.readdirSync(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
         if (!IGNORED_DIRS.has(entry.name)) {
-          walk(path4.join(dir, entry.name));
+          walk(path3.join(dir, entry.name));
         }
-      } else if (UI_EXTENSIONS.has(path4.extname(entry.name).toLowerCase())) {
-        results.push(path4.join(dir, entry.name));
+      } else if (UI_EXTENSIONS.has(path3.extname(entry.name).toLowerCase())) {
+        results.push(path3.join(dir, entry.name));
       }
     }
   }
@@ -30867,15 +30829,15 @@ function collectUiFiles(targetPath) {
   return results;
 }
 function hasTokensCssNearby(targetPath, designMdPath) {
-  const baseDir = fs4.existsSync(targetPath) && fs4.statSync(targetPath).isDirectory() ? targetPath : path4.dirname(targetPath);
-  if (fs4.existsSync(path4.join(baseDir, "tokens.css"))) return true;
-  if (designMdPath && fs4.existsSync(path4.join(path4.dirname(designMdPath), "tokens.css"))) return true;
+  const baseDir = fs3.existsSync(targetPath) && fs3.statSync(targetPath).isDirectory() ? targetPath : path3.dirname(targetPath);
+  if (fs3.existsSync(path3.join(baseDir, "tokens.css"))) return true;
+  if (designMdPath && fs3.existsSync(path3.join(path3.dirname(designMdPath), "tokens.css"))) return true;
   return false;
 }
 function checkSlop({ targetPath, designMdPath, hardVetoes = [] } = {}) {
   const files = collectUiFiles(targetPath);
   const hasTokens = hasTokensCssNearby(targetPath, designMdPath);
-  const designMdText = designMdPath && fs4.existsSync(designMdPath) ? fs4.readFileSync(designMdPath, "utf8") : "";
+  const designMdText = designMdPath && fs3.existsSync(designMdPath) ? fs3.readFileSync(designMdPath, "utf8") : "";
   const vetoIds = new Set(
     (hardVetoes || []).map((v2) => typeof v2 === "string" ? v2 : v2.id).filter(Boolean)
   );
@@ -30884,9 +30846,9 @@ function checkSlop({ targetPath, designMdPath, hardVetoes = [] } = {}) {
   const findings = [];
   const seenFontFamilies = /* @__PURE__ */ new Set();
   for (const filePath of files) {
-    const baseName = path4.basename(filePath).toLowerCase();
+    const baseName = path3.basename(filePath).toLowerCase();
     const isTokenFile = baseName === "tokens.css" || baseName.endsWith(".tokens.css");
-    const content = fs4.readFileSync(filePath, "utf8");
+    const content = fs3.readFileSync(filePath, "utf8");
     const lines = content.split(/\r?\n/);
     let shadowDepthInComponent = 0;
     lines.forEach((line, idx) => {
@@ -31002,8 +30964,8 @@ function checkSlop({ targetPath, designMdPath, hardVetoes = [] } = {}) {
 }
 
 // server/url-learner.mjs
-import fs5 from "node:fs";
-import path5 from "node:path";
+import fs4 from "node:fs";
+import path4 from "node:path";
 function rgbToHex(input, fallback = "#ffffff") {
   if (!input) return fallback;
   const s = String(input).trim();
@@ -31229,10 +31191,10 @@ async function learnFromUrl({
     projectTypes,
     surfaceContext
   });
-  const outDir = path5.join(dataDir, "custom-grammars");
-  fs5.mkdirSync(outDir, { recursive: true });
-  const savedPath = path5.join(outDir, `${grammar.id}.json`);
-  fs5.writeFileSync(savedPath, JSON.stringify(grammar, null, 2) + "\n", "utf8");
+  const outDir = path4.join(dataDir, "custom-grammars");
+  fs4.mkdirSync(outDir, { recursive: true });
+  const savedPath = path4.join(outDir, `${grammar.id}.json`);
+  fs4.writeFileSync(savedPath, JSON.stringify(grammar, null, 2) + "\n", "utf8");
   return {
     ok: true,
     grammar,
@@ -31243,8 +31205,8 @@ async function learnFromUrl({
 // server/bridge.mjs
 import http from "node:http";
 import crypto from "node:crypto";
-import fs6 from "node:fs";
-import path6 from "node:path";
+import fs5 from "node:fs";
+import path5 from "node:path";
 function parseCookies(cookieHeader = "") {
   const out = {};
   for (const part of cookieHeader.split(";")) {
@@ -31300,8 +31262,8 @@ async function startBridgeServer({ runtime, pluginRoot }) {
       }
       const cookieHeaders = queryKey === key ? { "Set-Cookie": `dc_key=${key}; HttpOnly; SameSite=Strict; Path=/` } : {};
       if (req.method === "GET" && urlObj.pathname === "/") {
-        const distHtmlPath = path6.join(pluginRoot, "ui/dist/studio.html");
-        const html = fs6.existsSync(distHtmlPath) ? fs6.readFileSync(distHtmlPath, "utf8") : "<!DOCTYPE html><html><body><h1>Design Copilot Studio</h1></body></html>";
+        const distHtmlPath = path5.join(pluginRoot, "ui/dist/studio.html");
+        const html = fs5.existsSync(distHtmlPath) ? fs5.readFileSync(distHtmlPath, "utf8") : "<!DOCTYPE html><html><body><h1>Design Copilot Studio</h1></body></html>";
         res.writeHead(200, {
           ...cookieHeaders,
           "Content-Type": "text/html; charset=utf-8",
@@ -31394,25 +31356,25 @@ async function startBridgeServer({ runtime, pluginRoot }) {
 }
 
 // server/index.mjs
-function findPluginRoot2(startDir) {
+function findPluginRoot(startDir) {
   let cur = startDir;
   for (let i = 0; i < 4; i++) {
-    if (fs7.existsSync(path7.join(cur, "plugin.json"))) return cur;
-    const parent = path7.dirname(cur);
+    if (fs6.existsSync(path6.join(cur, "plugin.json"))) return cur;
+    const parent = path6.dirname(cur);
     if (parent === cur) break;
     cur = parent;
   }
-  return path7.resolve(startDir, "..");
+  return path6.resolve(startDir, "..");
 }
-var THIS_DIR = path7.dirname(fileURLToPath2(import.meta.url));
-var DEFAULT_PLUGIN_ROOT = findPluginRoot2(THIS_DIR);
+var THIS_DIR = path6.dirname(fileURLToPath(import.meta.url));
+var DEFAULT_PLUGIN_ROOT = findPluginRoot(THIS_DIR);
 var APP_URI = "ui://design-copilot/studio.html";
 function detectRepoMode(repoPath) {
-  if (!repoPath || !fs7.existsSync(repoPath)) {
+  if (!repoPath || !fs6.existsSync(repoPath)) {
     return { mode: "greenfield", detectedFiles: [] };
   }
   const candidates = ["DESIGN.md", "tokens.css", "app/globals.css", "src/index.css"];
-  const detectedFiles = candidates.filter((rel) => fs7.existsSync(path7.join(repoPath, rel)));
+  const detectedFiles = candidates.filter((rel) => fs6.existsSync(path6.join(repoPath, rel)));
   const hasExplicitLock = detectedFiles.includes("DESIGN.md") || detectedFiles.includes("tokens.css");
   return {
     mode: hasExplicitLock ? "existing-repo" : "greenfield",
@@ -31457,33 +31419,33 @@ Section (${section.kind} - ${section.label}): ${prompt}`
   }
 }
 async function createStudioRuntime({
-  dataDir = process.env.DESIGN_COPILOT_DATA_DIR || path7.join(os.homedir(), ".design-copilot"),
+  dataDir = process.env.DESIGN_COPILOT_DATA_DIR || path6.join(os.homedir(), ".design-copilot"),
   pluginRoot = DEFAULT_PLUGIN_ROOT
 } = {}) {
-  fs7.mkdirSync(dataDir, { recursive: true });
-  const sessionsDir = path7.join(dataDir, "sessions");
-  fs7.mkdirSync(sessionsDir, { recursive: true });
+  fs6.mkdirSync(dataDir, { recursive: true });
+  const sessionsDir = path6.join(dataDir, "sessions");
+  fs6.mkdirSync(sessionsDir, { recursive: true });
   let bridge = null;
   let latestSessionId = null;
-  const latestPtrPath = path7.join(dataDir, "latest-session.json");
-  if (fs7.existsSync(latestPtrPath)) {
+  const latestPtrPath = path6.join(dataDir, "latest-session.json");
+  if (fs6.existsSync(latestPtrPath)) {
     try {
-      latestSessionId = JSON.parse(fs7.readFileSync(latestPtrPath, "utf8")).sessionId || null;
+      latestSessionId = JSON.parse(fs6.readFileSync(latestPtrPath, "utf8")).sessionId || null;
     } catch {
     }
   }
   function readSession(sessionId) {
     const id = sessionId || latestSessionId;
     if (!id) return null;
-    const p2 = path7.join(sessionsDir, `${id}.json`);
-    if (!fs7.existsSync(p2)) return null;
-    return JSON.parse(fs7.readFileSync(p2, "utf8"));
+    const p2 = path6.join(sessionsDir, `${id}.json`);
+    if (!fs6.existsSync(p2)) return null;
+    return JSON.parse(fs6.readFileSync(p2, "utf8"));
   }
   function writeSession(session) {
-    const p2 = path7.join(sessionsDir, `${session.sessionId}.json`);
-    fs7.writeFileSync(p2, JSON.stringify(session, null, 2) + "\n", "utf8");
+    const p2 = path6.join(sessionsDir, `${session.sessionId}.json`);
+    fs6.writeFileSync(p2, JSON.stringify(session, null, 2) + "\n", "utf8");
     latestSessionId = session.sessionId;
-    fs7.writeFileSync(latestPtrPath, JSON.stringify({ sessionId: session.sessionId }) + "\n", "utf8");
+    fs6.writeFileSync(latestPtrPath, JSON.stringify({ sessionId: session.sessionId }) + "\n", "utf8");
   }
   function activeOpt(session, optionId) {
     return session.options.find((o) => o.id === (optionId || session.selectedOptionId)) || session.options[0];
@@ -31808,7 +31770,7 @@ async function createStudioRuntime({
       if (!session) throw new Error(`Session not found: ${sessionId}`);
       const selectedOpt = activeOpt(session);
       const ledgerBefore = loadLedger(dataDir);
-      const targetDir = session.repoPath || path7.join(dataDir, "exports", session.sessionId);
+      const targetDir = session.repoPath || path6.join(dataDir, "exports", session.sessionId);
       const exported = exportOptionDesignArtifacts({
         targetDir,
         option: selectedOpt,
@@ -31934,8 +31896,8 @@ function createMcpServer(runtime) {
       _meta: { ui: { prefersBorder: false } }
     },
     async () => {
-      const htmlPath = process.env.DESIGN_COPILOT_HTML || path7.join(runtime.pluginRoot, "ui/dist/studio.html");
-      const text = fs7.existsSync(htmlPath) ? fs7.readFileSync(htmlPath, "utf8") : "<!DOCTYPE html><html><body><p>Run npm run build:ui first.</p></body></html>";
+      const htmlPath = process.env.DESIGN_COPILOT_HTML || path6.join(runtime.pluginRoot, "ui/dist/studio.html");
+      const text = fs6.existsSync(htmlPath) ? fs6.readFileSync(htmlPath, "utf8") : "<!DOCTYPE html><html><body><p>Run npm run build:ui first.</p></body></html>";
       return {
         contents: [
           {
@@ -32111,9 +32073,9 @@ function parseCliDataDir(argv) {
       if (val && !val.includes("${")) return val;
     }
   }
-  return process.env.DESIGN_COPILOT_DATA_DIR || path7.join(os.homedir(), ".design-copilot");
+  return process.env.DESIGN_COPILOT_DATA_DIR || path6.join(os.homedir(), ".design-copilot");
 }
-var isMain = process.argv[1] && path7.resolve(process.argv[1]) === path7.resolve(fileURLToPath2(import.meta.url));
+var isMain = process.argv[1] && path6.resolve(process.argv[1]) === path6.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const dataDir = parseCliDataDir(process.argv.slice(2));
   const runtime = await createStudioRuntime({ dataDir, pluginRoot: DEFAULT_PLUGIN_ROOT });

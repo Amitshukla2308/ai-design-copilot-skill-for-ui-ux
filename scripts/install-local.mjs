@@ -12,7 +12,6 @@ const ITEMS_TO_COPY = [
   'plugin.json',
   'mcp_config.json',
   'LICENSE',
-  'THIRD_PARTY_NOTICES.md',
   'README.md',
   'assets',
   'server/dist',
@@ -40,11 +39,23 @@ for (const rel of ['ui/dist/studio.html', 'server/dist/mcp-entry.mjs']) {
 }
 
 fs.mkdirSync(PLUGINS_ROOT, { recursive: true });
+for (const stale of [
+  'THIRD_PARTY_NOTICES.md',
+  'skills/design-copilot/references/grammars',
+  'skills/design-copilot/references/data',
+  'skills/design-copilot/references/topologies.md',
+]) {
+  const stalePath = path.join(PLUGINS_ROOT, stale);
+  if (fs.existsSync(stalePath)) {
+    fs.rmSync(stalePath, { recursive: true, force: true });
+  }
+}
+
 for (const rel of ITEMS_TO_COPY) {
   copyRecursive(path.join(ROOT, rel), path.join(PLUGINS_ROOT, rel));
 }
 
-console.log(`Installed Design Copilot plugin to ${PLUGINS_ROOT}`);
+console.log(`Installed Design Copilot v2 plugin to ${PLUGINS_ROOT}`);
 
 const lsAddr = process.env.ANTIGRAVITY_LS_ADDRESS;
 const csrf = process.env.ANTIGRAVITY_CSRF_TOKEN;
@@ -63,6 +74,6 @@ if (lsAddr && csrf) {
     );
     console.log(`Refreshed Antigravity MCP server (HTTP ${resp.status}).`);
   } catch {
-    console.log('Note: Antigravity MCP server will auto-discover the new plugin on next turn.');
+    console.log('Note: Antigravity MCP server will discover the updated plugin automatically.');
   }
 }

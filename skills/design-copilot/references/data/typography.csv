@@ -1,7 +1,0 @@
-id,label,category,fontDisplay,fontBody,fontMono,trackingDisplay,bestFor
-precision-tech,Precision Tech,Sans + Mono,"'Geist', 'Inter', system-ui, sans-serif","'Inter', system-ui, sans-serif","'JetBrains Mono', monospace",-0.028em,"Dashboards, developer tools, AI apps, analytics"
-editorial-serif-sans,Editorial Serif + Sans,Serif + Sans,"'Instrument Serif', 'Newsreader', Georgia, serif","'Inter', system-ui, sans-serif","'JetBrains Mono', monospace",-0.02em,"Research labs, editorial products, calm narrative landings"
-friendly-humanist,Friendly Humanist,Humanist Sans,"'Plus Jakarta Sans', system-ui, sans-serif","'Plus Jakarta Sans', 'Inter', system-ui, sans-serif","'JetBrains Mono', monospace",-0.02em,"Consumer marketplaces, real estate, hospitality, onboarding"
-mono-engineered,Mono Engineered,Geometric + Mono,"'Space Grotesk', system-ui, sans-serif","'IBM Plex Sans', system-ui, sans-serif","'IBM Plex Mono', 'JetBrains Mono', monospace",-0.025em,"Terminals, infrastructure, trading and operational cockpits"
-crisp-financial,Crisp Financial,Grotesque + Tabular,"'Plus Jakarta Sans', 'Inter', system-ui, sans-serif","'Inter', system-ui, sans-serif","'JetBrains Mono', monospace",-0.024em,"Fintech consoles, ledgers, billing, pricing comparisons"
-warm-literary,Warm Literary,Old-Style Serif + Sans,"'Newsreader', Georgia, serif","'Source Sans 3', 'Inter', system-ui, sans-serif","'JetBrains Mono', monospace",-0.015em,"Knowledge workspaces, long-form reading, documentation"

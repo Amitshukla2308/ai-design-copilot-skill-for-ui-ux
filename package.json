@@ -1,14 +1,13 @@
 {
   "name": "ai-design-copilot-skill-for-ui-ux",
-  "version": "0.1.0",
-  "description": "Visual UI/UX design co-pilot MCP App plugin and skill with structural grammars, live dials, offline slop checking, and CSS-delta taste learning.",
+  "version": "0.2.0",
+  "description": "First-principles UI/UX design co-pilot MCP App plugin and skill with editable page wireframes, expressive navigation, modular typography, OKLCH color theory, brand storytelling, and autonomous multi-page art direction.",
   "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20.0.0"
   },
   "scripts": {
-    "seed": "node scripts/seed-grammars.mjs",
     "build:ui": "node scripts/build-ui.mjs",
     "test": "node --test tests/*.test.mjs",
     "install:local": "node scripts/install-local.mjs",

@@ -1,15 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadProductMappings } from './grammars.mjs';
-
-export const ALL_TOPOLOGIES = Object.freeze([
-  'split-workbench',
-  'editorial-narrative',
-  'canvas-command',
-  'comparative-matrix',
-  'guided-flow',
-  'dense-ledger',
-]);
 
 export const VETO_CATALOG = Object.freeze({
   'no-drop-shadows': {
@@ -36,7 +26,7 @@ export const VETO_CATALOG = Object.freeze({
 
 function createEmptyLedger() {
   return {
-    version: 1,
+    version: 2,
     updatedAt: new Date().toISOString(),
     contextualAffinities: {},
     exposureCounts: {},
@@ -52,9 +42,7 @@ export function getLedgerPath(dataDir) {
 
 export function loadLedger(dataDir) {
   const filePath = getLedgerPath(dataDir);
-  if (!fs.existsSync(filePath)) {
-    return createEmptyLedger();
-  }
+  if (!fs.existsSync(filePath)) return createEmptyLedger();
   try {
     const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
     return {
@@ -72,115 +60,18 @@ export function saveLedger(dataDir, ledger) {
   fs.mkdirSync(dataDir, { recursive: true });
   const filePath = getLedgerPath(dataDir);
   const tmpPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-  const payload = {
-    ...ledger,
-    updatedAt: new Date().toISOString(),
-  };
+  const payload = { ...ledger, updatedAt: new Date().toISOString() };
   fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
   fs.renameSync(tmpPath, filePath);
 }
 
-export function rankForProject({
-  ledger,
-  grammars,
-  projectType = 'dashboard',
-  surfaceContext,
-} = {}) {
-  if (!Array.isArray(grammars) || grammars.length < 3) {
-    throw new Error('rankForProject requires at least 3 grammars');
-  }
-
-  const productMappings = loadProductMappings();
-  const mapping = productMappings.find((m) => m.projectType === projectType);
-  const effectiveContext =
-    surfaceContext || (mapping && mapping.defaultSurfaceContext) || 'app_ui';
-
-  const domainBucket = (ledger?.contextualAffinities && ledger.contextualAffinities[projectType]) || {
-    grammars: {},
-    topologies: {},
-    dialPreferences: {},
-  };
-
-  const contextPool = grammars.filter((g) => g.surfaceContext === effectiveContext);
-  const primaryPool = contextPool.length >= 2 ? contextPool : grammars;
-
-  const scored = primaryPool
-    .map((g) => {
-      const learned = Number(domainBucket.grammars?.[g.id] || 0) * 2.0;
-      const seedAffinity = Array.isArray(g.affinities) && g.affinities.includes(projectType) ? 1.5 : 0;
-      const productBoost =
-        mapping && mapping.primaryGrammars.includes(g.id)
-          ? 1.0 - mapping.primaryGrammars.indexOf(g.id) * 0.15
-          : 0;
-      return {
-        grammar: g,
-        score: learned + seedAffinity + productBoost,
-      };
-    })
-    .sort((a, b) => b.score - a.score || a.grammar.id.localeCompare(b.grammar.id));
-
-  const recommended = [scored[0].grammar, scored[1].grammar];
-  const pickedIds = new Set(recommended.map((g) => g.id));
-
-  const wildcardCandidates = grammars
-    .filter((g) => !pickedIds.has(g.id))
-    .sort((a, b) => {
-      const sameCtxA = a.surfaceContext === effectiveContext ? 0 : 1;
-      const sameCtxB = b.surfaceContext === effectiveContext ? 0 : 1;
-      if (sameCtxA !== sameCtxB) return sameCtxA - sameCtxB;
-      const expA = Number(ledger?.exposureCounts?.[a.id] || 0);
-      const expB = Number(ledger?.exposureCounts?.[b.id] || 0);
-      return expA - expB || a.id.localeCompare(b.id);
-    });
-
-  const wildcard = wildcardCandidates[0];
-
-  const defaultTopos =
-    mapping && mapping.recommendedTopologies.length >= 3
-      ? mapping.recommendedTopologies
-      : ['split-workbench', 'editorial-narrative', 'canvas-command'];
-
-  const topTopologies = [...ALL_TOPOLOGIES]
-    .sort((a, b) => {
-      const sA =
-        Number(domainBucket.topologies?.[a] || 0) * 2.0 +
-        (defaultTopos.includes(a) ? 1.0 - defaultTopos.indexOf(a) * 0.2 : 0);
-      const sB =
-        Number(domainBucket.topologies?.[b] || 0) * 2.0 +
-        (defaultTopos.includes(b) ? 1.0 - defaultTopos.indexOf(b) * 0.2 : 0);
-      return sB - sA;
-    })
-    .slice(0, 3);
-
-  const preferredDials = { ...(domainBucket.dialPreferences || {}) };
-  const vetoIds = new Set((ledger?.hardVetoes || []).map((v) => v.id));
-  if (vetoIds.has('no-drop-shadows')) preferredDials.surfaceDepth = 'flat-hairlines';
-  if (vetoIds.has('no-large-radii') && preferredDials.cornerFeel === 'soft') {
-    preferredDials.cornerFeel = 'crisp';
-  }
-  if (vetoIds.has('strict-monochrome-surfaces')) preferredDials.accentRestraint = 'strict-signal';
-  if (vetoIds.has('no-cramped-density') && preferredDials.breathingRoom === 'dense') {
-    preferredDials.breathingRoom = 'airy';
-  }
-
-  return {
-    effectiveContext,
-    recommended,
-    wildcard,
-    topTopologies,
-    hardVetoes: ledger?.hardVetoes || [],
-    preferredDials,
-    signatureHookIdeas: mapping ? mapping.signatureHookIdeas : [],
-  };
-}
-
 export function computeTasteDelta({
   sessionId,
-  projectType = 'dashboard',
+  projectType = 'general',
   initialGrammar,
   finalGrammarId,
   finalDials = {},
-  selectedTopology = 'split-workbench',
+  selectedTopology = 'asymmetric-editorial',
   rejectedGrammars = [],
 } = {}) {
   const startDials = initialGrammar?.dialsDefault || {};
@@ -244,7 +135,7 @@ export function computeTasteDelta({
 
 export function recordLockOutcome({ dataDir, delta }) {
   const ledger = loadLedger(dataDir);
-  const pType = delta.projectType || 'dashboard';
+  const pType = delta.projectType || 'general';
 
   if (!ledger.contextualAffinities[pType]) {
     ledger.contextualAffinities[pType] = {
@@ -268,11 +159,7 @@ export function recordLockOutcome({ dataDir, delta }) {
     ((bucket.topologies[delta.selectedTopology] || 0) + 1.0).toFixed(4)
   );
 
-  bucket.dialPreferences = {
-    ...bucket.dialPreferences,
-    ...(delta.finalDials || {}),
-  };
-
+  bucket.dialPreferences = { ...bucket.dialPreferences, ...(delta.finalDials || {}) };
   ledger.exposureCounts[delta.finalGrammarId] =
     (ledger.exposureCounts[delta.finalGrammarId] || 0) + 1;
 
@@ -305,7 +192,6 @@ export function recordLockOutcome({ dataDir, delta }) {
 
   ledger.history = [delta, ...(ledger.history || [])].slice(0, 50);
   saveLedger(dataDir, ledger);
-
   return { ledger, pendingVetoCandidate };
 }
 
@@ -314,15 +200,13 @@ export function confirmVeto({ dataDir, ruleId, accept }) {
   const spec = VETO_CATALOG[ruleId];
   if (!spec) return ledger;
 
-  if (accept) {
-    if (!ledger.hardVetoes.some((v) => v.id === ruleId)) {
-      ledger.hardVetoes.push({
-        id: spec.id,
-        label: spec.label,
-        rule: spec.rule,
-        confirmedAt: new Date().toISOString(),
-      });
-    }
+  if (accept && !ledger.hardVetoes.some((v) => v.id === ruleId)) {
+    ledger.hardVetoes.push({
+      id: spec.id,
+      label: spec.label,
+      rule: spec.rule,
+      confirmedAt: new Date().toISOString(),
+    });
   }
   ledger.rejectionStreaks[ruleId] = { count: 0, sessions: [] };
   saveLedger(dataDir, ledger);
