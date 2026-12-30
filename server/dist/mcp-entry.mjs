@@ -30423,7 +30423,7 @@ function detectRepoMode(repoPath) {
   };
 }
 async function createStudioRuntime({
-  dataDir = path7.join(os.homedir(), ".design-copilot"),
+  dataDir = process.env.DESIGN_COPILOT_DATA_DIR || path7.join(os.homedir(), ".design-copilot"),
   pluginRoot = DEFAULT_PLUGIN_ROOT
 } = {}) {
   fs7.mkdirSync(dataDir, { recursive: true });

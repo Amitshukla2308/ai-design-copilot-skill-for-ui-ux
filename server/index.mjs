@@ -61,7 +61,7 @@ function detectRepoMode(repoPath) {
 }
 
 export async function createStudioRuntime({
-  dataDir = path.join(os.homedir(), '.design-copilot'),
+  dataDir = process.env.DESIGN_COPILOT_DATA_DIR || path.join(os.homedir(), '.design-copilot'),
   pluginRoot = DEFAULT_PLUGIN_ROOT,
 } = {}) {
   fs.mkdirSync(dataDir, { recursive: true });
