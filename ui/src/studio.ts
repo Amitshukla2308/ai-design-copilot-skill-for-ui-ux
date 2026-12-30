@@ -389,7 +389,7 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
         }
         ${
           isCompare
-            ? `<button class="btn" id="btn-focus">Customize Selected →</button>`
+            ? `<button class="btn" id="btn-focus">Customise Selected →</button>`
             : `<button class="btn" id="btn-compare">← Compare All 3</button>`
         }
         <button class="btn" id="btn-wireframe" data-active="${Boolean(opt.page.grid.showWireframeOverlay)}">Wireframe Grid</button>
@@ -400,7 +400,7 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
         }
         ${
           !isCompare
-            ? `<button class="btn" id="btn-drawer" data-active="${state.drawerOpen}">${state.drawerOpen ? 'Hide Panel' : 'Customize'}</button>`
+            ? `<button class="btn" id="btn-drawer" data-active="${state.drawerOpen}">${state.drawerOpen ? 'Hide Panel' : 'Customise'}</button>`
             : ''
         }
       </div>
@@ -565,7 +565,7 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
           applyMutation(
             'select-option',
             { optionId: o.id },
-            { toast: `Opened Direction ${idx + 1}: ${o.label}` }
+            { toast: `Option ${idx + 1}: ${o.label}` }
           );
         };
         card.addEventListener('click', choose);

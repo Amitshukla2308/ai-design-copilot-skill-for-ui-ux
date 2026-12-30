@@ -29373,6 +29373,7 @@ var FILLER_ADJECTIVES = /* @__PURE__ */ new Set([
   "in",
   "on",
   "artisanal",
+  "artisan",
   "specialty",
   "modern",
   "interactive",
@@ -29397,7 +29398,15 @@ var FILLER_ADJECTIVES = /* @__PURE__ */ new Set([
   "application",
   "system",
   "experience",
-  "product"
+  "product",
+  "small",
+  "batch",
+  "weekly",
+  "daily",
+  "monthly",
+  "fresh",
+  "quick",
+  "simple"
 ]);
 function toTitleWord(w2) {
   if (!w2) return "";
@@ -29438,9 +29447,14 @@ function synthesizeDomainCopy(brief = "", projectType = "general") {
       domain: "consumer_web",
       topicNoun: isBakery ? "loaves" : "beans",
       brandMark: brandMark2,
+      headerNote: isBakery ? " Tue-Sun, 7 am till sold out" : "Free shipping on 2+ bags",
+      navItems: isBakery ? ["Today's Bake", "Bread Box", "Our Mills", "Order"] : ["Roasts", "Farm Lots", "Producers", "Subscribe"],
       kicker: isBakery ? "Baked before dawn, sold warm from the rack" : "Roasted every Tuesday, shipped within 48 hours",
       headline,
-      subcopy: isBakery ? "Long-fermented country loaves and laminated pastries made with stone-milled regional grain. Pre-order for morning pickup or Friday porch delivery." : "We cup small harvest lots in house and roast to order so your bag arrives four days off the drum, never after sitting on a grocery shelf.",
+      subcopy: isBakery ? "Long-fermented country loaves and morning pastries made with stone-milled regional grain. Pre-order for counter pickup or Friday porch delivery." : "We cup small harvest lots in house and roast to order so your bag arrives four days off the drum, never after months on a warehouse shelf.",
+      warmSubcopy: isBakery ? "Come by for a warm loaf after seven, or set up a Friday bread box for your kitchen table and skip any week you are away." : "Pick two roasts you want to try and we will roast them Tuesday morning, stamp the date on the bag, and get them to your door by Friday.",
+      editorialSubcopy: isBakery ? "Every loaf starts with whole grain milled forty miles north and a thirty-six-hour cold proof in linen baskets before hitting the hearth." : "Each lot comes from a single washing station or family plot we visit every harvest, roasted light enough to taste the fruit and altitude.",
+      statColumnLabel: "Price",
       ctaPrimary: isBakery ? "Order for Friday morning" : "Pick your first bag",
       ctaSecondary: isBakery ? "See today's bake list" : "See this week's roasts",
       simLabel: isBakery ? "Weekly bread box estimator" : "Two-week bag estimator",
@@ -29463,7 +29477,7 @@ function synthesizeDomainCopy(brief = "", projectType = "general") {
         { name: "Brown Butter Cardamom Bun", tag: "Morning pastry", stat: "$5.50", detail: "Freshly cracked green cardamom pods folded into overnight brioche dough." },
         { name: "Seeded Rye Tin Loaf", tag: "900g loaf", stat: "$11", detail: "Toasted flax, sunflower, and pumpkin seeds with whole dark rye." }
       ] : [
-        { name: "Worka Sakaro, Ethiopia", tag: "Light roast \xB7 250g", stat: "$21", detail: "Washed at 2,050m in Gedeb. Tasted like Meyer lemon, jasmine, and sweet black tea." },
+        { name: "Worka Sakaro, Ethiopia", tag: "Light roast \xB7 250g", stat: "$21", detail: "Washed at 2,050m in Gedeb. Tasting notes: Meyer lemon, jasmine, and sweet black tea." },
         { name: "El Diviso Pink Bourbon", tag: "Medium-light \xB7 250g", stat: "$23", detail: "Grown by Nestor Lasso in Huila. Ripe red plum, raw cane sugar, and toasted almond." },
         { name: "Huila Sugarcane Decaf", tag: "Medium \xB7 250g", stat: "$19", detail: "Naturally decaffeinated with ethyl acetate from fermented sugarcane. Milk chocolate and orange peel." }
       ],
@@ -29486,6 +29500,9 @@ function synthesizeDomainCopy(brief = "", projectType = "general") {
       domain: "fintech",
       topicNoun: "positions",
       brandMark: brandMark2,
+      headerNote: "Paper mode active \xB7 No live orders routed",
+      navItems: ["Overview", "Backtests", "Compare", "Journal"],
+      statColumnLabel: "90d Return",
       kicker: "Paper-tested against live order-book spreads",
       headline,
       subcopy: "Test strategy rules on real tick history with hard daily loss limits before committing live capital. Every order logs the exact entry signal and slippage.",
@@ -29526,6 +29543,9 @@ function synthesizeDomainCopy(brief = "", projectType = "general") {
       domain: "real_estate",
       topicNoun: "homes",
       brandMark: brandMark2,
+      headerNote: "Zero broker spam \xB7 Direct walkthroughs",
+      navItems: ["Homes", "Map", "Floorplans", "Compare"],
+      statColumnLabel: "All-in Price",
       kicker: "Laser-measured usable carpet area on every floorplan",
       headline,
       subcopy: "Compare actual wall-to-wall living space, morning sunlight, and full registration costs upfront without inflated super-built-up numbers or broker spam.",
@@ -29571,6 +29591,9 @@ function synthesizeDomainCopy(brief = "", projectType = "general") {
       domain: "creative_web",
       topicNoun: "titles",
       brandMark,
+      headerNote: "Reading room open till 10 pm",
+      navItems: ["Front Table", "Shelves", "Readings", "Book Box"],
+      statColumnLabel: "Price",
       kicker: "Open Tuesday through Sunday until 10 pm",
       headline,
       subcopy: "Hand-picked fiction, translated essays, and small-press art books on oak tables, with quiet reading lamps and a pot of black tea always warm in the back room.",
@@ -29610,6 +29633,9 @@ function synthesizeDomainCopy(brief = "", projectType = "general") {
       domain: "ai_workspace",
       topicNoun: "runs",
       brandMark,
+      headerNote: "Local-first \xB7 Plain Markdown & CSS output",
+      navItems: ["Workspace", "Examples", "Docs", "Pricing"],
+      statColumnLabel: "Scope",
       kicker: "Runs locally in under a second, exports plain files",
       headline,
       subcopy: `Connect ${primarySubject} in two minutes without migrating your repo. Inspect every diff line by line before anything writes to production.`,
@@ -29648,6 +29674,9 @@ function synthesizeDomainCopy(brief = "", projectType = "general") {
     domain: projectType || "creative_web",
     topicNoun: primaryNoun,
     brandMark,
+    headerNote: "Upfront rates \xB7 Same-week slots",
+    navItems: ["Services", "Recent Work", "About", "Book"],
+    statColumnLabel: "Rate",
     kicker: `Straightforward ${primarySubject}, priced upfront`,
     headline,
     subcopy: `Honest hands-on help with ${primarySubject}. See exact turnaround times, clear pricing before we start, and real work from our shop bench.`,
@@ -29688,7 +29717,7 @@ function resolveHumanVoice(p2 = {}, brandStory = {}) {
   if (tone === "story-editorial") {
     return {
       kicker: p2.kicker || "From our bench this week",
-      subcopy: `${baseSubcopy} Every detail is documented by the people who actually make and ship the work.`,
+      subcopy: p2.editorialSubcopy || baseSubcopy,
       ctaPrimary: p2.ctaPrimary || "Explore this week's work",
       ctaSecondary: p2.ctaSecondary || "Read how we work",
       quote: p2.quote || '"You can feel when something was put together by people who care about the small details."',
@@ -29698,7 +29727,7 @@ function resolveHumanVoice(p2 = {}, brandStory = {}) {
   if (tone === "warm-human") {
     return {
       kicker: p2.kicker || "Glad you found us",
-      subcopy: `We keep things friendly and transparent: ${baseSubcopy.charAt(0).toLowerCase()}${baseSubcopy.slice(1)}`,
+      subcopy: p2.warmSubcopy || baseSubcopy,
       ctaPrimary: p2.ctaPrimary || "Get started with us",
       ctaSecondary: p2.ctaSecondary || "Ask a quick question",
       quote: p2.quote || '"Talking to them felt like getting advice from a knowledgeable friend down the street."',
@@ -29936,9 +29965,13 @@ function createSectionInstance(kind, ctx, variantOverride, idx = 0) {
     colSpan: 12,
     props: {
       brandMark: ctx.brandMark,
+      headerNote: ctx.headerNote,
+      statColumnLabel: ctx.statColumnLabel,
       kicker: ctx.kicker,
       headline: ctx.headline,
       subcopy: ctx.subcopy,
+      warmSubcopy: ctx.warmSubcopy,
+      editorialSubcopy: ctx.editorialSubcopy,
       ctaPrimary: ctx.ctaPrimary,
       ctaSecondary: ctx.ctaSecondary,
       simLabel: ctx.simLabel,
@@ -29954,7 +29987,7 @@ function createSectionInstance(kind, ctx, variantOverride, idx = 0) {
       formHeading: ctx.formHeading,
       formFieldLabel: ctx.formFieldLabel,
       formReceiptNote: ctx.formReceiptNote,
-      navItems: ctx.siteMap.map((p2) => p2.title)
+      navItems: ctx.navItems || ctx.siteMap.map((p2) => p2.title)
     },
     customHtml: null
   };
@@ -30044,6 +30077,7 @@ function synthesizeThreeOptionsFromBrief({
     };
     const grid = {
       presetId: gridSpec.id,
+      name: gridSpec.name,
       pattern: gridSpec.pattern,
       columns: gridSpec.columns,
       gutterPx: gridSpec.gutterPx,
@@ -30130,6 +30164,7 @@ function composeCompanionPage(option, { route = "/explore", title = "Browse All"
     title,
     grid: {
       presetId: gridSpec.id,
+      name: gridSpec.name,
       pattern: gridSpec.pattern,
       columns: gridSpec.columns,
       gutterPx: gridSpec.gutterPx,
@@ -30388,7 +30423,7 @@ function renderSectionInner(sec, option) {
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:var(--dc-space-2);">
           <strong style="font-size:var(--dc-text-base);">${esc2(p2.brandMark)}</strong>
-          <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(voice.kicker)}</span>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(p2.headerNote || "Open today")}</span>
         </div>${noteBanner}`;
       }
       if (sec.variant === "curtain-monogram") {
@@ -30526,9 +30561,9 @@ function renderSectionInner(sec, option) {
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:var(--dc-space-3);">
             <strong style="font-size:var(--dc-text-base);">${esc2(p2.simLabel || "Pick a size")}</strong>
             <div style="display:flex;gap:6px;">
-              <button class="dc-tag" data-val="$${esc2(unitPrice.toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Starter (1)</button>
-              <button class="dc-tag" data-val="$${esc2((unitPrice * 2).toLocaleString())}" style="border-color:var(--dc-accent);color:var(--dc-ink);" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Regular (2)</button>
-              <button class="dc-tag" data-val="$${esc2((unitPrice * 4).toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Household / Team (4)</button>
+              <button class="dc-tag" data-val="$${esc2(unitPrice.toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Small (1)</button>
+              <button class="dc-tag" data-val="$${esc2((unitPrice * 2).toLocaleString())}" style="border-color:var(--dc-accent);color:var(--dc-ink);" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Standard (2)</button>
+              <button class="dc-tag" data-val="$${esc2((unitPrice * 4).toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Large (4)</button>
             </div>
           </div>
           <div class="dc-display dc-mono" data-reg-out style="font-size:var(--dc-text-3xl);">$${esc2(startTotal)}</div>
@@ -30610,7 +30645,7 @@ function renderSectionInner(sec, option) {
       if (sec.variant === "dense-ledger") {
         return `<div class="dc-surface" style="padding:0;overflow:hidden;">
           <div style="display:grid;grid-template-columns:2fr 1fr 1fr;padding:10px 14px;border-bottom:1px solid var(--dc-hairline);font-size:var(--dc-text-xs);" class="dc-muted">
-            <span>${esc2(p2.listHeading || "Available now")}</span><span>Details</span><span style="text-align:right;">Price / Stat</span>
+            <span>${esc2(p2.listHeading || "Available now")}</span><span>Details</span><span style="text-align:right;">${esc2(p2.statColumnLabel || "Price")}</span>
           </div>
           ${rows.map((r2, i) => `<div class="dc-row-item" data-active="${i === 0}" data-row-name="${esc2(r2.name)}" data-row-stat="${esc2(r2.stat)}" data-row-detail="${esc2(r2.detail)}" style="display:grid;grid-template-columns:2fr 1fr 1fr;border-radius:0;" onclick="const box=this.parentElement;box.querySelectorAll('.dc-row-item').forEach(function(el){el.setAttribute('data-active','false');});this.setAttribute('data-active','true');box.querySelector('[data-ledger-foot]').textContent=this.getAttribute('data-row-detail');">
             <strong>${esc2(r2.name)}</strong><span class="dc-muted">${esc2(r2.tag)}</span><span class="dc-mono" style="text-align:right;color:var(--dc-accent);font-weight:600;">${esc2(r2.stat)}</span>
@@ -31191,6 +31226,7 @@ function renderBlueprintHtml(option) {
       font-weight: 600;
       padding: 0 8px;
       opacity: 0.85;
+      white-space: nowrap;
     }
     .dc-dock-pill {
       border: 0;
@@ -31202,6 +31238,7 @@ function renderBlueprintHtml(option) {
       background: transparent;
       color: inherit;
       opacity: 0.78;
+      white-space: nowrap;
     }
     .dc-dock-pill[data-active="true"] {
       background: var(--dc-accent);

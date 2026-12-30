@@ -2,10 +2,11 @@
 
 const FILLER_ADJECTIVES = new Set([
   'a', 'an', 'the', 'and', 'or', 'for', 'of', 'with', 'to', 'in', 'on',
-  'artisanal', 'specialty', 'modern', 'interactive', 'smart', 'digital',
+  'artisanal', 'artisan', 'specialty', 'modern', 'interactive', 'smart', 'digital',
   'online', 'independent', 'sensory', 'automated', 'intelligent', 'personal',
   'custom', 'new', 'next', 'local', 'neighborhood', 'global', 'platform',
   'website', 'portal', 'app', 'application', 'system', 'experience', 'product',
+  'small', 'batch', 'weekly', 'daily', 'monthly', 'fresh', 'quick', 'simple',
 ]);
 
 function toTitleWord(w) {
@@ -59,11 +60,22 @@ export function synthesizeDomainCopy(brief = '', projectType = 'general') {
       domain: 'consumer_web',
       topicNoun: isBakery ? 'loaves' : 'beans',
       brandMark,
+      headerNote: isBakery ? ' Tue-Sun, 7 am till sold out' : 'Free shipping on 2+ bags',
+      navItems: isBakery
+        ? ['Today\'s Bake', 'Bread Box', 'Our Mills', 'Order']
+        : ['Roasts', 'Farm Lots', 'Producers', 'Subscribe'],
       kicker: isBakery ? 'Baked before dawn, sold warm from the rack' : 'Roasted every Tuesday, shipped within 48 hours',
       headline,
       subcopy: isBakery
-        ? 'Long-fermented country loaves and laminated pastries made with stone-milled regional grain. Pre-order for morning pickup or Friday porch delivery.'
-        : 'We cup small harvest lots in house and roast to order so your bag arrives four days off the drum, never after sitting on a grocery shelf.',
+        ? 'Long-fermented country loaves and morning pastries made with stone-milled regional grain. Pre-order for counter pickup or Friday porch delivery.'
+        : 'We cup small harvest lots in house and roast to order so your bag arrives four days off the drum, never after months on a warehouse shelf.',
+      warmSubcopy: isBakery
+        ? 'Come by for a warm loaf after seven, or set up a Friday bread box for your kitchen table and skip any week you are away.'
+        : 'Pick two roasts you want to try and we will roast them Tuesday morning, stamp the date on the bag, and get them to your door by Friday.',
+      editorialSubcopy: isBakery
+        ? 'Every loaf starts with whole grain milled forty miles north and a thirty-six-hour cold proof in linen baskets before hitting the hearth.'
+        : 'Each lot comes from a single washing station or family plot we visit every harvest, roasted light enough to taste the fruit and altitude.',
+      statColumnLabel: 'Price',
       ctaPrimary: isBakery ? 'Order for Friday morning' : 'Pick your first bag',
       ctaSecondary: isBakery ? 'See today\'s bake list' : 'See this week\'s roasts',
       simLabel: isBakery ? 'Weekly bread box estimator' : 'Two-week bag estimator',
@@ -90,7 +102,7 @@ export function synthesizeDomainCopy(brief = '', projectType = 'general') {
             { name: 'Seeded Rye Tin Loaf', tag: '900g loaf', stat: '$11', detail: 'Toasted flax, sunflower, and pumpkin seeds with whole dark rye.' },
           ]
         : [
-            { name: 'Worka Sakaro, Ethiopia', tag: 'Light roast · 250g', stat: '$21', detail: 'Washed at 2,050m in Gedeb. Tasted like Meyer lemon, jasmine, and sweet black tea.' },
+            { name: 'Worka Sakaro, Ethiopia', tag: 'Light roast · 250g', stat: '$21', detail: 'Washed at 2,050m in Gedeb. Tasting notes: Meyer lemon, jasmine, and sweet black tea.' },
             { name: 'El Diviso Pink Bourbon', tag: 'Medium-light · 250g', stat: '$23', detail: 'Grown by Nestor Lasso in Huila. Ripe red plum, raw cane sugar, and toasted almond.' },
             { name: 'Huila Sugarcane Decaf', tag: 'Medium · 250g', stat: '$19', detail: 'Naturally decaffeinated with ethyl acetate from fermented sugarcane. Milk chocolate and orange peel.' },
           ],
@@ -117,6 +129,9 @@ export function synthesizeDomainCopy(brief = '', projectType = 'general') {
       domain: 'fintech',
       topicNoun: 'positions',
       brandMark,
+      headerNote: 'Paper mode active · No live orders routed',
+      navItems: ['Overview', 'Backtests', 'Compare', 'Journal'],
+      statColumnLabel: '90d Return',
       kicker: 'Paper-tested against live order-book spreads',
       headline,
       subcopy: 'Test strategy rules on real tick history with hard daily loss limits before committing live capital. Every order logs the exact entry signal and slippage.',
@@ -159,6 +174,9 @@ export function synthesizeDomainCopy(brief = '', projectType = 'general') {
       domain: 'real_estate',
       topicNoun: 'homes',
       brandMark,
+      headerNote: 'Zero broker spam · Direct walkthroughs',
+      navItems: ['Homes', 'Map', 'Floorplans', 'Compare'],
+      statColumnLabel: 'All-in Price',
       kicker: 'Laser-measured usable carpet area on every floorplan',
       headline,
       subcopy: 'Compare actual wall-to-wall living space, morning sunlight, and full registration costs upfront without inflated super-built-up numbers or broker spam.',
@@ -212,6 +230,9 @@ export function synthesizeDomainCopy(brief = '', projectType = 'general') {
       domain: 'creative_web',
       topicNoun: 'titles',
       brandMark,
+      headerNote: 'Reading room open till 10 pm',
+      navItems: ['Front Table', 'Shelves', 'Readings', 'Book Box'],
+      statColumnLabel: 'Price',
       kicker: 'Open Tuesday through Sunday until 10 pm',
       headline,
       subcopy: 'Hand-picked fiction, translated essays, and small-press art books on oak tables, with quiet reading lamps and a pot of black tea always warm in the back room.',
@@ -252,6 +273,9 @@ export function synthesizeDomainCopy(brief = '', projectType = 'general') {
       domain: 'ai_workspace',
       topicNoun: 'runs',
       brandMark,
+      headerNote: 'Local-first · Plain Markdown & CSS output',
+      navItems: ['Workspace', 'Examples', 'Docs', 'Pricing'],
+      statColumnLabel: 'Scope',
       kicker: 'Runs locally in under a second, exports plain files',
       headline,
       subcopy: `Connect ${primarySubject} in two minutes without migrating your repo. Inspect every diff line by line before anything writes to production.`,
@@ -292,6 +316,9 @@ export function synthesizeDomainCopy(brief = '', projectType = 'general') {
     domain: projectType || 'creative_web',
     topicNoun: primaryNoun,
     brandMark,
+    headerNote: 'Upfront rates · Same-week slots',
+    navItems: ['Services', 'Recent Work', 'About', 'Book'],
+    statColumnLabel: 'Rate',
     kicker: `Straightforward ${primarySubject}, priced upfront`,
     headline,
     subcopy: `Honest hands-on help with ${primarySubject}. See exact turnaround times, clear pricing before we start, and real work from our shop bench.`,
@@ -334,7 +361,7 @@ export function resolveHumanVoice(p = {}, brandStory = {}) {
   if (tone === 'story-editorial') {
     return {
       kicker: p.kicker || 'From our bench this week',
-      subcopy: `${baseSubcopy} Every detail is documented by the people who actually make and ship the work.`,
+      subcopy: p.editorialSubcopy || baseSubcopy,
       ctaPrimary: p.ctaPrimary || 'Explore this week\'s work',
       ctaSecondary: p.ctaSecondary || 'Read how we work',
       quote: p.quote || '"You can feel when something was put together by people who care about the small details."',
@@ -345,7 +372,7 @@ export function resolveHumanVoice(p = {}, brandStory = {}) {
   if (tone === 'warm-human') {
     return {
       kicker: p.kicker || 'Glad you found us',
-      subcopy: `We keep things friendly and transparent: ${baseSubcopy.charAt(0).toLowerCase()}${baseSubcopy.slice(1)}`,
+      subcopy: p.warmSubcopy || baseSubcopy,
       ctaPrimary: p.ctaPrimary || 'Get started with us',
       ctaSecondary: p.ctaSecondary || 'Ask a quick question',
       quote: p.quote || '"Talking to them felt like getting advice from a knowledgeable friend down the street."',

@@ -221,9 +221,13 @@ export function createSectionInstance(kind, ctx, variantOverride, idx = 0) {
     colSpan: 12,
     props: {
       brandMark: ctx.brandMark,
+      headerNote: ctx.headerNote,
+      statColumnLabel: ctx.statColumnLabel,
       kicker: ctx.kicker,
       headline: ctx.headline,
       subcopy: ctx.subcopy,
+      warmSubcopy: ctx.warmSubcopy,
+      editorialSubcopy: ctx.editorialSubcopy,
       ctaPrimary: ctx.ctaPrimary,
       ctaSecondary: ctx.ctaSecondary,
       simLabel: ctx.simLabel,
@@ -239,7 +243,7 @@ export function createSectionInstance(kind, ctx, variantOverride, idx = 0) {
       formHeading: ctx.formHeading,
       formFieldLabel: ctx.formFieldLabel,
       formReceiptNote: ctx.formReceiptNote,
-      navItems: ctx.siteMap.map((p) => p.title),
+      navItems: ctx.navItems || ctx.siteMap.map((p) => p.title),
     },
     customHtml: null,
   };
@@ -337,6 +341,7 @@ export function synthesizeThreeOptionsFromBrief({
 
     const grid = {
       presetId: gridSpec.id,
+      name: gridSpec.name,
       pattern: gridSpec.pattern,
       columns: gridSpec.columns,
       gutterPx: gridSpec.gutterPx,
@@ -432,6 +437,7 @@ export function composeCompanionPage(option, { route = '/explore', title = 'Brow
     title,
     grid: {
       presetId: gridSpec.id,
+      name: gridSpec.name,
       pattern: gridSpec.pattern,
       columns: gridSpec.columns,
       gutterPx: gridSpec.gutterPx,
@@ -725,7 +731,7 @@ function renderSectionInner(sec, option) {
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:var(--dc-space-2);">
           <strong style="font-size:var(--dc-text-base);">${esc(p.brandMark)}</strong>
-          <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(voice.kicker)}</span>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(p.headerNote || 'Open today')}</span>
         </div>${noteBanner}`;
       }
       if (sec.variant === 'curtain-monogram') {
@@ -865,9 +871,9 @@ function renderSectionInner(sec, option) {
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:var(--dc-space-3);">
             <strong style="font-size:var(--dc-text-base);">${esc(p.simLabel || 'Pick a size')}</strong>
             <div style="display:flex;gap:6px;">
-              <button class="dc-tag" data-val="$${esc(unitPrice.toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Starter (1)</button>
-              <button class="dc-tag" data-val="$${esc((unitPrice * 2).toLocaleString())}" style="border-color:var(--dc-accent);color:var(--dc-ink);" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Regular (2)</button>
-              <button class="dc-tag" data-val="$${esc((unitPrice * 4).toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Household / Team (4)</button>
+              <button class="dc-tag" data-val="$${esc(unitPrice.toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Small (1)</button>
+              <button class="dc-tag" data-val="$${esc((unitPrice * 2).toLocaleString())}" style="border-color:var(--dc-accent);color:var(--dc-ink);" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Standard (2)</button>
+              <button class="dc-tag" data-val="$${esc((unitPrice * 4).toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Large (4)</button>
             </div>
           </div>
           <div class="dc-display dc-mono" data-reg-out style="font-size:var(--dc-text-3xl);">$${esc(startTotal)}</div>
@@ -952,7 +958,7 @@ function renderSectionInner(sec, option) {
       if (sec.variant === 'dense-ledger') {
         return `<div class="dc-surface" style="padding:0;overflow:hidden;">
           <div style="display:grid;grid-template-columns:2fr 1fr 1fr;padding:10px 14px;border-bottom:1px solid var(--dc-hairline);font-size:var(--dc-text-xs);" class="dc-muted">
-            <span>${esc(p.listHeading || 'Available now')}</span><span>Details</span><span style="text-align:right;">Price / Stat</span>
+            <span>${esc(p.listHeading || 'Available now')}</span><span>Details</span><span style="text-align:right;">${esc(p.statColumnLabel || 'Price')}</span>
           </div>
           ${rows.map((r, i) => `<div class="dc-row-item" data-active="${i === 0}" data-row-name="${esc(r.name)}" data-row-stat="${esc(r.stat)}" data-row-detail="${esc(r.detail)}" style="display:grid;grid-template-columns:2fr 1fr 1fr;border-radius:0;" onclick="const box=this.parentElement;box.querySelectorAll('.dc-row-item').forEach(function(el){el.setAttribute('data-active','false');});this.setAttribute('data-active','true');box.querySelector('[data-ledger-foot]').textContent=this.getAttribute('data-row-detail');">
             <strong>${esc(r.name)}</strong><span class="dc-muted">${esc(r.tag)}</span><span class="dc-mono" style="text-align:right;color:var(--dc-accent);font-weight:600;">${esc(r.stat)}</span>
@@ -1547,6 +1553,7 @@ export function renderBlueprintHtml(option) {
       font-weight: 600;
       padding: 0 8px;
       opacity: 0.85;
+      white-space: nowrap;
     }
     .dc-dock-pill {
       border: 0;
@@ -1558,6 +1565,7 @@ export function renderBlueprintHtml(option) {
       background: transparent;
       color: inherit;
       opacity: 0.78;
+      white-space: nowrap;
     }
     .dc-dock-pill[data-active="true"] {
       background: var(--dc-accent);
