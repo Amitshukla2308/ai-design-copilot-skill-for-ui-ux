@@ -8,9 +8,7 @@ function parseCookies(cookieHeader = '') {
   for (const part of cookieHeader.split(';')) {
     const idx = part.indexOf('=');
     if (idx > 0) {
-      const k = part.slice(0, idx).trim();
-      const v = part.slice(idx + 1).trim();
-      out[k] = v;
+      out[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
     }
   }
   return out;
@@ -26,7 +24,7 @@ function readJsonBody(req) {
     let raw = '';
     req.on('data', (chunk) => {
       raw += chunk;
-      if (raw.length > 2 * 1024 * 1024) {
+      if (raw.length > 4 * 1024 * 1024) {
         req.destroy();
         reject(new Error('Payload too large'));
       }
@@ -65,15 +63,16 @@ export async function startBridgeServer({ runtime, pluginRoot }) {
         return;
       }
 
-      const cookieHeaders = queryKey === key
-        ? { 'Set-Cookie': `dc_key=${key}; HttpOnly; SameSite=Strict; Path=/` }
-        : {};
+      const cookieHeaders =
+        queryKey === key
+          ? { 'Set-Cookie': `dc_key=${key}; HttpOnly; SameSite=Strict; Path=/` }
+          : {};
 
       if (req.method === 'GET' && urlObj.pathname === '/') {
         const distHtmlPath = path.join(pluginRoot, 'ui/dist/studio.html');
         const html = fs.existsSync(distHtmlPath)
           ? fs.readFileSync(distHtmlPath, 'utf8')
-          : '<!DOCTYPE html><html><body><h1>Design Copilot Studio</h1><p>Run npm run build:ui to build studio.html.</p></body></html>';
+          : '<!DOCTYPE html><html><body><h1>Design Copilot Studio</h1></body></html>';
         res.writeHead(200, {
           ...cookieHeaders,
           'Content-Type': 'text/html; charset=utf-8',
@@ -101,7 +100,10 @@ export async function startBridgeServer({ runtime, pluginRoot }) {
           'Content-Type': 'text/event-stream',
           'Cache-Control': 'no-cache',
           Connection: 'keep-alive',
-          'Access-Control-Allow-Origin': req.headers.origin && isLoopbackOrigin(req.headers.origin) ? req.headers.origin : 'null',
+          'Access-Control-Allow-Origin':
+            req.headers.origin && isLoopbackOrigin(req.headers.origin)
+              ? req.headers.origin
+              : 'null',
         });
         const latest = await runtime.getCurrentBroadcastPayload();
         res.write(`data: ${JSON.stringify(latest)}\n\n`);
@@ -110,25 +112,16 @@ export async function startBridgeServer({ runtime, pluginRoot }) {
         return;
       }
 
-      if (req.method === 'POST' && urlObj.pathname === '/api/update') {
-        const body = await readJsonBody(req);
-        const result = await runtime.appUpdateDials(body);
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify(result.structuredContent));
-        return;
-      }
+      const postRoutes = {
+        '/api/mutate': (b) => runtime.appMutateBlueprint(b),
+        '/api/prompt': (b) => runtime.appSubmitPrompt(b),
+        '/api/lock': (b) => runtime.appLockDesign(b),
+        '/api/veto': (b) => runtime.appConfirmVeto(b),
+      };
 
-      if (req.method === 'POST' && urlObj.pathname === '/api/lock') {
+      if (req.method === 'POST' && postRoutes[urlObj.pathname]) {
         const body = await readJsonBody(req);
-        const result = await runtime.appLockDesign(body);
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify(result.structuredContent));
-        return;
-      }
-
-      if (req.method === 'POST' && urlObj.pathname === '/api/veto') {
-        const body = await readJsonBody(req);
-        const result = await runtime.appConfirmVeto(body);
+        const result = await postRoutes[urlObj.pathname](body);
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify(result.structuredContent));
         return;

@@ -8,11 +8,28 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerAppTool, registerAppResource, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
 
-import { loadGrammars, loadTypographyPairings } from './grammars.mjs';
-import { DIAL_DEFAULTS, resolveTokens, toCssVarsMap, exportDesignArtifacts } from './exporter.mjs';
+import { COLOR_PRESETS, HARMONY_RULES, NEUTRAL_TINTS } from './color-theory.mjs';
+import {
+  TYPOGRAPHY_PRESETS,
+  DISPLAY_FONTS,
+  BODY_FONTS,
+  MONO_FONTS,
+  SCALE_RATIOS,
+} from './typography.mjs';
+import {
+  NAVIGATION_PRESETS,
+  GRID_PRESETS,
+  BRAND_STORY_PRESETS,
+  SECTION_CATALOG,
+  synthesizeThreeOptionsFromBrief,
+  mutateOptionBlueprint,
+  applyOfflinePromptIntent,
+  computeOptionCssVars,
+  renderBlueprintHtml,
+} from './blueprints.mjs';
+import { exportOptionDesignArtifacts } from './exporter.mjs';
 import {
   loadLedger,
-  rankForProject,
   computeTasteDelta,
   recordLockOutcome,
   confirmVeto,
@@ -20,7 +37,6 @@ import {
 } from './ledger.mjs';
 import { checkSlop } from './slop-checker.mjs';
 import { learnFromUrl } from './url-learner.mjs';
-import { buildDefaultOptions } from './demo-templates.mjs';
 import { startBridgeServer } from './bridge.mjs';
 
 function findPluginRoot(startDir) {
@@ -42,22 +58,51 @@ function detectRepoMode(repoPath) {
   if (!repoPath || !fs.existsSync(repoPath)) {
     return { mode: 'greenfield', detectedFiles: [] };
   }
-  const candidates = [
-    'DESIGN.md',
-    'tokens.css',
-    'src/styles/tokens.css',
-    'app/globals.css',
-    'src/index.css',
-    'tailwind.config.ts',
-    'tailwind.config.js',
-  ];
+  const candidates = ['DESIGN.md', 'tokens.css', 'app/globals.css', 'src/index.css'];
   const detectedFiles = candidates.filter((rel) => fs.existsSync(path.join(repoPath, rel)));
-  const hasExplicitDesignLock =
-    detectedFiles.includes('DESIGN.md') || detectedFiles.includes('tokens.css');
+  const hasExplicitLock = detectedFiles.includes('DESIGN.md') || detectedFiles.includes('tokens.css');
   return {
-    mode: hasExplicitDesignLock ? 'existing-repo' : 'greenfield',
+    mode: hasExplicitLock ? 'existing-repo' : 'greenfield',
     detectedFiles,
   };
+}
+
+async function tryOptionalLocalLlmSection({ prompt, section, brief }) {
+  const baseUrl = process.env.DESIGN_COPILOT_LLM_URL;
+  if (!baseUrl) return null;
+  try {
+    const endpoint = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
+    const headers = { 'Content-Type': 'application/json' };
+    if (process.env.DESIGN_COPILOT_LLM_KEY) {
+      headers.Authorization = `Bearer ${process.env.DESIGN_COPILOT_LLM_KEY}`;
+    }
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: process.env.DESIGN_COPILOT_LLM_MODEL || 'default',
+        temperature: 0.4,
+        messages: [
+          {
+            role: 'system',
+            content:
+              'Output ONLY clean self-contained HTML fragment using CSS variables var(--dc-canvas), var(--dc-surface-1), var(--dc-surface-2), var(--dc-ink), var(--dc-ink-secondary), var(--dc-ink-muted), var(--dc-accent), var(--dc-accent-fg), var(--dc-hairline), var(--dc-radius-md), var(--dc-space-4), and classes dc-display, dc-prose, dc-mono, dc-surface, dc-btn-primary, dc-btn-ghost. No markdown fences.',
+          },
+          {
+            role: 'user',
+            content: `Product brief: ${brief}\nSection (${section.kind} - ${section.label}): ${prompt}`,
+          },
+        ],
+      }),
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const html = data?.choices?.[0]?.message?.content?.trim();
+    if (!html) return null;
+    return html.replace(/^```html?\s*/i, '').replace(/```$/i, '').trim();
+  } catch {
+    return null;
+  }
 }
 
 export async function createStudioRuntime({
@@ -66,7 +111,6 @@ export async function createStudioRuntime({
 } = {}) {
   fs.mkdirSync(dataDir, { recursive: true });
   const sessionsDir = path.join(dataDir, 'sessions');
-  const customGrammarsDir = path.join(dataDir, 'custom-grammars');
   fs.mkdirSync(sessionsDir, { recursive: true });
 
   let bridge = null;
@@ -77,13 +121,6 @@ export async function createStudioRuntime({
     try {
       latestSessionId = JSON.parse(fs.readFileSync(latestPtrPath, 'utf8')).sessionId || null;
     } catch {}
-  }
-
-  async function allGrammars() {
-    return loadGrammars({
-      grammarsDir: path.join(pluginRoot, 'skills/design-copilot/references/grammars'),
-      customGrammarsDir,
-    });
   }
 
   function readSession(sessionId) {
@@ -101,19 +138,41 @@ export async function createStudioRuntime({
     fs.writeFileSync(latestPtrPath, JSON.stringify({ sessionId: session.sessionId }) + '\n', 'utf8');
   }
 
-  async function buildBroadcastPayload(session) {
-    const grammars = await allGrammars();
-    const activeGrammar =
-      grammars.find((g) => g.id === session.activeGrammarId) || grammars[0];
-    const resolved = resolveTokens({ grammar: activeGrammar, dials: session.dials });
+  function activeOpt(session, optionId) {
+    return (
+      session.options.find((o) => o.id === (optionId || session.selectedOptionId)) ||
+      session.options[0]
+    );
+  }
+
+  function buildCatalogs() {
+    return {
+      navigationPresets: NAVIGATION_PRESETS,
+      gridPresets: GRID_PRESETS,
+      typographyPresets: TYPOGRAPHY_PRESETS,
+      displayFonts: DISPLAY_FONTS,
+      bodyFonts: BODY_FONTS,
+      monoFonts: MONO_FONTS,
+      scaleRatios: SCALE_RATIOS,
+      colorPresets: COLOR_PRESETS,
+      harmonyRules: HARMONY_RULES,
+      neutralTints: Object.keys(NEUTRAL_TINTS),
+      brandStoryPresets: BRAND_STORY_PRESETS,
+      sectionCatalog: SECTION_CATALOG,
+    };
+  }
+
+  function buildBroadcastPayload(session) {
+    const opt = activeOpt(session);
+    const { cssVars, colorSys, typoSys } = computeOptionCssVars(opt);
     return {
       type: 'state',
       sessionId: session.sessionId,
-      selectedOptionId: session.selectedOptionId,
-      activeGrammarId: activeGrammar.id,
-      dials: resolved.dials,
-      zoneVariants: session.zoneVariants || {},
-      cssVars: toCssVarsMap(resolved),
+      selectedOptionId: opt.id,
+      activePageId: opt.page.pageId,
+      cssVars,
+      contrast: colorSys.contrast,
+      scalePx: typoSys.scalePx,
     };
   }
 
@@ -141,40 +200,26 @@ export async function createStudioRuntime({
       return buildBroadcastPayload(session);
     },
 
-    async getTasteProfile({ projectType = 'dashboard', repoPath } = {}) {
-      const grammars = await allGrammars();
+    async getTasteProfile({ projectType = 'general', repoPath } = {}) {
       const ledger = loadLedger(dataDir);
       const repoInfo = detectRepoMode(repoPath);
-      const ranked = rankForProject({ ledger, grammars, projectType });
+      const domainBucket = ledger.contextualAffinities?.[projectType] || {};
 
       const structuredContent = {
         projectType,
         mode: repoInfo.mode,
         detectedFiles: repoInfo.detectedFiles,
-        effectiveSurfaceContext: ranked.effectiveContext,
-        recommendedGrammars: ranked.recommended.map((g) => ({
-          id: g.id,
-          name: g.name,
-          summary: g.summary,
-          whyItWorks: g.whyItWorks,
-        })),
-        wildcardGrammar: {
-          id: ranked.wildcard.id,
-          name: ranked.wildcard.name,
-          summary: ranked.wildcard.summary,
-          whyItWorks: ranked.wildcard.whyItWorks,
-        },
-        recommendedTopologies: ranked.topTopologies,
-        signatureHookIdeas: ranked.signatureHookIdeas,
-        preferredDials: ranked.preferredDials,
-        hardVetoes: ranked.hardVetoes,
+        learnedAffinities: domainBucket,
+        hardVetoes: ledger.hardVetoes,
+        availableNavigationStyles: NAVIGATION_PRESETS.map((n) => n.id),
+        availableHarmonies: HARMONY_RULES.map((h) => h.id),
       };
 
       return {
         content: [
           {
             type: 'text',
-            text: `Taste profile (${repoInfo.mode}) for ${projectType}: top grammars ${ranked.recommended.map((g) => g.id).join(', ')} + wildcard ${ranked.wildcard.id}; topologies ${ranked.topTopologies.join(', ')}; active hard vetoes: ${ranked.hardVetoes.length}.`,
+            text: `Design Copilot profile (${repoInfo.mode}) for ${projectType}: ${ledger.hardVetoes.length} global hard vetoes active.`,
           },
         ],
         structuredContent,
@@ -183,24 +228,25 @@ export async function createStudioRuntime({
 
     async openStudio({
       sessionId,
+      brief,
       title,
-      projectType = 'dashboard',
+      projectType = 'general',
       repoPath,
       mode,
-      livePreviewUrl,
+      pageRoute = '/',
       options,
     } = {}) {
-      if (!title && !options && !sessionId && latestSessionId) {
+      if (!brief && !title && !options && !sessionId && latestSessionId) {
         const existing = readSession(latestSessionId);
-        if (existing) {
+        if (existing && Array.isArray(existing.options) && existing.options[0]?.system) {
           const info = runtime.getBridgeInfo();
           return {
-            content: [{ type: 'text', text: `Reopened Design Copilot session ${existing.sessionId}.` }],
+            content: [{ type: 'text', text: `Reopened Design Copilot v2 session ${existing.sessionId}.` }],
             structuredContent: {
               sessionId: existing.sessionId,
               title: existing.title,
+              brief: existing.brief,
               mode: existing.mode,
-              projectType: existing.projectType,
               previewUrl: info?.previewUrl,
               sseUrl: info?.sseUrl,
               options: existing.options.map(({ html, ...meta }) => meta),
@@ -209,67 +255,44 @@ export async function createStudioRuntime({
         }
       }
 
-      const grammars = await allGrammars();
-      const ledger = loadLedger(dataDir);
+      const effectiveBrief = brief || title || 'Interactive Product Experience';
       const repoInfo = detectRepoMode(repoPath);
       const effectiveMode = mode || repoInfo.mode;
-      const ranked = rankForProject({ ledger, grammars, projectType });
-      const threeGrammars = [ranked.recommended[0], ranked.recommended[1], ranked.wildcard];
 
       const resolvedOptions =
-        Array.isArray(options) && options.length > 0
-          ? options.map((opt, idx) => ({
-              id: opt.id || `opt-${idx + 1}`,
-              label: opt.label || `Option ${idx + 1}`,
-              topology: opt.topology || ranked.topTopologies[idx % ranked.topTopologies.length],
-              grammarId: opt.grammarId || threeGrammars[idx % threeGrammars.length].id,
-              signatureHook: opt.signatureHook || 'Interactive domain-data focal element',
-              whyItWorks:
-                Array.isArray(opt.whyItWorks) && opt.whyItWorks.length >= 2
-                  ? opt.whyItWorks.slice(0, 2)
-                  : threeGrammars[idx % threeGrammars.length].whyItWorks,
-              zones: opt.zones || ['header', 'hero-metric', 'data-row', 'action-bar'],
-              html: opt.html || '',
-            }))
-          : buildDefaultOptions({
-              title: title || 'Product Surface Exploration',
-              grammars: threeGrammars,
+        Array.isArray(options) && options.length > 0 && options[0].system
+          ? options.map((o) => ({ ...o, html: o.html || renderBlueprintHtml(o) }))
+          : synthesizeThreeOptionsFromBrief({
+              brief: effectiveBrief,
+              projectType,
+              pageRoute,
+              pageTitle: title,
             });
-
-      const firstOpt = resolvedOptions[0];
-      const firstGrammar =
-        grammars.find((g) => g.id === firstOpt.grammarId) || threeGrammars[0];
 
       const sid = sessionId || `dc-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
       const session = {
+        version: 2,
         sessionId: sid,
         createdAt: new Date().toISOString(),
-        title: title || 'Product Surface Exploration',
+        title: title || effectiveBrief.slice(0, 56),
+        brief: effectiveBrief,
         projectType,
         repoPath: repoPath || null,
         mode: effectiveMode,
-        livePreviewUrl: livePreviewUrl || null,
         options: resolvedOptions,
-        selectedOptionId: firstOpt.id,
-        initialGrammarId: firstGrammar.id,
-        activeGrammarId: firstGrammar.id,
-        dials: {
-          ...DIAL_DEFAULTS,
-          ...(firstGrammar.dialsDefault || {}),
-          ...(ranked.preferredDials || {}),
-        },
-        zoneVariants: {
-          header: 'v1',
-          'hero-metric': 'v1',
-          'data-row': 'v1',
-          'action-bar': 'v1',
+        selectedOptionId: resolvedOptions[0].id,
+        initialSnapshot: {
+          colorPresetId: resolvedOptions[0].system.color.presetId,
+          navStyle: resolvedOptions[0].system.navigation.style,
+          cornerRadiusPx: resolvedOptions[0].system.brandStory.cornerRadiusPx,
+          surfaceMaterial: resolvedOptions[0].system.brandStory.surfaceMaterial,
         },
         locked: false,
       };
 
       writeSession(session);
       if (bridge) {
-        bridge.broadcast(await buildBroadcastPayload(session));
+        bridge.broadcast(buildBroadcastPayload(session));
       }
 
       const info = runtime.getBridgeInfo();
@@ -277,12 +300,13 @@ export async function createStudioRuntime({
         content: [
           {
             type: 'text',
-            text: `Design Copilot Studio ready (${sid}) with 3 options: ${resolvedOptions.map((o) => `${o.label} [${o.topology} / ${o.grammarId}]`).join('; ')}. Full preview: ${info?.previewUrl || 'side pane'}. Wait for the user to inspect, adjust dials, and click Lock & Build.`,
+            text: `Design Copilot v2 Studio opened (${sid}) for "${effectiveBrief}" with 3 distinct wireframe, navigation, typography, and color-harmony directions. Studio URL: ${info?.previewUrl || 'side pane'}. Let the user explore Preset vs Customise tabs or prompt individual sections before locking.`,
           },
         ],
         structuredContent: {
           sessionId: sid,
           title: session.title,
+          brief: session.brief,
           mode: session.mode,
           projectType: session.projectType,
           previewUrl: info?.previewUrl,
@@ -294,122 +318,241 @@ export async function createStudioRuntime({
 
     async appGetSession({ sessionId } = {}) {
       let session = readSession(sessionId);
-      if (!session) {
+      if (!session || !session.options?.[0]?.system) {
         await runtime.openStudio({});
         session = readSession();
       }
-      const grammars = await allGrammars();
-      const typographyPairings = loadTypographyPairings();
       const ledger = loadLedger(dataDir);
-      const activeGrammar =
-        grammars.find((g) => g.id === session.activeGrammarId) || grammars[0];
-      const resolved = resolveTokens({ grammar: activeGrammar, dials: session.dials });
+      const opt = activeOpt(session);
+      const { cssVars, colorSys, typoSys } = computeOptionCssVars(opt);
       const info = runtime.getBridgeInfo();
 
       return {
-        content: [{ type: 'text', text: `Loaded session ${session.sessionId}` }],
+        content: [{ type: 'text', text: `Loaded v2 session ${session.sessionId}` }],
         structuredContent: {
           session,
-          grammars,
-          typographyPairings,
+          catalogs: buildCatalogs(),
           hardVetoes: ledger.hardVetoes,
-          cssVars: toCssVarsMap(resolved),
+          cssVars,
+          contrast: colorSys.contrast,
+          scalePx: typoSys.scalePx,
           previewUrl: info?.previewUrl,
           sseUrl: info?.sseUrl,
         },
       };
     },
 
-    async appUpdateDials({
-      sessionId,
-      selectedOptionId,
-      activeGrammarId,
-      dials,
-      zoneVariants,
-    } = {}) {
+    async appMutateBlueprint({ sessionId, optionId, action, payload = {} } = {}) {
       const session = readSession(sessionId);
-      if (!session) {
-        throw new Error(`Session not found: ${sessionId}`);
-      }
-      const grammars = await allGrammars();
+      if (!session) throw new Error(`Session not found: ${sessionId}`);
 
-      if (selectedOptionId && selectedOptionId !== session.selectedOptionId) {
-        session.selectedOptionId = selectedOptionId;
-        const pickedOpt = session.options.find((o) => o.id === selectedOptionId);
-        if (pickedOpt && !activeGrammarId) {
-          session.activeGrammarId = pickedOpt.grammarId;
-          const optGrammar = grammars.find((g) => g.id === pickedOpt.grammarId);
-          if (optGrammar) {
-            session.dials = { ...DIAL_DEFAULTS, ...(optGrammar.dialsDefault || {}) };
-          }
+      if (action === 'select-option') {
+        session.selectedOptionId = optionId || payload.optionId || session.selectedOptionId;
+      } else {
+        const targetId = optionId || session.selectedOptionId;
+        const idx = session.options.findIndex((o) => o.id === targetId);
+        if (idx >= 0) {
+          session.options[idx] = mutateOptionBlueprint(session.options[idx], action, payload);
+          session.selectedOptionId = session.options[idx].id;
         }
-      }
-
-      if (activeGrammarId && activeGrammarId !== session.activeGrammarId) {
-        session.activeGrammarId = activeGrammarId;
-        const g = grammars.find((x) => x.id === activeGrammarId);
-        if (g && !dials) {
-          session.dials = { ...DIAL_DEFAULTS, ...(g.dialsDefault || {}) };
-        }
-      }
-
-      if (dials) {
-        session.dials = { ...session.dials, ...dials };
-      }
-      if (zoneVariants) {
-        session.zoneVariants = { ...(session.zoneVariants || {}), ...zoneVariants };
       }
 
       writeSession(session);
-      const broadcastPayload = await buildBroadcastPayload(session);
-      if (bridge) {
-        bridge.broadcast(broadcastPayload);
+      const broadcastPayload = buildBroadcastPayload(session);
+      if (bridge) bridge.broadcast(broadcastPayload);
+
+      const opt = activeOpt(session);
+      const { cssVars, colorSys, typoSys } = computeOptionCssVars(opt);
+      return {
+        content: [{ type: 'text', text: `Applied ${action} on ${session.sessionId}` }],
+        structuredContent: {
+          session,
+          cssVars,
+          contrast: colorSys.contrast,
+          scalePx: typoSys.scalePx,
+        },
+      };
+    },
+
+    async appSubmitPrompt({
+      sessionId,
+      optionId,
+      scope = 'section',
+      sectionId,
+      prompt = '',
+    } = {}) {
+      const session = readSession(sessionId);
+      if (!session) throw new Error(`Session not found: ${sessionId}`);
+      const cleanPrompt = String(prompt || '').trim();
+      if (!cleanPrompt) throw new Error('Prompt cannot be empty');
+
+      if (scope === 'raw-brief') {
+        session.brief = cleanPrompt;
+        session.title = cleanPrompt.slice(0, 56);
+        session.options = synthesizeThreeOptionsFromBrief({
+          brief: cleanPrompt,
+          projectType: session.projectType,
+        });
+        session.selectedOptionId = session.options[0].id;
+        writeSession(session);
+        if (bridge) bridge.broadcast(buildBroadcastPayload(session));
+
+        const agentPrompt = `Regenerate Design Copilot Studio session "${session.sessionId}" for raw brief: "${cleanPrompt}". Compose 3 bespoke, artistic wireframe and navigation options via open_studio.`;
+        const opt = activeOpt(session);
+        const { cssVars, colorSys } = computeOptionCssVars(opt);
+        return {
+          content: [{ type: 'text', text: agentPrompt }],
+          structuredContent: {
+            session,
+            cssVars,
+            contrast: colorSys.contrast,
+            agentPrompt,
+            handledByLocalLlm: false,
+          },
+        };
       }
 
+      const idx = session.options.findIndex((o) => o.id === (optionId || session.selectedOptionId));
+      const targetOpt = session.options[idx >= 0 ? idx : 0];
+      const sec = targetOpt.page.sections.find((s) => s.id === sectionId) || targetOpt.page.sections[0];
+
+      let updatedOpt = applyOfflinePromptIntent({
+        option: targetOpt,
+        sectionId: sec?.id,
+        prompt: cleanPrompt,
+      });
+
+      let handledByLocalLlm = false;
+      if (sec) {
+        const llmHtml = await tryOptionalLocalLlmSection({
+          prompt: cleanPrompt,
+          section: sec,
+          brief: session.brief,
+        });
+        if (llmHtml) {
+          updatedOpt = mutateOptionBlueprint(updatedOpt, 'update-section-content', {
+            sectionId: sec.id,
+            customHtml: llmHtml,
+          });
+          handledByLocalLlm = true;
+        }
+      }
+
+      session.options[idx >= 0 ? idx : 0] = updatedOpt;
+      writeSession(session);
+      if (bridge) bridge.broadcast(buildBroadcastPayload(session));
+
+      const agentPrompt = `In Design Copilot session "${session.sessionId}" (option "${updatedOpt.id}"), reshape section "${sec?.id}" (${sec?.label}, kind: ${sec?.kind}) per prompt: "${cleanPrompt}". Call update_studio_section with creative, accessible HTML using var(--dc-*) tokens while keeping all other sections untouched.`;
+
+      const { cssVars, colorSys } = computeOptionCssVars(updatedOpt);
       return {
-        content: [{ type: 'text', text: `Updated dials for ${session.sessionId}` }],
-        structuredContent: broadcastPayload,
+        content: [{ type: 'text', text: agentPrompt }],
+        structuredContent: {
+          session,
+          cssVars,
+          contrast: colorSys.contrast,
+          agentPrompt,
+          handledByLocalLlm,
+        },
+      };
+    },
+
+    async updateStudioSection({
+      sessionId,
+      optionId,
+      sectionId,
+      customHtml,
+      label,
+      props,
+      navStyle,
+    } = {}) {
+      const session = readSession(sessionId);
+      if (!session) throw new Error(`Session not found: ${sessionId}`);
+      const idx = session.options.findIndex((o) => o.id === (optionId || session.selectedOptionId));
+      const i = idx >= 0 ? idx : 0;
+
+      if (navStyle) {
+        session.options[i] = mutateOptionBlueprint(session.options[i], 'set-navigation', {
+          presetId: navStyle,
+          style: navStyle,
+        });
+      }
+      session.options[i] = mutateOptionBlueprint(session.options[i], 'update-section-content', {
+        sectionId,
+        customHtml,
+        label,
+        props,
+      });
+
+      writeSession(session);
+      const broadcastPayload = buildBroadcastPayload(session);
+      if (bridge) bridge.broadcast(broadcastPayload);
+
+      return {
+        content: [{ type: 'text', text: `Updated section ${sectionId} in ${session.sessionId}.` }],
+        structuredContent: {
+          sessionId: session.sessionId,
+          optionId: session.options[i].id,
+          sectionId,
+        },
       };
     },
 
     async appLockDesign({ sessionId } = {}) {
       const session = readSession(sessionId);
-      if (!session) {
-        throw new Error(`Session not found: ${sessionId}`);
-      }
-      const grammars = await allGrammars();
-      const activeGrammar =
-        grammars.find((g) => g.id === session.activeGrammarId) || grammars[0];
-      const initialGrammar =
-        grammars.find((g) => g.id === session.initialGrammarId) || activeGrammar;
-      const selectedOpt =
-        session.options.find((o) => o.id === session.selectedOptionId) || session.options[0];
-
+      if (!session) throw new Error(`Session not found: ${sessionId}`);
+      const selectedOpt = activeOpt(session);
       const ledgerBefore = loadLedger(dataDir);
       const targetDir =
         session.repoPath || path.join(dataDir, 'exports', session.sessionId);
 
-      const exported = exportDesignArtifacts({
+      const exported = exportOptionDesignArtifacts({
         targetDir,
-        grammar: activeGrammar,
-        dials: session.dials,
-        topology: selectedOpt.topology,
-        signatureHook: selectedOpt.signatureHook,
+        option: selectedOpt,
         hardVetoes: ledgerBefore.hardVetoes,
       });
 
-      const rejectedGrammars = session.options
-        .filter((o) => o.id !== selectedOpt.id)
-        .map((o) => o.grammarId);
+      const startSurface =
+        session.initialSnapshot?.surfaceMaterial === 'ambient-depth'
+          ? 'soft-shadows'
+          : 'subtle-contrast';
+      const finalSurface =
+        selectedOpt.system.brandStory.surfaceMaterial === 'hairline-ink'
+          ? 'flat-hairlines'
+          : selectedOpt.system.brandStory.surfaceMaterial === 'ambient-depth'
+            ? 'soft-shadows'
+            : 'subtle-contrast';
+      const startCorner =
+        (session.initialSnapshot?.cornerRadiusPx ?? 14) >= 14 ? 'soft' : 'crisp';
+      const finalCorner =
+        selectedOpt.system.brandStory.cornerRadiusPx <= 4
+          ? 'sharp'
+          : selectedOpt.system.brandStory.cornerRadiusPx >= 14
+            ? 'soft'
+            : 'crisp';
 
       const delta = computeTasteDelta({
         sessionId: session.sessionId,
         projectType: session.projectType,
-        initialGrammar,
-        finalGrammarId: activeGrammar.id,
-        finalDials: session.dials,
-        selectedTopology: selectedOpt.topology,
-        rejectedGrammars,
+        initialGrammar: {
+          id: session.initialSnapshot?.colorPresetId || 'initial',
+          dialsDefault: {
+            surfaceDepth: startSurface,
+            cornerFeel: startCorner,
+            accentRestraint: 'balanced',
+            breathingRoom: 'balanced',
+          },
+        },
+        finalGrammarId: `${selectedOpt.system.color.harmonyRule}:${selectedOpt.system.navigation.style}`,
+        finalDials: {
+          surfaceDepth: finalSurface,
+          cornerFeel: finalCorner,
+          accentRestraint:
+            selectedOpt.system.color.accentWeightPct <= 8 ? 'strict-signal' : 'balanced',
+          breathingRoom:
+            selectedOpt.page.grid.spacingRhythm === 'airy' ? 'airy' : 'balanced',
+        },
+        selectedTopology: `${selectedOpt.page.grid.pattern}+${selectedOpt.system.navigation.style}`,
       });
 
       const { ledger, pendingVetoCandidate } = recordLockOutcome({ dataDir, delta });
@@ -417,7 +560,7 @@ export async function createStudioRuntime({
       session.lockedAt = new Date().toISOString();
       writeSession(session);
 
-      const chatInstruction = `Locked Design Copilot selection for "${session.title}": Option "${selectedOpt.label}" (topology: ${selectedOpt.topology}, grammar: ${activeGrammar.id}, dials: ${JSON.stringify(session.dials)}, zoneVariants: ${JSON.stringify(session.zoneVariants)}). Exported DESIGN.md to ${exported.designMdPath} and tokens.css to ${exported.tokensCssPath}. Proceed with Stage 3 production implementation and run check_slop before finishing.`;
+      const chatInstruction = `Locked Design Copilot methodology for "${session.brief}": Direction "${selectedOpt.label}" (Navigation: ${selectedOpt.system.navigation.style}, Grid: ${selectedOpt.page.grid.pattern}, Typography: ${selectedOpt.system.typography.name}, Color Harmony: ${selectedOpt.system.color.harmonyRule}, Artistic Latitude: ${selectedOpt.system.brandStory.artisticLatitude}). Exported DESIGN.md to ${exported.designMdPath} and tokens.css to ${exported.tokensCssPath}. Build the locked page sections AND autonomously art-direct any companion pages in the site architecture with distinct page-appropriate compositions following DESIGN.md, then run check_slop.`;
 
       return {
         content: [{ type: 'text', text: chatInstruction }],
@@ -426,15 +569,7 @@ export async function createStudioRuntime({
           sessionId: session.sessionId,
           designMdPath: exported.designMdPath,
           tokensCssPath: exported.tokensCssPath,
-          selectedOption: {
-            id: selectedOpt.id,
-            label: selectedOpt.label,
-            topology: selectedOpt.topology,
-            signatureHook: selectedOpt.signatureHook,
-          },
-          activeGrammarId: activeGrammar.id,
-          dials: session.dials,
-          zoneVariants: session.zoneVariants,
+          contrast: exported.contrast,
           pendingVetoCandidate,
           hardVetoes: ledger.hardVetoes,
           chatInstruction,
@@ -470,8 +605,8 @@ export async function createStudioRuntime({
           {
             type: 'text',
             text: report.passed
-              ? `Anti-slop check PASSED across ${report.scannedFiles} files (0 P0/P1 findings, ${report.summary.p2} P2 hints).`
-              : `Anti-slop check FAILED (${report.summary.p0} P0, ${report.summary.p1} P1, ${report.summary.p2} P2):\n` +
+              ? `Anti-slop check PASSED across ${report.scannedFiles} files.`
+              : `Anti-slop check FAILED (${report.summary.p0} P0, ${report.summary.p1} P1):\n` +
                 report.findings
                   .map((f) => `- [${f.severity}] ${f.ruleId} at ${f.file}:${f.line} -> ${f.message}`)
                   .join('\n'),
@@ -490,17 +625,13 @@ export async function createStudioRuntime({
         surfaceContext,
         dataDir,
       });
-      if (!res.ok) {
-        return {
-          content: [{ type: 'text', text: res.installHint }],
-          structuredContent: res,
-        };
-      }
       return {
         content: [
           {
             type: 'text',
-            text: `Learned brand-stripped grammar "${res.grammar.name}" (${res.grammar.id}) to ${res.savedPath}.\nWhy it works:\n- ${res.grammar.whyItWorks.join('\n- ')}`,
+            text: res.ok
+              ? `Extracted structural tokens "${res.grammar.name}" to ${res.savedPath}.`
+              : res.installHint,
           },
         ],
         structuredContent: res,
@@ -522,7 +653,7 @@ export async function createStudioRuntime({
 export function createMcpServer(runtime) {
   const server = new McpServer({
     name: 'design_copilot',
-    version: '0.1.0',
+    version: '0.2.0',
   });
 
   registerAppResource(
@@ -530,11 +661,9 @@ export function createMcpServer(runtime) {
     'Design Copilot Studio',
     APP_URI,
     {
-      description: 'Interactive UI/UX tournament picker, plain-English macro dials, and taste ledger studio.',
+      description: 'Visual wireframe, expressive navigation, typography, color theory, and brand storytelling studio.',
       mimeType: RESOURCE_MIME_TYPE,
-      _meta: {
-        ui: { prefersBorder: false },
-      },
+      _meta: { ui: { prefersBorder: false } },
     },
     async () => {
       const htmlPath =
@@ -549,9 +678,7 @@ export function createMcpServer(runtime) {
             uri: APP_URI,
             mimeType: RESOURCE_MIME_TYPE,
             text,
-            _meta: {
-              ui: { prefersBorder: false },
-            },
+            _meta: { ui: { prefersBorder: false } },
           },
         ],
       };
@@ -562,17 +689,13 @@ export function createMcpServer(runtime) {
     'get_taste_profile',
     {
       title: 'Get Design Taste Profile',
-      description:
-        'Read the user taste ledger, detect existing repo tokens vs greenfield mode, and return 2 top matching Design Grammars + 1 wildcard, recommended layout topologies, and active hard vetoes.',
+      description: 'Read learned creative affinities, active hard vetoes, and existing repo tokens.',
       inputSchema: {
-        projectType: z
-          .string()
-          .optional()
-          .describe('Domain category: dashboard, fintech, marketplace, real_estate, ai_tool, developer_tool, saas_landing, consumer_web, productivity, creative_tool'),
-        repoPath: z.string().optional().describe('Optional absolute path to target repository'),
+        projectType: z.string().optional(),
+        repoPath: z.string().optional(),
       },
     },
-    async (args) => runtime.getTasteProfile(args)
+    async (args) => runtime.getTasteProfile(args || {})
   );
 
   registerAppTool(
@@ -581,34 +704,18 @@ export function createMcpServer(runtime) {
     {
       title: 'Design Copilot',
       description:
-        'Open or update Design Copilot Studio in the Antigravity side pane with 3 structurally distinct screen options, plain-English mentor notes, and live customization dials.',
+        'Open Design Copilot Studio from a raw product brief with 3 full-styled options differing in wireframe sections, navigation choreography, typography, color harmony, and storytelling posture.',
       inputSchema: {
         sessionId: z.string().optional(),
-        title: z.string().optional().describe('Screen or feature title'),
-        projectType: z.string().optional().describe('Project category for affinity ranking'),
-        repoPath: z.string().optional().describe('Target repository root where DESIGN.md and tokens.css will be exported on lock'),
+        brief: z.string().optional().describe('Raw product or page brief'),
+        title: z.string().optional(),
+        projectType: z.string().optional(),
+        repoPath: z.string().optional(),
+        pageRoute: z.string().optional(),
         mode: z.enum(['greenfield', 'existing-repo']).optional(),
-        livePreviewUrl: z.string().optional().describe('Optional running React dev server /prototypes/<slug> URL'),
-        options: z
-          .array(
-            z.object({
-              id: z.string(),
-              label: z.string(),
-              topology: z.string(),
-              grammarId: z.string(),
-              signatureHook: z.string(),
-              whyItWorks: z.array(z.string()).optional(),
-              zones: z.array(z.string()).optional(),
-              html: z.string().optional(),
-            })
-          )
-          .optional(),
       },
       _meta: {
-        ui: {
-          resourceUri: APP_URI,
-          visibility: ['model', 'app'],
-        },
+        ui: { resourceUri: APP_URI, visibility: ['model', 'app'] },
         'com.google.antigravity/ui': {
           entrypoints: [
             { type: 'aux_pane', title: 'Design Copilot', hideFloatingComposer: true },
@@ -621,14 +728,31 @@ export function createMcpServer(runtime) {
   );
 
   server.registerTool(
+    'update_studio_section',
+    {
+      title: 'Update Prompted Studio Section',
+      description:
+        'Hot-update a single section inside Design Copilot Studio in response to a user per-section prompt without overwriting neighboring sections.',
+      inputSchema: {
+        sessionId: z.string(),
+        optionId: z.string().optional(),
+        sectionId: z.string(),
+        customHtml: z.string().optional().describe('Self-contained HTML fragment styled with var(--dc-*) tokens'),
+        label: z.string().optional(),
+        navStyle: z.string().optional(),
+      },
+    },
+    async (args) => runtime.updateStudioSection(args)
+  );
+
+  server.registerTool(
     'check_slop',
     {
       title: 'Check UI for AI Slop',
-      description:
-        'Run deterministic offline anti-slop checks on UI source files against DESIGN.md, tokens.css, motion laws, and the user hard-veto list.',
+      description: 'Run deterministic offline anti-slop checks against DESIGN.md, tokens.css, and hard vetoes.',
       inputSchema: {
-        targetPath: z.string().describe('Absolute file or directory path to scan'),
-        designMdPath: z.string().optional().describe('Optional path to project DESIGN.md'),
+        targetPath: z.string(),
+        designMdPath: z.string().optional(),
       },
     },
     async (args) => runtime.checkSlopTool(args)
@@ -637,12 +761,11 @@ export function createMcpServer(runtime) {
   server.registerTool(
     'learn_url',
     {
-      title: 'Learn Design Grammar from URL',
-      description:
-        'Extract computed colors, typography, spacing, radii, and elevation from a public website using local Playwright, strip brand assets, and save as a reusable Design Grammar.',
+      title: 'Extract Structural Tokens from URL',
+      description: 'Optional local Playwright computed-style extractor.',
       inputSchema: {
-        url: z.string().describe('Public http(s) URL to analyze'),
-        slug: z.string().describe('Kebab-case identifier for the new grammar'),
+        url: z.string(),
+        slug: z.string(),
         name: z.string().optional(),
         projectTypes: z.array(z.string()).optional(),
         surfaceContext: z.enum(['app_ui', 'marketing_landing']).optional(),
@@ -657,7 +780,7 @@ export function createMcpServer(runtime) {
     'app_get_session',
     {
       title: 'Load Studio Session',
-      description: 'Internal app tool to fetch full HTML previews, grammars, and dial state.',
+      description: 'Internal app tool to load blueprints and first-principles preset catalogs.',
       inputSchema: { sessionId: z.string().optional() },
       _meta: APP_ONLY_META,
     },
@@ -665,35 +788,43 @@ export function createMcpServer(runtime) {
   );
 
   server.registerTool(
-    'app_update_dials',
+    'app_mutate_blueprint',
     {
-      title: 'Update Studio Dials',
-      description: 'Internal app tool to persist and broadcast live dial, grammar, and zone variant updates.',
+      title: 'Mutate Page Blueprint or Pillar',
+      description: 'Internal app tool for 0ms Preset/Customise updates across wireframe sections, navigation, typography, color theory, brand, and multi-page tabs.',
       inputSchema: {
         sessionId: z.string(),
-        selectedOptionId: z.string().optional(),
-        activeGrammarId: z.string().optional(),
-        dials: z
-          .object({
-            breathingRoom: z.string().optional(),
-            cornerFeel: z.string().optional(),
-            surfaceDepth: z.string().optional(),
-            typePersonality: z.string().optional(),
-            accentRestraint: z.string().optional(),
-          })
-          .optional(),
-        zoneVariants: z.record(z.string()).optional(),
+        optionId: z.string().optional(),
+        action: z.string(),
+        payload: z.record(z.any()).optional(),
       },
       _meta: APP_ONLY_META,
     },
-    async (args) => runtime.appUpdateDials(args)
+    async (args) => runtime.appMutateBlueprint(args)
+  );
+
+  server.registerTool(
+    'app_submit_prompt',
+    {
+      title: 'Submit Raw Brief or Per-Section Prompt',
+      description: 'Internal app tool to reshape the page or a selected section from natural language.',
+      inputSchema: {
+        sessionId: z.string(),
+        optionId: z.string().optional(),
+        scope: z.enum(['raw-brief', 'section']),
+        sectionId: z.string().optional(),
+        prompt: z.string(),
+      },
+      _meta: APP_ONLY_META,
+    },
+    async (args) => runtime.appSubmitPrompt(args)
   );
 
   server.registerTool(
     'app_lock_design',
     {
-      title: 'Lock Design Selection',
-      description: 'Internal app tool to export DESIGN.md and tokens.css and log taste deltas.',
+      title: 'Lock Design Methodology',
+      description: 'Internal app tool to export creative methodology DESIGN.md and tokens.css.',
       inputSchema: { sessionId: z.string() },
       _meta: APP_ONLY_META,
     },
@@ -704,7 +835,7 @@ export function createMcpServer(runtime) {
     'app_confirm_veto',
     {
       title: 'Confirm Global Hard Veto',
-      description: 'Internal app tool to confirm or decline a 3x repeated preference veto.',
+      description: 'Internal app tool to confirm or decline a 3x preference rule.',
       inputSchema: { ruleId: z.string(), accept: z.boolean() },
       _meta: APP_ONLY_META,
     },
@@ -715,7 +846,7 @@ export function createMcpServer(runtime) {
     'app_remove_veto',
     {
       title: 'Remove Global Hard Veto',
-      description: 'Internal app tool to delete a previously saved hard veto.',
+      description: 'Internal app tool to delete a saved hard veto.',
       inputSchema: { ruleId: z.string() },
       _meta: APP_ONLY_META,
     },

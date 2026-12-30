@@ -8,61 +8,67 @@ import { createStudioRuntime } from '../server/index.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-test('studio runtime handles empty {} open_studio, enforces ?key= on 127.0.0.1 bridge, and locks design end-to-end', async (t) => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dc-runtime-'));
-  const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dc-repo-'));
+test('v2 studio runtime synthesizes from raw brief, mutates all 4 pillars + sections + pages, handles section prompts, and locks methodology', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dc-v2-rt-'));
+  const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dc-v2-repo-'));
   const runtime = await createStudioRuntime({ dataDir, pluginRoot: ROOT });
   t.after(async () => {
     await runtime.close();
   });
 
-  const profile = await runtime.getTasteProfile({ projectType: 'fintech', repoPath: repoDir });
-  assert.equal(profile.structuredContent.mode, 'greenfield');
-  assert.equal(profile.structuredContent.recommendedGrammars.length, 2);
-  assert.ok(profile.structuredContent.wildcardGrammar);
-
-  const defaultOpen = await runtime.openStudio({});
-  assert.ok(defaultOpen.structuredContent.sessionId);
-  assert.equal(defaultOpen.structuredContent.options.length, 3);
-
   const bridge = runtime.getBridgeInfo();
-  assert.match(bridge.previewUrl, /^http:\/\/127\.0\.0\.1:\d+\/\?key=[a-f0-9]{48}/);
-
   const unauth = await fetch(`http://127.0.0.1:${bridge.port}/api/session`);
   assert.equal(unauth.status, 401);
 
-  const authed = await fetch(`http://127.0.0.1:${bridge.port}/api/session?key=${bridge.key}`);
-  assert.equal(authed.status, 200);
-
-  const customSession = await runtime.openStudio({
-    title: 'Payment Health Monitor',
-    projectType: 'fintech',
+  const opened = await runtime.openStudio({
+    brief: 'Independent architecture studio and spatial portfolio',
+    projectType: 'creative_tool',
     repoPath: repoDir,
   });
-  const sid = customSession.structuredContent.sessionId;
+  const sid = opened.structuredContent.sessionId;
+  assert.equal(opened.structuredContent.options.length, 3);
 
-  const fullSession = await runtime.appGetSession({ sessionId: sid });
-  assert.equal(fullSession.structuredContent.session.options.length, 3);
-  assert.ok(fullSession.structuredContent.grammars.length >= 10);
+  const full = await runtime.appGetSession({ sessionId: sid });
+  assert.ok(full.structuredContent.catalogs.colorPresets.length >= 8);
+  assert.ok(full.structuredContent.catalogs.typographyPresets.length >= 6);
+  assert.ok(full.structuredContent.catalogs.navigationPresets.length >= 6);
 
-  await runtime.appUpdateDials({
+  const firstOpt = full.structuredContent.session.options[0];
+  const heroSec = firstOpt.page.sections.find((s) => s.kind === 'hero-stage');
+
+  await runtime.appMutateBlueprint({
     sessionId: sid,
-    selectedOptionId: 'opt-b',
-    activeGrammarId: 'clean-fintech',
-    dials: {
-      breathingRoom: 'airy',
-      cornerFeel: 'crisp',
-      surfaceDepth: 'flat-hairlines',
-      typePersonality: 'precision-tech',
-      accentRestraint: 'strict-signal',
-    },
-    zoneVariants: { header: 'v2' },
+    optionId: firstOpt.id,
+    action: 'set-navigation',
+    payload: { presetId: 'floating-dock' },
+  });
+
+  await runtime.appMutateBlueprint({
+    sessionId: sid,
+    optionId: firstOpt.id,
+    action: 'add-page',
+    payload: { route: '/projects', title: 'Spatial Projects Archive' },
+  });
+
+  const promptRes = await runtime.appSubmitPrompt({
+    sessionId: sid,
+    optionId: firstOpt.id,
+    scope: 'section',
+    sectionId: heroSec.id,
+    prompt: 'Make this hero an oversized asymmetric kinetic sculpture with a warm stone ground',
+  });
+  assert.ok(promptRes.structuredContent.agentPrompt);
+
+  await runtime.updateStudioSection({
+    sessionId: sid,
+    optionId: firstOpt.id,
+    sectionId: heroSec.id,
+    customHtml: '<div class="dc-surface"><h1 class="dc-display">Bespoke Sculpted Stage</h1></div>',
   });
 
   const locked = await runtime.appLockDesign({ sessionId: sid });
   assert.ok(fs.existsSync(locked.structuredContent.designMdPath));
-  assert.ok(fs.existsSync(locked.structuredContent.tokensCssPath));
-
-  const profileAfterLock = await runtime.getTasteProfile({ projectType: 'fintech', repoPath: repoDir });
-  assert.equal(profileAfterLock.structuredContent.mode, 'existing-repo');
+  const md = fs.readFileSync(locked.structuredContent.designMdPath, 'utf8');
+  assert.match(md, /floating-dock/);
+  assert.match(md, /\/projects/);
 });

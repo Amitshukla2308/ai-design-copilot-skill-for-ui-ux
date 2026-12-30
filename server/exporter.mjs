@@ -1,161 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadTypographyPairings } from './grammars.mjs';
+import { computeOptionCssVars } from './blueprints.mjs';
 
-export const DIAL_DEFAULTS = Object.freeze({
-  breathingRoom: 'balanced',
-  cornerFeel: 'crisp',
-  surfaceDepth: 'flat-hairlines',
-  typePersonality: 'precision-tech',
-  accentRestraint: 'strict-signal',
-});
-
-const BREATHING_MULTIPLIERS = {
-  dense: 0.8,
-  balanced: 1.0,
-  airy: 1.25,
-};
-
-const CORNER_SCALES = {
-  sharp: { radiusSm: '2px', radiusMd: '4px', radiusLg: '6px' },
-  crisp: { radiusSm: '6px', radiusMd: '8px', radiusLg: '12px' },
-  soft: { radiusSm: '12px', radiusMd: '16px', radiusLg: '22px' },
-};
-
-const ACCENT_TINT_OPACITY = {
-  'strict-signal': '0.04',
-  balanced: '0.08',
-  expressive: '0.14',
-};
-
-export function resolveTokens({ grammar, dials = {}, surfaceContext } = {}) {
-  if (!grammar || !grammar.tokens) {
-    throw new Error('resolveTokens requires a valid grammar object');
-  }
-  const mergedDials = {
-    ...DIAL_DEFAULTS,
-    ...(grammar.dialsDefault || {}),
-    ...dials,
-  };
-
-  const base = { ...grammar.tokens };
-  const effectiveContext = surfaceContext || grammar.surfaceContext || 'app_ui';
-
-  const spacingMultiplier =
-    BREATHING_MULTIPLIERS[mergedDials.breathingRoom] ?? base.spacingMultiplier ?? 1.0;
-
-  const corners = CORNER_SCALES[mergedDials.cornerFeel] || {
-    radiusSm: base.radiusSm,
-    radiusMd: base.radiusMd,
-    radiusLg: base.radiusLg,
-  };
-
-  const pairings = loadTypographyPairings();
-  const pairing = pairings.find((p) => p.id === mergedDials.typePersonality);
-
-  let shadowSm = base.shadowSm || 'none';
-  let shadowMd = base.shadowMd || 'none';
-  let borderWidth = '1px';
-  const isDark = base.polarity === 'dark';
-
-  if (mergedDials.surfaceDepth === 'flat-hairlines') {
-    shadowSm = 'none';
-    shadowMd = 'none';
-    borderWidth = '1px';
-  } else if (mergedDials.surfaceDepth === 'subtle-contrast') {
-    shadowSm = isDark ? '0 1px 2px rgba(0, 0, 0, 0.28)' : '0 1px 2px rgba(0, 0, 0, 0.04)';
-    shadowMd = isDark ? '0 6px 18px rgba(0, 0, 0, 0.34)' : '0 4px 14px rgba(0, 0, 0, 0.06)';
-    borderWidth = '1px';
-  } else if (mergedDials.surfaceDepth === 'soft-shadows') {
-    shadowSm = isDark
-      ? '0 2px 8px rgba(0, 0, 0, 0.36)'
-      : '0 2px 6px rgba(0, 0, 0, 0.05)';
-    shadowMd = isDark
-      ? '0 12px 32px rgba(0, 0, 0, 0.48)'
-      : '0 10px 28px rgba(0, 0, 0, 0.08)';
-    borderWidth = '1px';
-  }
-
-  const accentTintOpacity = ACCENT_TINT_OPACITY[mergedDials.accentRestraint] ?? '0.04';
-
-  const whitespaceFloorPct =
-    mergedDials.breathingRoom === 'dense'
-      ? Math.max(28, (base.whitespaceFloorPct || 36) - 6)
-      : mergedDials.breathingRoom === 'airy'
-        ? Math.min(50, (base.whitespaceFloorPct || 36) + 6)
-        : base.whitespaceFloorPct || 36;
-
-  return {
-    ...base,
-    surfaceContext: effectiveContext,
-    spacingMultiplier,
-    radiusSm: corners.radiusSm,
-    radiusMd: corners.radiusMd,
-    radiusLg: corners.radiusLg,
-    fontDisplay: pairing ? pairing.fontDisplay : base.fontDisplay,
-    fontBody: pairing ? pairing.fontBody : base.fontBody,
-    fontMono: pairing ? pairing.fontMono : base.fontMono,
-    displayTracking: pairing ? pairing.trackingDisplay : base.displayTracking,
-    elevationStyle: mergedDials.surfaceDepth,
-    shadowSm,
-    shadowMd,
-    borderWidth,
-    accentTintOpacity,
-    whitespaceFloorPct,
-    dials: mergedDials,
-  };
+function cleanDashes(text) {
+  return String(text ?? '').replace(/[\u2013\u2014]/g, '-');
 }
 
-export function toCssVarsMap(resolvedTokens) {
-  const unitPx = parseFloat(String(resolvedTokens.spacingUnit || '8px')) || 8;
-  const mult = Number(resolvedTokens.spacingMultiplier || 1);
-  const s = (factor) => `${Math.round(unitPx * factor * mult)}px`;
-
-  return {
-    '--dc-canvas': resolvedTokens.canvas,
-    '--dc-surface-1': resolvedTokens.surface1,
-    '--dc-surface-2': resolvedTokens.surface2,
-    '--dc-surface-3': resolvedTokens.surface3,
-    '--dc-ink': resolvedTokens.ink,
-    '--dc-ink-secondary': resolvedTokens.inkSecondary,
-    '--dc-ink-muted': resolvedTokens.inkMuted,
-    '--dc-hairline': resolvedTokens.hairline,
-    '--dc-border-width': resolvedTokens.borderWidth || '1px',
-    '--dc-accent': resolvedTokens.accent,
-    '--dc-accent-fg': resolvedTokens.accentForeground,
-    '--dc-accent-tint-opacity': String(resolvedTokens.accentTintOpacity || '0.04'),
-    '--dc-success': resolvedTokens.success,
-    '--dc-warning': resolvedTokens.warning,
-    '--dc-danger': resolvedTokens.danger,
-    '--dc-font-display': resolvedTokens.fontDisplay,
-    '--dc-font-body': resolvedTokens.fontBody,
-    '--dc-font-mono': resolvedTokens.fontMono,
-    '--dc-tracking-display': resolvedTokens.displayTracking,
-    '--dc-weight-display': String(resolvedTokens.displayWeight || '600'),
-    '--dc-radius-sm': resolvedTokens.radiusSm,
-    '--dc-radius-md': resolvedTokens.radiusMd,
-    '--dc-radius-lg': resolvedTokens.radiusLg,
-    '--dc-space-unit': resolvedTokens.spacingUnit || '8px',
-    '--dc-space-mult': String(mult),
-    '--dc-space-1': s(0.5),
-    '--dc-space-2': s(1),
-    '--dc-space-3': s(1.5),
-    '--dc-space-4': s(2),
-    '--dc-space-6': s(3),
-    '--dc-space-8': s(4),
-    '--dc-shadow-sm': resolvedTokens.shadowSm,
-    '--dc-shadow-md': resolvedTokens.shadowMd,
-  };
-}
-
-export function renderTokensCss(resolvedTokens) {
-  const vars = toCssVarsMap(resolvedTokens);
+export function renderTokensCssFromVars(cssVars) {
   const lines = [
-    '/* Generated by Design Copilot. Edit tokens here rather than hardcoding hex values in components. */',
+    '/* Generated by Design Copilot. Reference var(--dc-*) and var(--typeset-*) tokens across pages. */',
     ':root {',
   ];
-  for (const [key, val] of Object.entries(vars)) {
-    lines.push(`  ${key}: ${val};`);
+  for (const [k, v] of Object.entries(cssVars)) {
+    lines.push(`  ${k}: ${v};`);
   }
   lines.push('}');
   lines.push('');
@@ -164,126 +21,144 @@ export function renderTokensCss(resolvedTokens) {
   return lines.join('\n');
 }
 
-function sanitizeDashes(text) {
-  return String(text || '').replace(/[\u2013\u2014]/g, '-');
+function latitudeGuidance(latitude) {
+  if (latitude === 'avant-garde-artistic') {
+    return [
+      'You have explicit artistic freedom: treat typography, negative space, and layout asymmetry as expressive art rather than rigid form boxes.',
+      'Break symmetric grids intentionally using poster-scale headlines, off-center focal anchors, layered depth, and choreographed reveals, while preserving effortless readability and contrast.',
+    ];
+  }
+  if (latitude === 'expressive-asymmetric') {
+    return [
+      'Balance structural clarity with editorial personality: favor asymmetric 5/7 or 7/5 proportions, tactile tonal shifts, and one memorable interactive focal object per page.',
+      'Avoid uniform 3-card SaaS rows; let primary content command disproportionate scale while secondary metadata recedes.',
+    ];
+  }
+  return [
+    'Prioritize high-velocity operational clarity: align every control and figure to the modular baseline, keep transitions under 200ms ease-out, and let live data own the viewport.',
+  ];
 }
 
-export function renderDesignMd({
-  grammar,
-  resolvedTokens,
-  dials = {},
-  topology = 'split-workbench',
-  signatureHook = 'Interactive real-data focal control',
-  hardVetoes = [],
-} = {}) {
-  const t = resolvedTokens || resolveTokens({ grammar, dials });
-  const mergedDials = { ...DIAL_DEFAULTS, ...(grammar.dialsDefault || {}), ...dials };
+export function renderCreativeMethodologyMd({ option, colorSys, typoSys, hardVetoes = [] }) {
+  const sys = option.system;
+  const pal = colorSys.palette;
+  const typo = typoSys.resolved;
+  const nav = sys.navigation;
+  const brand = sys.brandStory;
+  const vetoLines = (hardVetoes || [])
+    .map((v) => (typeof v === 'string' ? v : v.rule))
+    .filter(Boolean);
 
-  const vetoStrings = hardVetoes.map((v) => (typeof v === 'string' ? v : v.rule)).filter(Boolean);
-  const bannedAll = Array.from(new Set([...(grammar.banned || []), ...vetoStrings]));
-
-  if (mergedDials.surfaceDepth === 'flat-hairlines') {
-    bannedAll.push('Do not apply box-shadow elevation to standard cards or panels; use 1px hairline borders.');
-  }
+  const lockedPages = option.pages && option.pages.length ? option.pages : [option.page];
 
   const lines = [
     '---',
-    `name: "${sanitizeDashes(grammar.name)}"`,
-    `grammarId: "${sanitizeDashes(grammar.id)}"`,
-    `surfaceContext: "${sanitizeDashes(t.surfaceContext)}"`,
-    `topology: "${sanitizeDashes(topology)}"`,
+    `title: "${cleanDashes(option.brief || option.label)}"`,
+    `navigationStyle: "${cleanDashes(nav.style)}"`,
+    `artisticLatitude: "${cleanDashes(brand.artisticLatitude)}"`,
+    `colorHarmony: "${cleanDashes(pal.harmonyRule)}"`,
+    `polarity: "${cleanDashes(pal.polarity)}"`,
     'colors:',
-    `  canvas: "${t.canvas}"`,
-    `  surface-1: "${t.surface1}"`,
-    `  surface-2: "${t.surface2}"`,
-    `  surface-3: "${t.surface3}"`,
-    `  ink: "${t.ink}"`,
-    `  ink-secondary: "${t.inkSecondary}"`,
-    `  ink-muted: "${t.inkMuted}"`,
-    `  hairline: "${t.hairline}"`,
-    `  accent: "${t.accent}"`,
-    `  accent-foreground: "${t.accentForeground}"`,
-    `  success: "${t.success}"`,
-    `  warning: "${t.warning}"`,
-    `  danger: "${t.danger}"`,
+    `  canvas: "${pal.canvas}"`,
+    `  surface-1: "${pal.surface1}"`,
+    `  surface-2: "${pal.surface2}"`,
+    `  surface-3: "${pal.surface3}"`,
+    `  ink: "${pal.ink}"`,
+    `  ink-secondary: "${pal.inkSecondary}"`,
+    `  ink-muted: "${pal.inkMuted}"`,
+    `  accent: "${pal.accent}"`,
+    `  accent-foreground: "${pal.accentForeground}"`,
+    `  accent-secondary: "${pal.accentSecondary}"`,
+    `  hairline: "${pal.hairline}"`,
     'typography:',
-    '  display:',
-    `    fontFamily: "${t.fontDisplay.replace(/"/g, "'")}"`,
-    `    fontWeight: "${t.displayWeight}"`,
-    `    letterSpacing: "${t.displayTracking}"`,
-    '  body:',
-    `    fontFamily: "${t.fontBody.replace(/"/g, "'")}"`,
-    '  mono:',
-    `    fontFamily: "${t.fontMono.replace(/"/g, "'")}"`,
-    'radii:',
-    `  sm: "${t.radiusSm}"`,
-    `  md: "${t.radiusMd}"`,
-    `  lg: "${t.radiusLg}"`,
-    'spacing:',
-    `  unit: "${t.spacingUnit}"`,
-    `  multiplier: ${t.spacingMultiplier}`,
-    `  whitespaceFloorPct: ${t.whitespaceFloorPct}`,
-    'dials:',
-    `  breathingRoom: "${mergedDials.breathingRoom}"`,
-    `  cornerFeel: "${mergedDials.cornerFeel}"`,
-    `  surfaceDepth: "${mergedDials.surfaceDepth}"`,
-    `  typePersonality: "${mergedDials.typePersonality}"`,
-    `  accentRestraint: "${mergedDials.accentRestraint}"`,
+    `  displayFont: "${typo.fontDisplay.replace(/"/g, "'")}"`,
+    `  bodyFont: "${typo.fontBody.replace(/"/g, "'")}"`,
+    `  monoFont: "${typo.fontMono.replace(/"/g, "'")}"`,
+    `  scaleRatio: ${typo.scaleRatio}`,
+    `  baseSizePx: ${typo.baseSizePx}`,
+    `  leadingBody: ${typo.leadingBody}`,
+    `  measureCh: ${typo.measureCh}`,
+    'materiality:',
+    `  cornerRadiusPx: ${brand.cornerRadiusPx}`,
+    `  surfaceMaterial: "${cleanDashes(brand.surfaceMaterial)}"`,
+    `  voiceTone: "${cleanDashes(brand.voiceTone)}"`,
+    `  narrativeArc: "${cleanDashes(brand.narrativeArc)}"`,
     '---',
     '',
-    `# ${sanitizeDashes(grammar.name)} Design System`,
+    `# Creative Direction & Design Methodology`,
     '',
-    sanitizeDashes(grammar.summary),
+    `Product Thesis: ${cleanDashes(option.brief)}`,
     '',
-    '## Why This System Works',
+    '## 1. Aesthetic Direction and Artistic Latitude',
     '',
-    ...(grammar.whyItWorks || []).map((line) => `- ${sanitizeDashes(line)}`),
+    `- Creative Posture: **${cleanDashes(brand.name)}** (\`${cleanDashes(brand.artisticLatitude)}\`)`,
+    ...latitudeGuidance(brand.artisticLatitude).map((l) => `- ${cleanDashes(l)}`),
+    `- Surface Materiality: \`${cleanDashes(brand.surfaceMaterial)}\` with \`${brand.cornerRadiusPx}px\` base corner geometry.`,
     '',
-    '## Layout Topology and Signature Interaction',
+    '## 2. Navigation Choreography (Beyond Static Top Tabs)',
     '',
-    `- Primary Screen Topology: \`${sanitizeDashes(topology)}\``,
-    `- Signature Product Interaction: ${sanitizeDashes(signatureHook)}`,
-    `- Minimum Open Whitespace Target: ${t.whitespaceFloorPct}% of viewport`,
-    '- Maximum 1 standout animated moment on any single screen.',
+    `- Active Navigation Architecture: **${cleanDashes(nav.name)}** (\`${cleanDashes(nav.style)}\`, placement: \`${cleanDashes(nav.placement)}\`).`,
+    `- Rationale: ${cleanDashes(nav.whyItWorks)}`,
+    '- Do not revert to a static top tab bar unless the user explicitly switches navigation to `minimal-horizon`. Carry this spatial navigation choreography naturally across views.',
     '',
-    '## Implementation Guardrails',
+    '## 3. Typography System',
     '',
-    '- Import `tokens.css` and reference `var(--dc-*)` variables rather than hardcoding hex colors.',
-    '- Use `ease-out` curves under `250ms` for interactive enter transitions (`transform` and `opacity` only).',
-    '- Route interactive primitives (dialogs, toasts, drawers, command menus, animated counters) to approved accessible libraries in `craft-floor.md`.',
-    '- Ensure every interactive control has a visible `:focus-visible` ring and at least `44x44px` touch hit area on mobile.',
+    `- Pairing: Display ${typo.fontDisplay} (weight ${typo.headingWeight}, tracking ${typo.trackingDisplay}) + Body ${typo.fontBody} + Mono ${typo.fontMono}.`,
+    `- Modular Scale: \`${typo.scaleRatio}\` ratio from \`${typo.baseSizePx}px\` base, body leading \`${typo.leadingBody}\`, prose reading measure capped at \`${typo.measureCh}ch\`.`,
+    '- Apply `font-variant-numeric: tabular-nums` to all live counters, prices, latencies, and numeric comparisons.',
+    '',
+    '## 4. Perceptual Color Theory (60-30-10 Balance)',
+    '',
+    `- Harmony Engine: \`${pal.harmonyRule}\` (${pal.polarity} polarity, primary hue \`${pal.primaryHue}deg\`, neutral base \`${pal.neutralTint}\`).`,
+    `- 60% Dominant Canvas (\`${pal.canvas}\`) / 30% Structural Surfaces (\`${pal.surface1}\`, \`${pal.surface2}\`) / ${pal.accentWeightPct}% Focal Accent (\`${pal.accent}\` paired with \`${pal.accentForeground}\`).`,
+    `- Verified Contrast: Body ink \`${colorSys.contrast.bodyRatio}:1\`, Primary CTA \`${colorSys.contrast.ctaRatio}:1\` (${colorSys.contrast.grade}).`,
+    '',
+    '## 5. Brand Voice and Storytelling Pacing',
+    '',
+    `- Narrative Arc: \`${cleanDashes(brand.narrativeArc)}\` · Voice Tone: \`${cleanDashes(brand.voiceTone)}\` · CTA Framing: \`${cleanDashes(brand.ctaFraming)}\`.`,
+    `- Signature Standout Slot: \`${cleanDashes(brand.standoutMoment)}\` (at most one standout animated or interactive showpiece per viewport so surrounding content stays calm).`,
+    '',
+    '## 6. Locked Page Blueprints from Studio',
+    '',
+    ...lockedPages.flatMap((pg) => [
+      `### Page \`${cleanDashes(pg.route)}\` (${cleanDashes(pg.title)})`,
+      `- Spatial Grid: \`${cleanDashes(pg.grid.pattern)}\` (${pg.grid.columns} cols, ${pg.grid.gutterPx}px gutter, \`${pg.grid.spacingRhythm}\` rhythm, \`${pg.grid.bleed}\`)`,
+      '- Ordered Functional Sections:',
+      ...pg.sections.map(
+        (s, i) =>
+          `  ${i + 1}. \`${s.kind}\` (${cleanDashes(s.label)}, variant: \`${s.variant}\`)${s.props?.promptNote ? ` -> User Note: "${cleanDashes(s.props.promptNote)}"` : ''}`
+      ),
+      '',
+    ]),
+    '## 7. Autonomous Multi-Page Creative Mandate',
+    '',
+    'Use your design judgment to extrapolate the rest of this website or application without interrogating the user with questionnaires on every page:',
+    '- **Never stamp the exact same page layout onto two different routes.** Every page must be composed around its own user job while sharing the typography, color harmony, voice, and navigation spirit above.',
+    '- **Inferred Companion Site Architecture (adapt freely as the product grows):**',
+    ...(option.inferredSiteMap || []).map(
+      (r) => `  - \`${cleanDashes(r.route)}\` (**${cleanDashes(r.title || r.role)}**): ${cleanDashes(r.compositionNote)}`
+    ),
+    '- Route interactive primitives (drawers, dialogs, command palettes, toasts, sliders, data tables) through accessible headless components styled strictly with `tokens.css`.',
     '',
     '## Banned Patterns',
     '',
-    ...Array.from(new Set(bannedAll)).map((b) => `- ${sanitizeDashes(b)}`),
+    '- No generic boilerplate SaaS layouts (sticky 4-link top bar + centered gradient hero + 3 identical icon boxes).',
+    '- No hardcoded hex colors in components that bypass `tokens.css` variables.',
+    '- No `ease-in` curves on entering UI elements and no placeholder Lorem Ipsum copy.',
+    ...vetoLines.map((v) => `- ${cleanDashes(v)}`),
     '',
   ];
 
   return lines.join('\n');
 }
 
-export function exportDesignArtifacts({
-  targetDir,
-  grammar,
-  dials = {},
-  topology = 'split-workbench',
-  signatureHook = 'Interactive real-data focal control',
-  hardVetoes = [],
-} = {}) {
-  if (!targetDir) {
-    throw new Error('exportDesignArtifacts requires targetDir');
-  }
+export function exportOptionDesignArtifacts({ targetDir, option, hardVetoes = [] }) {
+  if (!targetDir) throw new Error('exportOptionDesignArtifacts requires targetDir');
   fs.mkdirSync(targetDir, { recursive: true });
-  const resolvedTokens = resolveTokens({ grammar, dials });
-  const tokensCss = renderTokensCss(resolvedTokens);
-  const designMd = renderDesignMd({
-    grammar,
-    resolvedTokens,
-    dials,
-    topology,
-    signatureHook,
-    hardVetoes,
-  });
+
+  const { cssVars, colorSys, typoSys } = computeOptionCssVars(option);
+  const tokensCss = renderTokensCssFromVars(cssVars);
+  const designMd = renderCreativeMethodologyMd({ option, colorSys, typoSys, hardVetoes });
 
   const designMdPath = path.join(targetDir, 'DESIGN.md');
   const tokensCssPath = path.join(targetDir, 'tokens.css');
@@ -293,6 +168,7 @@ export function exportDesignArtifacts({
   return {
     designMdPath,
     tokensCssPath,
-    resolvedTokens,
+    cssVars,
+    contrast: colorSys.contrast,
   };
 }
