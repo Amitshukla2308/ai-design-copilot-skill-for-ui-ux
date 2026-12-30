@@ -347,7 +347,7 @@ export async function createStudioRuntime({
       if (!session) throw new Error(`Session not found: ${sessionId}`);
 
       if (action === 'select-option') {
-        session.selectedOptionId = optionId || payload.optionId || session.selectedOptionId;
+        session.selectedOptionId = payload?.optionId || optionId || session.selectedOptionId;
       } else {
         const targetId = optionId || session.selectedOptionId;
         const idx = session.options.findIndex((o) => o.id === targetId);

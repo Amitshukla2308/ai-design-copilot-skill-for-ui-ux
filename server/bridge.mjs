@@ -41,7 +41,8 @@ function readJsonBody(req) {
 }
 
 export async function startBridgeServer({ runtime, pluginRoot }) {
-  const key = crypto.randomBytes(24).toString('hex');
+  const key = process.env.DESIGN_COPILOT_KEY || crypto.randomBytes(24).toString('hex');
+  const requestedPort = Number(process.env.DESIGN_COPILOT_PORT || 0);
   const sseClients = new Set();
 
   const server = http.createServer(async (req, res) => {
@@ -137,7 +138,7 @@ export async function startBridgeServer({ runtime, pluginRoot }) {
 
   await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
+    server.listen(requestedPort, '127.0.0.1', resolve);
   });
 
   const address = server.address();

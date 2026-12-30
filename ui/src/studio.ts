@@ -68,9 +68,15 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
   async function applyMutation(action: string, payload: any = {}, keepView = true) {
     if (!state.session) return;
     const opt = activeOption();
+    const targetOptionId =
+      action === 'select-option' && payload?.optionId ? payload.optionId : opt?.id;
+    if (action === 'select-option' && payload?.optionId) {
+      state.session.selectedOptionId = payload.optionId;
+      state.selectedSectionId = null;
+    }
     const res = await transport.mutateBlueprint({
       sessionId: state.session.sessionId,
-      optionId: opt?.id,
+      optionId: targetOptionId,
       action,
       payload,
     });

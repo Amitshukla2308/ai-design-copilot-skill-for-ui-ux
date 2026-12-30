@@ -31242,7 +31242,8 @@ function readJsonBody(req) {
   });
 }
 async function startBridgeServer({ runtime, pluginRoot }) {
-  const key = crypto.randomBytes(24).toString("hex");
+  const key = process.env.DESIGN_COPILOT_KEY || crypto.randomBytes(24).toString("hex");
+  const requestedPort = Number(process.env.DESIGN_COPILOT_PORT || 0);
   const sseClients = /* @__PURE__ */ new Set();
   const server = http.createServer(async (req, res) => {
     try {
@@ -31321,7 +31322,7 @@ async function startBridgeServer({ runtime, pluginRoot }) {
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
+    server.listen(requestedPort, "127.0.0.1", resolve);
   });
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : 0;
@@ -31630,7 +31631,7 @@ async function createStudioRuntime({
       const session = readSession(sessionId);
       if (!session) throw new Error(`Session not found: ${sessionId}`);
       if (action === "select-option") {
-        session.selectedOptionId = optionId || payload.optionId || session.selectedOptionId;
+        session.selectedOptionId = payload?.optionId || optionId || session.selectedOptionId;
       } else {
         const targetId = optionId || session.selectedOptionId;
         const idx = session.options.findIndex((o) => o.id === targetId);

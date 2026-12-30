@@ -34,6 +34,33 @@ test('v2 studio runtime synthesizes from raw brief, mutates all 4 pillars + sect
   assert.ok(full.structuredContent.catalogs.navigationPresets.length >= 6);
 
   const firstOpt = full.structuredContent.session.options[0];
+  const secondOpt = full.structuredContent.session.options[1];
+  const thirdOpt = full.structuredContent.session.options[2];
+
+  // Regression check: UI sends current optionId alongside payload.optionId when clicking Compare 3 cards
+  const switchedTo2 = await runtime.appMutateBlueprint({
+    sessionId: sid,
+    optionId: firstOpt.id,
+    action: 'select-option',
+    payload: { optionId: secondOpt.id },
+  });
+  assert.equal(switchedTo2.structuredContent.session.selectedOptionId, secondOpt.id);
+
+  const switchedTo3 = await runtime.appMutateBlueprint({
+    sessionId: sid,
+    optionId: secondOpt.id,
+    action: 'select-option',
+    payload: { optionId: thirdOpt.id },
+  });
+  assert.equal(switchedTo3.structuredContent.session.selectedOptionId, thirdOpt.id);
+
+  await runtime.appMutateBlueprint({
+    sessionId: sid,
+    optionId: thirdOpt.id,
+    action: 'select-option',
+    payload: { optionId: firstOpt.id },
+  });
+
   const heroSec = firstOpt.page.sections.find((s) => s.kind === 'hero-stage');
 
   await runtime.appMutateBlueprint({
