@@ -29553,7 +29553,7 @@ var SECTION_CATALOG = Object.freeze([
 ]);
 function inferDomainContext(brief = "", projectType = "general") {
   const cleanBrief = String(brief || "Interactive Product Experience").trim();
-  const words = cleanBrief.split(/\s+/).slice(0, 6).join(" ");
+  const twoWordMark = cleanBrief.replace(/[^A-Za-z0-9\s]/g, "").trim().split(/\s+/).slice(0, 2).join(" ").toUpperCase();
   const lower = `${cleanBrief} ${projectType}`.toLowerCase();
   if (/trade|trading|stock|fintech|payment|ledger|portfolio|finance|crypto/.test(lower)) {
     return {
@@ -29613,7 +29613,7 @@ function inferDomainContext(brief = "", projectType = "general") {
   }
   return {
     domain: projectType || "creative_web",
-    brandMark: words.slice(0, 18).toUpperCase() || "STUDIO // EDITION",
+    brandMark: twoWordMark || "STUDIO // EDITION",
     headline: cleanBrief,
     subcopy: "Crafted around one unforgettable interactive moment, purposeful negative space, and effortless narrative flow.",
     ctaPrimary: "Experience It Live",
@@ -29775,8 +29775,8 @@ function composeCompanionPage(option, { route = "/explore", title = "Discovery C
     { gridId: "manuscript-spine", sections: ["navigation", "hero-stage", "story-proof-band", "interactive-simulator", "guided-form", "editorial-footer"] },
     { gridId: "modular-bento", sections: ["navigation", "signal-ribbon", "feature-atelier", "comparison-matrix", "editorial-footer"] }
   ];
-  const existingCount = (option.pages || []).length;
-  const pick2 = roleTemplates[existingCount % roleTemplates.length];
+  const existingCount = (option.pages || [option.page]).length;
+  const pick2 = roleTemplates[(existingCount - 1) % roleTemplates.length];
   const gridSpec = GRID_PRESETS.find((g) => g.id === pick2.gridId) || GRID_PRESETS[0];
   const pageId = route.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || `page-${existingCount + 1}`;
   const newPage = {
