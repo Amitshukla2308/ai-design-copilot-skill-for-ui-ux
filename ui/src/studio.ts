@@ -40,6 +40,59 @@ function clientOklchToHex(L: number, C: number, H: number): string {
   return `#${hex(r)}${hex(g)}${hex(bl)}`;
 }
 
+const HUMAN_VARIANT_NAMES: Record<string, string> = {
+  'floating-dock': 'Bottom bar',
+  'editorial-spine': 'Left chapters',
+  'curtain-monogram': 'Corner menu',
+  'command-portal': 'Search bar',
+  'contextual-morph': 'Top pills',
+  'split-rail': 'Left sidebar',
+  'minimal-horizon': 'Simple top bar',
+  'asymmetric-sculpture': 'Two-column split',
+  'poster-manifesto': 'Large magazine title',
+  'compact-operational': 'Compact top banner',
+  'slider-xray': 'Single slider',
+  'dual-dial-sandbox': 'Two sliders',
+  'regime-scrubber': 'Size buttons',
+  'hairline-strip': 'Three-column strip',
+  'asymmetric-callouts': 'Featured stat + pair',
+  'ticker-capsule': 'Compact pill bar',
+  'segmented-chips': 'Filter pills',
+  'command-filter': 'Search box',
+  'facet-strip': 'Tag strip',
+  'split-xray-table': 'List + side notes',
+  'dense-ledger': 'Compact table',
+  'card-mosaic': 'Three cards',
+  'offset-7-5': 'Two unequal cards',
+  'numbered-monograph': 'Numbered rows',
+  'interactive-tabs': 'Tabbed view',
+  'diff-highlight': 'Two-card compare',
+  'basis-toggle': 'Price basis toggle',
+  'compact-spec': 'Compact rows',
+  'editorial-pullquote': 'Customer quote',
+  'provenance-timeline': 'Three-step story',
+  'before-after-stage': 'Old way vs our way',
+  'split-receipt': 'Form + summary card',
+  'progressive-fieldgroup': 'Two-step form',
+  'inline-configurator': 'Single-line bar',
+  'guided-starter': 'Three-step starter',
+  'sample-data-loader': 'Sample items button',
+  'next-chapter-portal': 'Next page banner',
+  'minimal-colophon': 'Simple footer links',
+};
+
+const HUMAN_NEUTRAL_NAMES: Record<string, string> = {
+  'pure-neutral': 'Crisp neutral gray',
+  'warm-stone': 'Warm paper stone',
+  'cool-zinc': 'Cool slate gray',
+  'organic-olive': 'Soft sage tint',
+  'sand-taupe': 'Warm sand tint',
+};
+
+function friendlyVariant(slug: string): string {
+  return HUMAN_VARIANT_NAMES[slug] || slug;
+}
+
 export function createStudioController(root: HTMLElement, transport: StudioTransport) {
   let state: any = {
     viewMode: 'compare',
@@ -473,10 +526,10 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
       intro.className = 'compare-intro';
       intro.innerHTML = `
         <div>
-          <strong style="font-size:14px;">Step 1: Choose a starting direction that feels right</strong>
-          <span style="color:var(--dc-host-fg-2);margin-left:8px;">Each direction combines a distinct navigation layout, page grid, font pairing, and color palette.</span>
+          <strong style="font-size:14px;">Pick a starting look that fits what you're building</strong>
+          <span style="color:var(--dc-host-fg-2);margin-left:8px;">Each option pairs a different menu placement, page layout, font pairing, and color palette.</span>
         </div>
-        <span class="studio-badge">Click any card to customize everything in Step 2</span>
+        <span class="studio-badge">Click any option to make it yours</span>
       `;
 
       const grid = document.createElement('div');
@@ -490,16 +543,16 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
         card.innerHTML = `
           <div class="compare-card-head">
             <div>
-              <span class="kicker-label">Direction ${idx + 1}</span>
+              <span class="kicker-label">Option ${idx + 1}</span>
               <div style="font-weight:600;font-size:13px;">${esc(o.label)}</div>
             </div>
-            <span class="btn btn-accent" style="height:26px;font-size:11.5px;pointer-events:none;">Customize →</span>
+            <span class="btn btn-accent" style="height:26px;font-size:11.5px;pointer-events:none;">Customise →</span>
           </div>
           <div class="compare-iframe-box"><iframe sandbox="allow-scripts" title="Preview ${idx + 1}"></iframe></div>
           <div class="compare-card-foot">
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
-              <span class="studio-badge">Nav: ${esc(o.system.navigation.name)}</span>
-              <span class="studio-badge">Grid: ${esc(o.page.grid.pattern)}</span>
+              <span class="studio-badge">${esc(o.system.navigation.name)}</span>
+              <span class="studio-badge">${esc(o.page.grid.name || o.page.grid.pattern)}</span>
               <span class="studio-badge">${esc(o.system.typography.name)}</span>
             </div>
             <div>${esc(o.whyItWorks?.[0] || '')}</div>
@@ -613,20 +666,20 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
         <div class="section-inspector-box">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <div>
-              <div class="kicker-label">Selected Block on Canvas (${secIdx + 1} of ${sections.length})</div>
+              <div class="kicker-label">Editing section (${secIdx + 1} of ${sections.length})</div>
               <strong style="font-size:12.5px;">${esc(sec.label)}</strong>
             </div>
-            <span class="studio-badge">Style ${varPos}/${variants.length}: ${esc(sec.variant)}</span>
+            <span class="studio-badge">${esc(friendlyVariant(sec.variant))}</span>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
-            <button class="btn btn-accent" id="sec-variant" style="flex:1;" title="Cycle through curated layouts for this block">Next Block Layout (${varPos}/${variants.length}) ↻</button>
-            <button class="btn" id="sec-up" title="Move block up" ${secIdx <= 0 ? 'disabled' : ''}>↑</button>
-            <button class="btn" id="sec-down" title="Move block down" ${secIdx >= sections.length - 1 ? 'disabled' : ''}>↓</button>
-            <button class="btn" id="sec-del" title="Remove block" ${sections.length <= 1 ? 'disabled' : ''}>Delete</button>
+            <button class="btn btn-accent" id="sec-variant" style="flex:1;" title="Switch between layouts for this section">Try layout ${varPos}/${variants.length} ↻</button>
+            <button class="btn" id="sec-up" title="Move section up" ${secIdx <= 0 ? 'disabled' : ''}>↑</button>
+            <button class="btn" id="sec-down" title="Move section down" ${secIdx >= sections.length - 1 ? 'disabled' : ''}>↓</button>
+            <button class="btn" id="sec-del" title="Remove section" ${sections.length <= 1 ? 'disabled' : ''}>Remove</button>
           </div>
           <form id="sec-prompt-form" style="display:flex;gap:5px;">
-            <input class="text-input" id="sec-prompt-input" type="text" value="${esc(state.draftSectionPrompt)}" placeholder="Ask to change this block (e.g. add comparison, dark mode)..." aria-label="Prompt this section" />
-            <button class="btn" type="submit">Apply</button>
+            <input class="text-input" id="sec-prompt-input" type="text" value="${esc(state.draftSectionPrompt)}" placeholder="Ask for a change in this section..." aria-label="Prompt this section" />
+            <button class="btn" type="submit">Update</button>
           </form>
         </div>
       `;
@@ -635,24 +688,23 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     // 2. Four Progressive Design Steps + Presets / Customise Switch
     html += `
       <div>
-        <div class="kicker-label" style="margin-bottom:5px;">Step 2: Refine Design System</div>
         <div class="pillar-tabs" role="tablist">
           <button class="seg-btn" data-pillar="layout" data-selected="${pKey === 'layout'}">1. Layout</button>
           <button class="seg-btn" data-pillar="typography" data-selected="${pKey === 'typography'}">2. Type</button>
           <button class="seg-btn" data-pillar="color" data-selected="${pKey === 'color'}">3. Color</button>
-          <button class="seg-btn" data-pillar="brand" data-selected="${pKey === 'brand'}">4. Brand</button>
+          <button class="seg-btn" data-pillar="brand" data-selected="${pKey === 'brand'}">4. Voice</button>
         </div>
       </div>
       <div class="mode-switch">
-        <button class="seg-btn" data-submode="preset" data-selected="${subMode === 'preset'}">Curated Presets</button>
-        <button class="seg-btn" data-submode="customise" data-selected="${subMode === 'customise'}">Customise Dials</button>
+        <button class="seg-btn" data-submode="preset" data-selected="${subMode === 'preset'}">Preset</button>
+        <button class="seg-btn" data-submode="customise" data-selected="${subMode === 'customise'}">Customise</button>
       </div>
     `;
 
     if (pKey === 'layout') {
       if (subMode === 'preset') {
         html += `
-          <div class="field-label"><span>Navigation Choreography</span><span class="kicker-label">7 Styles</span></div>
+          <div class="field-label"><span>Menu style</span><span class="kicker-label">7 options</span></div>
           <div class="preset-list">
             ${cats.navigationPresets
               .map(
@@ -667,7 +719,7 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
               )
               .join('')}
           </div>
-          <div class="field-label" style="margin-top:4px;"><span>Page Grid & Spatial Wireframe</span><span class="kicker-label">6 Grids</span></div>
+          <div class="field-label" style="margin-top:4px;"><span>Page layout</span><span class="kicker-label">6 options</span></div>
           <div class="preset-list">
             ${cats.gridPresets
               .map(
@@ -686,21 +738,21 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
       } else {
         html += `
           <div class="field-row">
-            <div class="field-label"><span>Page Outline (Click to Jump & Edit)</span><span>${opt.page.sections.length} blocks</span></div>
+            <div class="field-label"><span>Sections on this page (click to jump)</span><span>${opt.page.sections.length} sections</span></div>
             <div class="preset-list">
               ${opt.page.sections
                 .map(
                   (s: any, i: number) => `
                 <div class="sec-stack-item" data-pick-sec="${esc(s.id)}" data-selected="${s.id === sec?.id}">
                   <span>${i + 1}. ${esc(s.label)}</span>
-                  <span class="studio-badge">${esc(s.variant)}</span>
+                  <span class="studio-badge">${esc(friendlyVariant(s.variant))}</span>
                 </div>`
                 )
                 .join('')}
             </div>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Insert New Functional Block After Selected</span></div>
+            <div class="field-label"><span>Add a section below selected</span></div>
             <div style="display:flex;gap:6px;">
               <select class="select-input" id="sel-add-sec">
                 ${cats.sectionCatalog
@@ -866,29 +918,37 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
             <input type="range" min="0.02" max="0.24" step="0.01" value="${c.primaryChroma}" id="rng-chroma" />
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Background Neutral Warmth</span></div>
+            <div class="field-label"><span>Background tint</span></div>
             <select class="select-input" id="sel-neutral">
               ${cats.neutralTints
                 .map(
                   (nt: string) =>
-                    `<option value="${esc(nt)}" ${c.neutralTint === nt ? 'selected' : ''}>${esc(nt)}</option>`
+                    `<option value="${esc(nt)}" ${c.neutralTint === nt ? 'selected' : ''}>${esc(HUMAN_NEUTRAL_NAMES[nt] || nt)}</option>`
                 )
                 .join('')}
             </select>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Accent Restraint</span></div>
+            <div class="field-label"><span>How much accent color</span></div>
             <div class="pillar-tabs" style="grid-template-columns:repeat(3,1fr);">
-              <button class="seg-btn" data-accent-pct="6" data-selected="${accentPct <= 8}">Strict (6%)</button>
+              <button class="seg-btn" data-accent-pct="6" data-selected="${accentPct <= 8}">Quiet (6%)</button>
               <button class="seg-btn" data-accent-pct="10" data-selected="${accentPct > 8 && accentPct < 14}">Balanced (10%)</button>
-              <button class="seg-btn" data-accent-pct="16" data-selected="${accentPct >= 14}">Expressive (16%)</button>
+              <button class="seg-btn" data-accent-pct="16" data-selected="${accentPct >= 14}">Bold (16%)</button>
             </div>
           </div>
         `;
       }
     } else if (pKey === 'brand') {
       const b = opt.system.brandStory;
-      html += `<div class="field-label"><span>Brand & Storytelling Posture</span><span>${esc(b.voiceTone)}</span></div>`;
+      const normTone =
+        b.voiceTone === 'bold-poetic'
+          ? 'story-editorial'
+          : b.voiceTone === 'technical-exact'
+            ? 'technical-crisp'
+            : b.voiceTone === 'candid-crafted'
+              ? 'plain-direct'
+              : b.voiceTone;
+      html += `<div class="field-label"><span>Brand & Story</span><span>${esc(b.name || 'Custom')}</span></div>`;
       if (subMode === 'preset') {
         html += `
           <div class="preset-list">
@@ -898,7 +958,6 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
               <button class="preset-card" data-brand-preset="${esc(bp.id)}" data-brand-name="${esc(bp.name)}" data-selected="${b.presetId === bp.id}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                   <strong>${esc(bp.name)}</strong>
-                  <span class="studio-badge">${esc(bp.artisticLatitude)}</span>
                 </div>
                 <div class="preset-note">${esc(bp.whyItWorks)}</div>
               </button>`
@@ -906,11 +965,11 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
               .join('')}
           </div>
           <div class="section-inspector-box">
-            <div class="kicker-label">Multi-Page Site Plan (AI builds distinct layouts per route)</div>
+            <div class="kicker-label">Other pages planned for this site</div>
             ${(opt.inferredSiteMap || [])
               .map(
                 (r: any) =>
-                  `<div class="preset-note"><strong>${esc(r.route)}</strong>: ${esc(r.compositionNote)}</div>`
+                  `<div class="preset-note"><strong>${esc(r.title)} (${esc(r.route)})</strong>: ${esc(r.compositionNote)}</div>`
               )
               .join('')}
           </div>
@@ -918,33 +977,33 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
       } else {
         html += `
           <div class="field-row">
-            <div class="field-label"><span>Artistic Freedom</span></div>
-            <select class="select-input" id="sel-latitude">
-              <option value="structured-craft" ${b.artisticLatitude === 'structured-craft' ? 'selected' : ''}>Structured Operational Craft</option>
-              <option value="expressive-asymmetric" ${b.artisticLatitude === 'expressive-asymmetric' ? 'selected' : ''}>Expressive Asymmetric Editorial</option>
-              <option value="avant-garde-artistic" ${b.artisticLatitude === 'avant-garde-artistic' ? 'selected' : ''}>Avant-Garde Poster Art</option>
-            </select>
-          </div>
-          <div class="field-row">
-            <div class="field-label"><span>Card Surface Material</span></div>
-            <select class="select-input" id="sel-material">
-              <option value="hairline-ink" ${b.surfaceMaterial === 'hairline-ink' ? 'selected' : ''}>1px Crisp Architectural Borders</option>
-              <option value="tonal-ground" ${b.surfaceMaterial === 'tonal-ground' ? 'selected' : ''}>Borderless Soft Tonal Layers</option>
-              <option value="ambient-depth" ${b.surfaceMaterial === 'ambient-depth' ? 'selected' : ''}>Floating Studio Shadows</option>
-              <option value="paper-grain" ${b.surfaceMaterial === 'paper-grain' ? 'selected' : ''}>Tactile Editorial Paper Grain</option>
-            </select>
-          </div>
-          <div class="field-row">
-            <div class="field-label"><span>Copy & Storytelling Voice (Live Preview)</span></div>
+            <div class="field-label"><span>Writing voice (updates preview copy)</span></div>
             <select class="select-input" id="sel-voice">
-              <option value="bold-poetic" ${b.voiceTone === 'bold-poetic' ? 'selected' : ''}>Bold & Poetic Manifesto</option>
-              <option value="candid-crafted" ${b.voiceTone === 'candid-crafted' ? 'selected' : ''}>Candid & Hype-Free</option>
-              <option value="warm-human" ${b.voiceTone === 'warm-human' ? 'selected' : ''}>Warm & Friendly Guide</option>
-              <option value="technical-exact" ${b.voiceTone === 'technical-exact' ? 'selected' : ''}>Technical & Deterministic</option>
+              <option value="plain-direct" ${normTone === 'plain-direct' ? 'selected' : ''}>Plain & direct (facts first)</option>
+              <option value="warm-human" ${normTone === 'warm-human' ? 'selected' : ''}>Warm & conversational</option>
+              <option value="story-editorial" ${normTone === 'story-editorial' ? 'selected' : ''}>Story & craft (magazine feel)</option>
+              <option value="technical-crisp" ${normTone === 'technical-crisp' ? 'selected' : ''}>Exact specs & numbers</option>
             </select>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Corner Roundness</span><span id="lbl-radius">${b.cornerRadiusPx}px</span></div>
+            <div class="field-label"><span>Layout personality</span></div>
+            <select class="select-input" id="sel-latitude">
+              <option value="structured-craft" ${b.artisticLatitude === 'structured-craft' ? 'selected' : ''}>Clean & structured</option>
+              <option value="expressive-asymmetric" ${b.artisticLatitude === 'expressive-asymmetric' ? 'selected' : ''}>Editorial & asymmetric</option>
+              <option value="avant-garde-artistic" ${b.artisticLatitude === 'avant-garde-artistic' ? 'selected' : ''}>Bold & expressive</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field-label"><span>Card surface feel</span></div>
+            <select class="select-input" id="sel-material">
+              <option value="hairline-ink" ${b.surfaceMaterial === 'hairline-ink' ? 'selected' : ''}>Crisp 1px borders</option>
+              <option value="tonal-ground" ${b.surfaceMaterial === 'tonal-ground' ? 'selected' : ''}>Soft shaded cards (no borders)</option>
+              <option value="ambient-depth" ${b.surfaceMaterial === 'ambient-depth' ? 'selected' : ''}>Gentle floating shadows</option>
+              <option value="paper-grain" ${b.surfaceMaterial === 'paper-grain' ? 'selected' : ''}>Subtle paper grain</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field-label"><span>Corner roundness</span><span id="lbl-radius">${b.cornerRadiusPx}px</span></div>
             <input type="range" min="0" max="24" step="2" value="${b.cornerRadiusPx}" id="rng-radius" />
           </div>
         `;
@@ -984,11 +1043,11 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     html += `
       <div class="lock-footer">
         <button class="btn btn-primary" id="btn-lock" ${state.busy ? 'disabled' : ''}>
-          ${state.busy ? 'Working...' : 'Step 3: Lock & Build Design'}
+          ${state.busy ? 'Saving...' : 'Lock & Build This Design'}
         </button>
         ${
           !transport.canSendMessage && state.pendingLockChatText
-            ? `<button class="btn btn-accent" id="btn-copy-lock">Copy Build Prompt for Agent</button>`
+            ? `<button class="btn btn-accent" id="btn-copy-lock">Copy prompt for coding agent</button>`
             : ''
         }
         ${state.statusNote ? `<div class="status-note">${esc(state.statusNote)}</div>` : ''}

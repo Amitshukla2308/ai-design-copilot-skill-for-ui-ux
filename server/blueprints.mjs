@@ -1,5 +1,6 @@
 import { COLOR_PRESETS, computeColorSystem } from './color-theory.mjs';
 import { TYPOGRAPHY_PRESETS, computeTypographySystem } from './typography.mjs';
+import { synthesizeDomainCopy, resolveHumanVoice } from './copywriting.mjs';
 
 function esc(str) {
   return String(str ?? '')
@@ -13,146 +14,146 @@ function esc(str) {
 export const NAVIGATION_PRESETS = Object.freeze([
   {
     id: 'floating-dock',
-    name: 'Floating Magnetic Dock',
+    name: 'Bottom Floating Bar',
     style: 'floating-dock',
-    placement: 'bottom-center',
-    whyItWorks: 'Frees the entire top horizon for expressive art and content while keeping navigation resting naturally near the cursor or thumb.',
+    placement: 'Bottom center',
+    whyItWorks: 'Keeps the top of the page completely open for your story while placing key links within easy reach at the bottom.',
   },
   {
     id: 'editorial-spine',
-    name: 'Vertical Editorial Spine',
+    name: 'Left Chapter List',
     style: 'editorial-spine',
-    placement: 'left-margin',
-    whyItWorks: 'Frames the screen like an exhibition monograph with numbered chapter markers along a quiet vertical margin.',
+    placement: 'Left margin',
+    whyItWorks: 'Lists numbered sections down a quiet left margin, great for long reads, guides, and portfolios.',
   },
   {
     id: 'curtain-monogram',
-    name: 'Corner Monogram + Curtain',
+    name: 'Corner Menu Overlay',
     style: 'curtain-monogram',
-    placement: 'corners',
-    whyItWorks: 'Reduces chrome to a corner mark and index trigger that unfolds a full-stage typographic navigation curtain on click.',
+    placement: 'Top corners',
+    whyItWorks: 'Shows only your name and a menu button until clicked, then opens a clean full-width directory.',
   },
   {
     id: 'command-portal',
-    name: 'Command Lens (Ctrl+K)',
+    name: 'Quick Search Bar (Ctrl+K)',
     style: 'command-portal',
-    placement: 'top-floating',
-    whyItWorks: 'Replaces static tab clutter with an intelligent search/jump capsule and contextual trail.',
+    placement: 'Top center',
+    whyItWorks: 'Lets visitors jump straight to any page, item, or action by typing a couple of letters.',
   },
   {
     id: 'contextual-morph',
-    name: 'Asymmetric Capsule Morph',
+    name: 'Floating Pill Menu',
     style: 'contextual-morph',
-    placement: 'asymmetric-top',
-    whyItWorks: 'Pairs an off-grid wordmark with floating action pills that condense cleanly as the user scrolls.',
+    placement: 'Top right',
+    whyItWorks: 'Pairs a clear site title on the left with compact rounded link pills on the right.',
   },
   {
     id: 'split-rail',
-    name: 'Collapsible Workbench Rail',
+    name: 'Left App Sidebar',
     style: 'split-rail',
-    placement: 'left-rail',
-    whyItWorks: 'Dedicates 100% of vertical screen height to live tables and canvases in deep multi-view workspaces.',
+    placement: 'Left sidebar',
+    whyItWorks: 'Pins main destinations in a dedicated left column so tables and tools get the full height of the screen.',
   },
   {
     id: 'minimal-horizon',
-    name: 'Minimal Hairline Horizon',
+    name: 'Simple Top Bar',
     style: 'minimal-horizon',
-    placement: 'top-hairline',
-    whyItWorks: 'A whisper-thin 1px ruled top horizon used only when flat rapid destination switching is essential.',
+    placement: 'Top bar',
+    whyItWorks: 'A familiar single-line header with a few plain links and one clear action button.',
   },
 ]);
 
 export const GRID_PRESETS = Object.freeze([
   {
     id: 'asymmetric-editorial',
-    name: 'Asymmetric Editorial (5 / 7)',
+    name: 'Two-Column Editorial',
     pattern: 'asymmetric-editorial',
     columns: 12,
     gutterPx: 28,
     spacingRhythm: 'airy',
     bleed: 'full-bleed',
-    whyItWorks: 'Breaks predictable centered symmetry with an off-center 5/7 focal split, generous negative space, and layered tension.',
+    whyItWorks: 'Pairs a focused headline column on one side with roomier proof and visuals on the other.',
   },
   {
     id: 'spatial-canvas',
-    name: 'Freeform Spatial Canvas',
+    name: 'Wide Open Canvas',
     pattern: 'spatial-canvas',
     columns: 12,
     gutterPx: 20,
     spacingRhythm: 'gallery',
     bleed: 'full-bleed',
-    whyItWorks: 'Gives over 75% of the viewport directly to an interactive live stage with floating peripheral instruments.',
+    whyItWorks: 'Spreads content across a wide dotted workspace so interactive calculators and lists have room to breathe.',
   },
   {
     id: 'modular-bento',
-    name: 'Asymmetric Modular Mosaic',
+    name: 'Bento Card Grid',
     pattern: 'modular-bento',
     columns: 12,
     gutterPx: 18,
     spacingRhythm: 'balanced',
     bleed: 'framed',
-    whyItWorks: 'Combines unequal module spans (7+5) so every block reflects its true information weight.',
+    whyItWorks: 'Arranges sections into uneven side-by-side cards sized by how important each block really is.',
   },
   {
     id: 'split-workbench',
-    name: 'Split Inspection Workbench',
+    name: 'Pinned Left & Scrollable Right',
     pattern: 'split-workbench',
     columns: 12,
     gutterPx: 16,
     spacingRhythm: 'compact',
     bleed: 'framed',
-    whyItWorks: 'Pins streams or facets on a focused rail while live x-ray detail updates beside it with zero page reloads.',
+    whyItWorks: 'Keeps your main summary pinned on the left while details, filters, and forms scroll beside it.',
   },
   {
     id: 'swiss-12-col',
-    name: 'Architectural 12-Col Drafting Grid',
+    name: 'Sharp Bordered Grid',
     pattern: 'swiss-12-col',
     columns: 12,
     gutterPx: 0,
     spacingRhythm: 'balanced',
     bleed: 'framed',
-    whyItWorks: 'Uses continuous 1px ruled cells and numbered coordinates to turn structural honesty into the aesthetic itself.',
+    whyItWorks: 'Divides sections with crisp 1px ruled lines and square corners for a clean print-inspired look.',
   },
   {
     id: 'manuscript-spine',
-    name: 'Narrative Manuscript Spine',
+    name: 'Single Reading Column',
     pattern: 'manuscript-spine',
     columns: 1,
     gutterPx: 24,
     spacingRhythm: 'airy',
     bleed: 'framed',
-    whyItWorks: 'Guides the reader down one calm narrative column with progressive drawers opening only when invited.',
+    whyItWorks: 'Centers everything in one comfortable reading column with wide, quiet margins on both sides.',
   },
 ]);
 
 export const BRAND_STORY_PRESETS = Object.freeze([
   {
     id: 'avant-garde-stage',
-    name: 'Avant-Garde Artistic Stage',
+    name: 'Bold Magazine Feature',
     artisticLatitude: 'avant-garde-artistic',
     narrativeArc: 'sensory-hook-immersive-proof',
-    voiceTone: 'bold-poetic',
+    voiceTone: 'story-editorial',
     ctaFraming: 'invitation-led',
     cornerRadiusPx: 2,
     surfaceMaterial: 'paper-grain',
     standoutMoment: 'oversized-kinetic-sculpture',
-    whyItWorks: 'Grants permission to break rigid boxes with poster-scale typography, asymmetric overlap, and memorable spatial choreography.',
+    whyItWorks: 'Large expressive headlines, subtle paper texture, and origin details that read like a printed feature.',
   },
   {
     id: 'editorial-authority',
-    name: 'Calm Editorial Authority',
+    name: 'Plain & Trustworthy',
     artisticLatitude: 'expressive-asymmetric',
     narrativeArc: 'thesis-evidence-commitment',
-    voiceTone: 'candid-crafted',
+    voiceTone: 'plain-direct',
     ctaFraming: 'outcome-led',
     cornerRadiusPx: 6,
     surfaceMaterial: 'hairline-ink',
     standoutMoment: 'interactive-proof-calculator',
-    whyItWorks: 'Builds instant credibility through unhurried fold pacing, concrete proof artifacts, and zero sales hype.',
+    whyItWorks: 'Leads with clear facts, upfront prices, and honest proof without a word of sales fluff.',
   },
   {
     id: 'tactile-human-craft',
-    name: 'Tactile Human Craft',
+    name: 'Warm & Welcoming',
     artisticLatitude: 'expressive-asymmetric',
     narrativeArc: 'warm-orientation-guided-choice',
     voiceTone: 'warm-human',
@@ -160,157 +161,51 @@ export const BRAND_STORY_PRESETS = Object.freeze([
     cornerRadiusPx: 16,
     surfaceMaterial: 'tonal-ground',
     standoutMoment: 'tactile-comparison-tray',
-    whyItWorks: 'Separates reading surfaces from interactive cards via soft warm tonal shifts so complex decisions feel welcoming.',
+    whyItWorks: 'Soft rounded cards, gentle background shading, and friendly first-person guidance.',
   },
   {
     id: 'precision-instrument',
-    name: 'Precision High-Velocity Instrument',
+    name: 'Crisp & Utilitarian',
     artisticLatitude: 'structured-craft',
     narrativeArc: 'instant-signal-deep-xray',
-    voiceTone: 'technical-exact',
+    voiceTone: 'technical-crisp',
     ctaFraming: 'verb-first',
     cornerRadiusPx: 4,
     surfaceMaterial: 'hairline-ink',
     standoutMoment: 'inline-row-xray',
-    whyItWorks: 'Strips away every decorative flourish so live signals, keyboard shortcuts, and state transitions feel instantaneous.',
+    whyItWorks: 'Tight alignment, exact numbers, and zero decoration for tools people rely on every day.',
   },
   {
     id: 'guided-story-flow',
-    name: 'Chaptered Discovery Journey',
+    name: 'Step-by-Step Guide',
     artisticLatitude: 'expressive-asymmetric',
     narrativeArc: 'curiosity-sandbox-decision',
-    voiceTone: 'clear-mentor',
+    voiceTone: 'warm-human',
     ctaFraming: 'step-by-step',
     cornerRadiusPx: 10,
     surfaceMaterial: 'ambient-depth',
     standoutMoment: 'live-receipt-preview',
-    whyItWorks: 'Sequences complex choices across progressive folds so the user sees only what matters at the exact moment they need it.',
+    whyItWorks: 'Walks newcomers through one simple decision at a time so complex choices never feel heavy.',
   },
 ]);
 
 export const SECTION_CATALOG = Object.freeze([
-  { kind: 'navigation', label: 'Navigation Choreography', variants: ['floating-dock', 'editorial-spine', 'curtain-monogram', 'command-portal', 'contextual-morph', 'split-rail', 'minimal-horizon'] },
-  { kind: 'hero-stage', label: 'Focal Entry Stage', variants: ['asymmetric-sculpture', 'poster-manifesto', 'compact-operational'] },
-  { kind: 'interactive-simulator', label: 'Interactive Proof Simulator', variants: ['slider-xray', 'dual-dial-sandbox', 'regime-scrubber'] },
-  { kind: 'signal-ribbon', label: 'Live Signal & KPI Ribbon', variants: ['hairline-strip', 'asymmetric-callouts', 'ticker-capsule'] },
-  { kind: 'filter-command-bar', label: 'Search & Applied Filter Chips', variants: ['segmented-chips', 'command-filter', 'facet-strip'] },
-  { kind: 'data-workbench', label: 'Interactive Data Workbench', variants: ['split-xray-table', 'dense-ledger', 'card-mosaic'] },
-  { kind: 'feature-atelier', label: 'Asymmetric Craft Showcase', variants: ['offset-7-5', 'numbered-monograph', 'interactive-tabs'] },
-  { kind: 'comparison-matrix', label: 'Side-by-Side Decision Matrix', variants: ['diff-highlight', 'basis-toggle', 'compact-spec'] },
-  { kind: 'story-proof-band', label: 'Narrative & Evidence Fold', variants: ['editorial-pullquote', 'provenance-timeline', 'before-after-stage'] },
-  { kind: 'guided-form', label: 'Guided Input & Live Preview', variants: ['split-receipt', 'progressive-fieldgroup', 'inline-configurator'] },
-  { kind: 'empty-onboarding', label: 'First-Run / Empty State Touchpoint', variants: ['guided-starter', 'sample-data-loader'] },
-  { kind: 'editorial-footer', label: 'Architectural Colophon & Next-Page Portal', variants: ['next-chapter-portal', 'minimal-colophon'] },
+  { kind: 'navigation', label: 'Site Menu', variants: ['floating-dock', 'editorial-spine', 'curtain-monogram', 'command-portal', 'contextual-morph', 'split-rail', 'minimal-horizon'] },
+  { kind: 'hero-stage', label: 'Opening Headline', variants: ['asymmetric-sculpture', 'poster-manifesto', 'compact-operational'] },
+  { kind: 'interactive-simulator', label: 'Price & Usage Calculator', variants: ['slider-xray', 'dual-dial-sandbox', 'regime-scrubber'] },
+  { kind: 'signal-ribbon', label: 'Key Facts Strip', variants: ['hairline-strip', 'asymmetric-callouts', 'ticker-capsule'] },
+  { kind: 'filter-command-bar', label: 'Search & Filter Bar', variants: ['segmented-chips', 'command-filter', 'facet-strip'] },
+  { kind: 'data-workbench', label: 'Featured Items & Details', variants: ['split-xray-table', 'dense-ledger', 'card-mosaic'] },
+  { kind: 'feature-atelier', label: 'How It Works', variants: ['offset-7-5', 'numbered-monograph', 'interactive-tabs'] },
+  { kind: 'comparison-matrix', label: 'Side-by-Side Comparison', variants: ['diff-highlight', 'basis-toggle', 'compact-spec'] },
+  { kind: 'story-proof-band', label: 'Customer Quote & Story', variants: ['editorial-pullquote', 'provenance-timeline', 'before-after-stage'] },
+  { kind: 'guided-form', label: 'Quick Order or Booking', variants: ['split-receipt', 'progressive-fieldgroup', 'inline-configurator'] },
+  { kind: 'empty-onboarding', label: 'First-Time Starter', variants: ['guided-starter', 'sample-data-loader'] },
+  { kind: 'editorial-footer', label: 'Page Footer', variants: ['next-chapter-portal', 'minimal-colophon'] },
 ]);
 
 export function inferDomainContext(brief = '', projectType = 'general') {
-  const cleanBrief = String(brief || 'Interactive Product Experience').trim();
-  const twoWordMark = cleanBrief
-    .replace(/[^A-Za-z0-9\s]/g, '')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .join(' ')
-    .toUpperCase();
-
-  const briefLower = cleanBrief.toLowerCase();
-  const isGenericDefault =
-    !cleanBrief || /^interactive product experience$|^modern interactive product experience$/i.test(cleanBrief);
-  const matchTarget = isGenericDefault ? `${briefLower} ${String(projectType || '').toLowerCase()}` : briefLower;
-
-  if (/\b(trade|trading|stock|fintech|payment|ledger|portfolio|finance|crypto|treasury)\b/.test(matchTarget)) {
-    return {
-      domain: 'fintech',
-      brandMark: twoWordMark || 'KINETIC // LEDGER',
-      headline: cleanBrief,
-      subcopy: 'Live regime telemetry, risk-bounded autonomy, and zero-noise execution clarity.',
-      ctaPrimary: 'Open Live Sandbox',
-      ctaSecondary: 'Inspect Guardrails',
-      simLabel: 'CAPITAL ALLOCATION & DRAW-DOWN SIMULATOR',
-      simUnit: 'exposure',
-      metrics: [
-        { label: 'Sharpe Window', value: '2.41', delta: '+0.18' },
-        { label: 'Max Drawdown Cap', value: '-1.80%', delta: 'Locked' },
-        { label: 'Signal Latency', value: '38ms', delta: 'p95' },
-      ],
-      rows: [
-        { name: 'Momentum Regime Alpha', tag: 'Paper-Active', stat: '+4.82%', detail: 'Volatility filter: clean · 14 simulations verified · 0 rule breaches' },
-        { name: 'Mean-Reversion Basket', tag: 'Observing', stat: '+1.94%', detail: 'Awaiting liquidity spread confirmation below 6 bps' },
-        { name: 'Event Sentiment Hedge', tag: 'Guarded', stat: '-0.21%', detail: 'Auto-throttled during macro announcement window' },
-      ],
-      siteMap: [
-        { route: '/', title: 'Regime Pulse Stage', role: 'Immediate Thesis & Live Signal Proof', compositionNote: 'Asymmetric focal stage pairing live regime pulse with interactive risk simulator' },
-        { route: '/workbench', title: 'Strategy Replay Canvas', role: 'Spatial Analysis & Hypothesis Testing', compositionNote: 'Full-bleed interactive chart stage with collapsible split rail and inline trade x-ray' },
-        { route: '/compare', title: 'Hypothesis Matrix', role: 'Side-by-Side Run Comparison', compositionNote: 'Aligned diff matrix highlighting only parameters and drawdown variance across runs' },
-        { route: '/journal', title: 'Autonomy Audit Log', role: 'Narrative Decision Provenance', compositionNote: 'Calm manuscript reading spine with expandable evidence snapshots' },
-      ],
-    };
-  }
-
-  if (/\b(home|homes|property|real estate|apartment|villa|listing|rent|arbor|floorplan)\b/.test(matchTarget)) {
-    return {
-      domain: 'real_estate',
-      brandMark: twoWordMark || 'ATELIER // HABITAT',
-      headline: cleanBrief,
-      subcopy: 'Verified carpet-area truth, daylight orientation, and calm side-by-side home comparison without broker noise.',
-      ctaPrimary: 'Explore Verified Homes',
-      ctaSecondary: 'Compare True Area',
-      simLabel: 'TRUE CARPET-AREA & ALL-IN OWNERSHIP CALCULATOR',
-      simUnit: 'sq.ft carpet',
-      metrics: [
-        { label: 'Verified Carpet Ratio', value: '78.4%', delta: 'Measured' },
-        { label: 'All-In Closing Clarity', value: '100%', delta: 'No hidden fees' },
-        { label: 'Sun & Acoustic Score', value: '9.2 / 10', delta: 'East-South' },
-      ],
-      rows: [
-        { name: 'Courtyard Residence 4B', tag: '1,640 sq.ft Carpet', stat: '$412k all-in', detail: 'Corner cross-ventilation · 215 sq.ft usable deck · Possession Q4' },
-        { name: 'Parkline Loft 12A', tag: '1,490 sq.ft Carpet', stat: '$389k all-in', detail: 'Double-height living · Direct greenway view · Acoustic glazing' },
-        { name: 'Terraced Garden 2C', tag: '1,820 sq.ft Carpet', stat: '$455k all-in', detail: 'Private 310 sq.ft terrace · Zero shared walls · EV bay included' },
-      ],
-      siteMap: [
-        { route: '/', title: 'Architectural Entry', role: 'Sensory Orientation & Trust Proof', compositionNote: 'Editorial 5/7 stage leading with true-area transparency and tactile photography space' },
-        { route: '/discover', title: 'Spatial Map & Light Canvas', role: 'Interactive Neighbourhood Exploration', compositionNote: '75% live map canvas with floating dock filters and non-intrusive preview cards' },
-        { route: '/homes/:slug', title: 'Residence Monograph', role: 'Deep Floorplan & Cost Honesty', compositionNote: 'Chaptered story scroll with carpet-vs-super-area toggle and sticky visit drawer' },
-        { route: '/compare', title: 'Two-Home Decision Spine', role: 'Side-by-Side Tradeoff Clarity', compositionNote: 'Pinned difference-only comparison matrix with live EMI calculator' },
-      ],
-    };
-  }
-
-  const inferredDomain =
-    /\b(coffee|roastery|bakery|sourdough|pastry|tea|ceramic|retail|shop|club|studio|atelier)\b/.test(briefLower)
-      ? 'consumer_web'
-      : /\b(ai|agent|ide|api|pipeline|analytics|dashboard|telemetry|dev|code|cloud)\b/.test(briefLower)
-        ? 'ai_workspace'
-        : !isGenericDefault
-          ? 'creative_web'
-          : projectType || 'creative_web';
-
-  return {
-    domain: inferredDomain,
-    brandMark: twoWordMark || 'STUDIO // EDITION',
-    headline: cleanBrief,
-    subcopy: 'Crafted around one unforgettable interactive moment, purposeful negative space, and effortless narrative flow.',
-    ctaPrimary: 'Experience It Live',
-    ctaSecondary: 'Explore the Craft',
-    simLabel: 'INTERACTIVE EXPERIENCE & OUTCOME SANDBOX',
-    simUnit: 'scale',
-    metrics: [
-      { label: 'First-Impression Clarity', value: '< 3 sec', delta: 'Focal lock' },
-      { label: 'Open Breathing Room', value: '44%', delta: 'Calm floor' },
-      { label: 'Interactive Response', value: '16ms', delta: '60fps' },
-    ],
-    rows: [
-      { name: 'Signature Edition 01', tag: 'Featured', stat: '98.4 score', detail: 'Hand-tuned proportions · Tactile progressive reveal · Zero filler' },
-      { name: 'Atelier Collection 02', tag: 'Seasonal', stat: '94.1 score', detail: 'Asymmetric visual pacing · Direct sensory comparison' },
-      { name: 'Bespoke Archive 03', tag: 'Limited', stat: '96.8 score', detail: 'Story-first provenance drawer · Instant customization' },
-    ],
-    siteMap: [
-      { route: '/', title: 'Sensory Story Stage', role: 'Emotional Hook & Signature Artifact', compositionNote: 'Poster-scale asymmetric stage with expressive navigation and tactile interactive proof' },
-      { route: '/explore', title: 'Curated Discovery Field', role: 'Visual Browsing Without Grid Fatigue', compositionNote: 'Asymmetric mosaic canvas with live sensory filters and slide-over preview sheet' },
-      { route: '/story/:slug', title: 'Deep Craft Monograph', role: 'Immersive Narrative & Specification', compositionNote: 'Editorial spine navigation with full-bleed visual chapters and calm 62ch prose' },
-      { route: '/configure', title: 'Guided Bespoke Flow', role: 'Zero-Friction Personalization', compositionNote: 'Two-column guided input paired with live visual outcome receipt' },
-    ],
-  };
+  return synthesizeDomainCopy(brief, projectType);
 }
 
 export function createSectionInstance(kind, ctx, variantOverride, idx = 0) {
@@ -326,13 +221,24 @@ export function createSectionInstance(kind, ctx, variantOverride, idx = 0) {
     colSpan: 12,
     props: {
       brandMark: ctx.brandMark,
+      kicker: ctx.kicker,
       headline: ctx.headline,
       subcopy: ctx.subcopy,
       ctaPrimary: ctx.ctaPrimary,
       ctaSecondary: ctx.ctaSecondary,
       simLabel: ctx.simLabel,
+      simUnitLabel: ctx.simUnitLabel,
+      simPricePerUnit: ctx.simPricePerUnit,
+      filterChips: ctx.filterChips,
+      listHeading: ctx.listHeading,
+      detailHeading: ctx.detailHeading,
       metrics: ctx.metrics,
       rows: ctx.rows,
+      quote: ctx.quote,
+      quoteAuthor: ctx.quoteAuthor,
+      formHeading: ctx.formHeading,
+      formFieldLabel: ctx.formFieldLabel,
+      formReceiptNote: ctx.formReceiptNote,
       navItems: ctx.siteMap.map((p) => p.title),
     },
     customHtml: null,
@@ -358,7 +264,7 @@ function enforceHardVetoesOnOption(system, grid, hardVetoes = []) {
 }
 
 export function synthesizeThreeOptionsFromBrief({
-  brief = 'Modern interactive product experience',
+  brief = 'Everyday product workspace',
   projectType = 'general',
   pageRoute = '/',
   pageTitle,
@@ -371,7 +277,7 @@ export function synthesizeThreeOptionsFromBrief({
   const recipes = [
     {
       id: 'opt-1',
-      label: 'Asymmetric Editorial + Curtain',
+      label: 'Editorial Story & Corner Menu',
       navPreset: 'curtain-monogram',
       gridPreset: 'asymmetric-editorial',
       typoPreset: 'editorial-contrast',
@@ -379,13 +285,13 @@ export function synthesizeThreeOptionsFromBrief({
       brandPreset: 'avant-garde-stage',
       sections: ['navigation', 'hero-stage', 'interactive-simulator', 'feature-atelier', 'story-proof-band', 'editorial-footer'],
       whyItWorks: [
-        'Replaces generic top-tab chrome with a quiet corner monogram + full-stage curtain menu so the 5/7 asymmetric story owns the screen.',
-        'Pairs expressive serif display sculpture with warm split-complementary stone and terracotta on a 60-30-10 budget.',
+        'Tucks the menu into a quiet top corner so your opening story and calculator get the whole page.',
+        'Pairs warm serif headings with cream-stone backgrounds and a clear terracotta action button.',
       ],
     },
     {
       id: 'opt-2',
-      label: 'Spatial Canvas + Floating Dock',
+      label: 'Open Canvas & Bottom Bar',
       navPreset: 'floating-dock',
       gridPreset: 'spatial-canvas',
       typoPreset: 'kinetic-condensed',
@@ -393,13 +299,13 @@ export function synthesizeThreeOptionsFromBrief({
       brandPreset: 'tactile-human-craft',
       sections: ['navigation', 'hero-stage', 'filter-command-bar', 'data-workbench', 'comparison-matrix', 'editorial-footer'],
       whyItWorks: [
-        'Anchors navigation in a bottom magnetic floating dock, freeing the upper canvas for hands-on filtering, x-ray inspection, and comparison.',
-        'Uses calm analogous botanical-stone harmony and tactile tonal elevation instead of noisy box borders.',
+        'Places navigation in a floating bottom bar, leaving the top completely open for browsing and side-by-side comparisons.',
+        'Uses soft sage-tinted cards without heavy borders so dense details feel calm and friendly.',
       ],
     },
     {
       id: 'opt-3',
-      label: 'Architectural Spine + Workbench',
+      label: 'Dark Sidebar & Crisp Grid',
       navPreset: 'editorial-spine',
       gridPreset: 'swiss-12-col',
       typoPreset: 'architectural-grotesque',
@@ -407,8 +313,8 @@ export function synthesizeThreeOptionsFromBrief({
       brandPreset: 'precision-instrument',
       sections: ['navigation', 'signal-ribbon', 'hero-stage', 'data-workbench', 'guided-form', 'editorial-footer'],
       whyItWorks: [
-        'Runs a vertical numbered chapter spine along the left margin paired with crisp 1px architectural drafting cells and zero drop shadows.',
-        'Keeps 92% of the dark obsidian surface monochrome so live tabular metrics and one electric signal guide the eye immediately.',
+        'Runs numbered section links down the left margin beside crisp 1px bordered rows with zero drop shadows.',
+        'Keeps 92% of the dark charcoal screen neutral so key numbers and one bright button stand out immediately.',
       ],
     },
   ];
@@ -466,7 +372,7 @@ export function synthesizeThreeOptionsFromBrief({
       brief,
       projectType: ctx.domain,
       topology: grid.pattern,
-      signatureHook: `${ctx.simLabel.toLowerCase()} + live interactive section selection`,
+      signatureHook: `${ctx.simLabel.toLowerCase()} + clickable page sections`,
       whyItWorks: r.whyItWorks,
       system,
       initialSnapshot,
@@ -497,7 +403,7 @@ function syncCurrentPageIntoPagesList(opt) {
   else opt.pages.push(JSON.parse(JSON.stringify(opt.page)));
 }
 
-export function composeCompanionPage(option, { route = '/explore', title = 'Discovery Canvas' } = {}) {
+export function composeCompanionPage(option, { route = '/explore', title = 'Browse All' } = {}) {
   const next = JSON.parse(JSON.stringify(option));
   syncCurrentPageIntoPagesList(next);
 
@@ -536,7 +442,7 @@ export function composeCompanionPage(option, { route = '/explore', title = 'Disc
     sections: pick.sections.map((kind, i) =>
       createSectionInstance(
         kind,
-        { ...ctx, headline: `${title}: ${ctx.headline}` },
+        { ...ctx, headline: `${title} - ${ctx.brandMark}` },
         kind === 'navigation' ? next.system.navigation.style : undefined,
         i + 1
       )
@@ -664,7 +570,7 @@ export function mutateOptionBlueprint(option, action, payload = {}) {
     const preset = payload.presetId ? BRAND_STORY_PRESETS.find((b) => b.id === payload.presetId) : null;
     next.system.brandStory = {
       ...next.system.brandStory,
-      ...(preset ? { ...preset, presetId: preset.id } : { presetId: 'custom', name: 'Custom Posture' }),
+      ...(preset ? { ...preset, presetId: preset.id } : { presetId: 'custom', name: 'Custom Voice & Surface' }),
       ...payload,
     };
   } else if (action === 'add-section') {
@@ -735,22 +641,22 @@ export function applyOfflinePromptIntent({ option, sectionId, prompt = '' }) {
   let next = JSON.parse(JSON.stringify(option));
   let structuralActionTaken = false;
 
-  if (/floating dock|bottom dock|magnetic dock/.test(p)) {
+  if (/floating dock|bottom dock|bottom bar|magnetic dock/.test(p)) {
     next = mutateOptionBlueprint(next, 'set-navigation', { presetId: 'floating-dock' });
     structuralActionTaken = true;
-  } else if (/curtain|monogram|full-screen menu/.test(p)) {
+  } else if (/curtain|monogram|corner menu|full-screen menu/.test(p)) {
     next = mutateOptionBlueprint(next, 'set-navigation', { presetId: 'curtain-monogram' });
     structuralActionTaken = true;
-  } else if (/editorial spine|vertical chapter|margin nav/.test(p)) {
+  } else if (/editorial spine|chapter list|vertical chapter|margin nav/.test(p)) {
     next = mutateOptionBlueprint(next, 'set-navigation', { presetId: 'editorial-spine' });
     structuralActionTaken = true;
-  } else if (/split rail|collapsible rail|sidebar rail/.test(p)) {
+  } else if (/split rail|sidebar|left rail/.test(p)) {
     next = mutateOptionBlueprint(next, 'set-navigation', { presetId: 'split-rail' });
     structuralActionTaken = true;
-  } else if (/capsule morph|asymmetric capsule/.test(p)) {
+  } else if (/pill menu|floating pill/.test(p)) {
     next = mutateOptionBlueprint(next, 'set-navigation', { presetId: 'contextual-morph' });
     structuralActionTaken = true;
-  } else if (/command|ctrl\+k|search lens/.test(p)) {
+  } else if (/command|ctrl\+k|quick search/.test(p)) {
     next = mutateOptionBlueprint(next, 'set-navigation', { presetId: 'command-portal' });
     structuralActionTaken = true;
   }
@@ -763,20 +669,20 @@ export function applyOfflinePromptIntent({ option, sectionId, prompt = '' }) {
 
   if (/serif|editorial font|literary/.test(p)) {
     next = mutateOptionBlueprint(next, 'set-typography', { presetId: 'editorial-contrast' });
-  } else if (/poster|avant-garde|huge type|artistic/.test(p)) {
+  } else if (/poster|magazine|huge type|big type/.test(p)) {
     next = mutateOptionBlueprint(next, 'set-typography', { presetId: 'poster-expressive' });
     next = mutateOptionBlueprint(next, 'set-brand', { presetId: 'avant-garde-stage' });
   }
 
-  if (/add.*comparison|compare matrix/.test(p)) {
+  if (/add.*comparison|compare/.test(p)) {
     next = mutateOptionBlueprint(next, 'add-section', { kind: 'comparison-matrix', afterSectionId: sectionId });
   } else if (/add.*filter|search bar/.test(p)) {
     next = mutateOptionBlueprint(next, 'add-section', { kind: 'filter-command-bar', afterSectionId: sectionId });
-  } else if (/add.*table|workbench|ledger/.test(p)) {
+  } else if (/add.*table|list|items/.test(p)) {
     next = mutateOptionBlueprint(next, 'add-section', { kind: 'data-workbench', afterSectionId: sectionId });
-  } else if (/add.*simulator|slider|calculator/.test(p)) {
+  } else if (/add.*calculator|simulator|slider/.test(p)) {
     next = mutateOptionBlueprint(next, 'add-section', { kind: 'interactive-simulator', afterSectionId: sectionId });
-  } else if (/add.*form|input|booking/.test(p)) {
+  } else if (/add.*form|input|booking|order/.test(p)) {
     next = mutateOptionBlueprint(next, 'add-section', { kind: 'guided-form', afterSectionId: sectionId });
   } else if (/add.*onboarding|empty state|starter/.test(p)) {
     next = mutateOptionBlueprint(next, 'add-section', { kind: 'empty-onboarding', afterSectionId: sectionId });
@@ -798,126 +704,86 @@ export function applyOfflinePromptIntent({ option, sectionId, prompt = '' }) {
 
 function renderPromptNoteBanner(p) {
   if (!p?.promptNote) return '';
-  return `<div class="dc-prompt-note"><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent);font-weight:600;">DIRECTIVE:</span> <span>${esc(p.promptNote)}</span></div>`;
-}
-
-function resolveVoiceOverlay(p, brandStory = {}) {
-  const tone = brandStory.voiceTone || 'candid-crafted';
-  if (tone === 'bold-poetic') {
-    return {
-      kicker: 'EDITION 01 // SENSORY MANIFESTO',
-      subcopy: `${p.subcopy || ''} Composed with unhurried rhythm, dramatic stillness, and tactile presence.`.trim(),
-      ctaPrimary: `${p.ctaPrimary || 'Enter Stage'} →`,
-      ctaSecondary: 'Read the Monograph',
-      quote: '"Great interfaces feel less like software forms and more like walking into a thoughtfully lit room."',
-    };
-  }
-  if (tone === 'warm-human') {
-    return {
-      kicker: 'WELCOME // GUIDED WALKTHROUGH',
-      subcopy: `Everything here is laid out in plain language so you can explore comfortably at your own pace.`,
-      ctaPrimary: `Start Together`,
-      ctaSecondary: 'See How It Works',
-      quote: '"Clarity is kindness: show people what matters right now and tuck the complexity away until they ask."',
-    };
-  }
-  if (tone === 'technical-exact') {
-    return {
-      kicker: 'SYS.01 // DETERMINISTIC TELEMETRY',
-      subcopy: `Zero-ambiguity state inspection, sub-16ms feedback loops, and strict constraint verification.`,
-      ctaPrimary: `Run Live Sandbox [Enter]`,
-      ctaSecondary: 'Inspect Raw Spec',
-      quote: '"Precision earns trust: align every figure to a tabular baseline and verify every claim against live state."',
-    };
-  }
-  return {
-    kicker: '01 // VERIFIED PRODUCT THESIS',
-    subcopy: p.subcopy || 'Crafted around one unforgettable interactive moment and purposeful negative space.',
-    ctaPrimary: p.ctaPrimary || 'Experience It Live',
-    ctaSecondary: p.ctaSecondary || 'Explore the Craft',
-    quote: '"Every element on the screen earns its space by clarifying a real truth rather than decorating an empty box."',
-  };
+  return `<div class="dc-prompt-note"><strong style="color:var(--dc-accent);">Requested update:</strong> <span>${esc(p.promptNote)}</span></div>`;
 }
 
 function renderSectionInner(sec, option) {
   if (sec.customHtml) return sec.customHtml;
   const p = sec.props || {};
-  const voice = resolveVoiceOverlay(p, option.system?.brandStory);
+  const voice = resolveHumanVoice(p, option.system?.brandStory);
   const noteBanner = renderPromptNoteBanner(p);
+  const unitPrice = Number(p.simPricePerUnit || 19);
+  const unitLabel = p.simUnitLabel || 'items';
 
   switch (sec.kind) {
     case 'navigation': {
-      const items = (p.navItems || ['Story', 'Canvas', 'Compare', 'Journal']).slice(0, 4);
+      const items = (p.navItems || ['Overview', 'Browse', 'Stories', 'Pricing']).slice(0, 4);
       if (sec.variant === 'floating-dock') {
-        return `<div class="dc-floating-dock" role="navigation" aria-label="Floating Dock">
+        return `<div class="dc-floating-dock" role="navigation" aria-label="Bottom menu">
           <span class="dc-dock-brand">${esc(p.brandMark)}</span>
           ${items.map((it, i) => `<button class="dc-dock-pill" data-active="${i === 0}" onclick="this.parentElement.querySelectorAll('.dc-dock-pill').forEach(function(b){b.setAttribute('data-active','false');});this.setAttribute('data-active','true');">${esc(it)}</button>`).join('')}
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:var(--dc-space-2);">
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);letter-spacing:0.08em;">${esc(p.brandMark)} // OPEN HORIZON</span>
-          <span class="dc-tag">Floating Magnetic Dock Active (Bottom)</span>
+          <strong style="font-size:var(--dc-text-base);">${esc(p.brandMark)}</strong>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(voice.kicker)}</span>
         </div>${noteBanner}`;
       }
       if (sec.variant === 'curtain-monogram') {
         return `<div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong class="dc-display" style="font-size:var(--dc-text-lg);letter-spacing:0.04em;">${esc(p.brandMark)}</strong>
-          <button class="dc-btn-ghost dc-mono" onclick="const c=this.parentElement.nextElementSibling;c.hidden=!c.hidden;this.textContent=c.hidden?'INDEX [ + ]':'CLOSE [ x ]';">INDEX [ + ]</button>
+          <strong class="dc-display" style="font-size:var(--dc-text-xl);">${esc(p.brandMark)}</strong>
+          <button class="dc-btn-ghost" style="min-height:34px;padding:6px 14px;" onclick="const c=this.parentElement.nextElementSibling;c.hidden=!c.hidden;this.textContent=c.hidden?'Menu':'Close menu';">Menu</button>
         </div>
         <div hidden class="dc-surface" style="margin-top:var(--dc-space-3);padding:var(--dc-space-6);">
-          <div class="dc-muted dc-mono" style="margin-bottom:var(--dc-space-3);">FULL-STAGE CURTAIN CHAPTERS</div>
+          <div class="dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-3);">Pages</div>
           <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:var(--dc-space-3);">
-            ${items.map((it, i) => `<div class="dc-display" style="font-size:var(--dc-text-2xl);cursor:pointer;">0${i + 1} / ${esc(it)}</div>`).join('')}
+            ${items.map((it, i) => `<div class="dc-display" style="font-size:var(--dc-text-2xl);cursor:pointer;">${i + 1}. ${esc(it)}</div>`).join('')}
           </div>
         </div>${noteBanner}`;
       }
       if (sec.variant === 'editorial-spine') {
         return `<aside class="dc-left-spine-nav">
-          <div class="dc-mono" style="font-size:var(--dc-text-xs);letter-spacing:0.1em;color:var(--dc-accent);font-weight:600;">${esc(p.brandMark)}</div>
-          <div class="dc-spine-chapters dc-mono">
-            ${items.map((it, i) => `<div class="dc-spine-item" data-active="${i === 0}" onclick="this.parentElement.querySelectorAll('.dc-spine-item').forEach(function(x){x.setAttribute('data-active','false');});this.setAttribute('data-active','true');"><span>0${i + 1}</span><span>${esc(it)}</span></div>`).join('')}
+          <strong style="font-size:var(--dc-text-sm);color:var(--dc-ink);">${esc(p.brandMark)}</strong>
+          <div class="dc-spine-chapters">
+            ${items.map((it, i) => `<div class="dc-spine-item" data-active="${i === 0}" onclick="this.parentElement.querySelectorAll('.dc-spine-item').forEach(function(x){x.setAttribute('data-active','false');});this.setAttribute('data-active','true');"><span class="dc-mono">${i + 1}.</span><span>${esc(it)}</span></div>`).join('')}
           </div>
-          <div class="dc-mono dc-muted" style="font-size:10px;margin-top:auto;">VERTICAL SPINE</div>
+          <div class="dc-muted" style="font-size:11px;margin-top:auto;">${esc(voice.ctaSecondary)}</div>
         </aside>${noteBanner}`;
       }
       if (sec.variant === 'command-portal') {
         return `<div style="max-width:680px;margin:0 auto;">
           <div class="dc-surface-elev" style="border-radius:999px;display:flex;justify-content:space-between;align-items:center;padding:10px 18px;cursor:pointer;border-color:var(--dc-accent);" onclick="const p=this.nextElementSibling;p.hidden=!p.hidden;">
-            <span class="dc-muted">Search or jump in <strong style="color:var(--dc-ink);">${esc(p.brandMark)}</strong>...</span>
-            <span class="dc-tag dc-mono" style="border-radius:999px;">Ctrl + K</span>
+            <span class="dc-muted">Search <strong style="color:var(--dc-ink);">${esc(p.brandMark)}</strong> or jump to a page...</span>
+            <span class="dc-tag dc-mono" style="border-radius:999px;">Ctrl+K</span>
           </div>
           <div hidden class="dc-surface-elev" style="margin-top:8px;display:grid;gap:6px;">
-            ${items.map((it, i) => `<div class="dc-row-item" data-active="${i === 0}"><span>Jump to ${esc(it)}</span><span class="dc-mono dc-muted">0${i + 1}</span></div>`).join('')}
+            ${items.map((it, i) => `<div class="dc-row-item" data-active="${i === 0}"><span>${esc(it)}</span><span class="dc-muted" style="font-size:var(--dc-text-xs);">Open</span></div>`).join('')}
           </div>
         </div>${noteBanner}`;
       }
       if (sec.variant === 'contextual-morph') {
-        return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:16px;padding:4px 0;">
-          <div>
-            <div class="dc-display" style="font-size:var(--dc-text-2xl);line-height:0.95;">${esc(p.brandMark)}</div>
-            <span class="dc-mono dc-muted" style="font-size:10px;letter-spacing:0.12em;">OFF-GRID CAPSULE MORPH</span>
-          </div>
-          <div style="display:inline-flex;flex-wrap:wrap;gap:6px;padding:6px;border-radius:999px;background:var(--dc-surface-2);border:1px solid var(--dc-hairline);box-shadow:var(--dc-shadow-md);">
+        return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:4px 0;">
+          <strong class="dc-display" style="font-size:var(--dc-text-2xl);line-height:1;">${esc(p.brandMark)}</strong>
+          <div style="display:inline-flex;flex-wrap:wrap;gap:6px;padding:5px;border-radius:999px;background:var(--dc-surface-2);border:1px solid var(--dc-hairline);box-shadow:var(--dc-shadow-md);">
             ${items.map((it, i) => `<button class="dc-tag" style="border-radius:999px;cursor:pointer;${i === 0 ? 'background:var(--dc-accent);color:var(--dc-accent-fg);border-color:transparent;' : ''}" onclick="this.parentElement.querySelectorAll('button').forEach(function(b){b.style.background='';b.style.color='';});this.style.background='var(--dc-accent)';this.style.color='var(--dc-accent-fg)';">${esc(it)}</button>`).join('')}
           </div>
         </div>${noteBanner}`;
       }
       if (sec.variant === 'split-rail') {
         return `<aside class="dc-left-rail-nav dc-surface">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--dc-space-3);">
-            <strong style="font-size:var(--dc-text-sm);">${esc(p.brandMark)}</strong>
-            <span class="dc-tag dc-mono" style="font-size:10px;">RAIL</span>
+          <div style="margin-bottom:var(--dc-space-3);">
+            <strong style="font-size:var(--dc-text-base);">${esc(p.brandMark)}</strong>
           </div>
           <div style="display:flex;flex-direction:column;gap:4px;">
-            ${items.map((it, i) => `<div class="dc-row-item" data-active="${i === 0}" onclick="this.parentElement.querySelectorAll('.dc-row-item').forEach(function(x){x.setAttribute('data-active','false');});this.setAttribute('data-active','true');"><span>${esc(it)}</span><span class="dc-mono dc-muted" style="font-size:10px;">0${i + 1}</span></div>`).join('')}
+            ${items.map((it, i) => `<div class="dc-row-item" data-active="${i === 0}" onclick="this.parentElement.querySelectorAll('.dc-row-item').forEach(function(x){x.setAttribute('data-active','false');});this.setAttribute('data-active','true');"><span>${esc(it)}</span></div>`).join('')}
           </div>
           <div style="margin-top:auto;padding-top:var(--dc-space-3);border-top:1px solid var(--dc-hairline);">
-            <button class="dc-btn-primary" style="width:100%;padding:8px 12px;min-height:34px;">${esc(voice.ctaPrimary)}</button>
+            <button class="dc-btn-primary" style="width:100%;padding:8px 12px;min-height:36px;">${esc(voice.ctaPrimary)}</button>
           </div>
         </aside>${noteBanner}`;
       }
       return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--dc-hairline);padding-bottom:var(--dc-space-3);">
         <strong>${esc(p.brandMark)}</strong>
-        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+        <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
           ${items.map((it) => `<span class="dc-muted" style="cursor:pointer;">${esc(it)}</span>`).join('')}
           <button class="dc-btn-primary">${esc(voice.ctaPrimary)}</button>
         </div>
@@ -927,13 +793,13 @@ function renderSectionInner(sec, option) {
     case 'hero-stage': {
       if (sec.variant === 'poster-manifesto') {
         return `<div class="dc-hero-block" style="padding:var(--dc-space-6) 0;position:relative;">
-          <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:var(--dc-space-3);">${esc(voice.kicker)}</div>
-          <h1 class="dc-display dc-hero-title" style="font-size:var(--dc-text-4xl);max-width:16ch;">${esc(p.headline)}</h1>
+          <div class="dc-muted" style="font-size:var(--dc-text-sm);margin-bottom:var(--dc-space-2);">${esc(voice.kicker)}</div>
+          <h1 class="dc-display dc-hero-title" style="font-size:var(--dc-text-4xl);max-width:18ch;">${esc(p.headline)}</h1>
           <div style="display:grid;grid-template-columns:7fr 5fr;gap:var(--dc-space-6);margin-top:var(--dc-space-6);align-items:end;">
             <p class="dc-prose">${esc(voice.subcopy)}</p>
             <div class="dc-surface dc-focal-offset" style="border-left:3px solid var(--dc-accent);">
-              <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">LIVE FOCAL PROOF</div>
-              <div class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);margin:6px 0;">${esc(p.metrics?.[0]?.value || '99.4%')}</div>
+              <div class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(p.metrics?.[0]?.label || 'At a glance')}</div>
+              <div class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);margin:6px 0;">${esc(p.metrics?.[0]?.value || 'Ready today')}</div>
               <div style="display:flex;gap:8px;margin-top:var(--dc-space-3);">
                 <button class="dc-btn-primary">${esc(voice.ctaPrimary)}</button>
               </div>
@@ -944,12 +810,12 @@ function renderSectionInner(sec, option) {
       }
       if (sec.variant === 'compact-operational') {
         return `<div class="dc-hero-block dc-surface" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;">
-          <div>
-            <span class="dc-tag dc-mono">${esc(voice.kicker)}</span>
+          <div style="max-width:56ch;">
+            <span class="dc-tag">${esc(voice.kicker)}</span>
             <h1 class="dc-display dc-hero-title" style="font-size:var(--dc-text-2xl);margin-top:8px;">${esc(p.headline)}</h1>
-            <p class="dc-muted" style="font-size:var(--dc-text-sm);margin-top:4px;">${esc(voice.subcopy)}</p>
+            <p class="dc-muted" style="font-size:var(--dc-text-sm);margin-top:6px;">${esc(voice.subcopy)}</p>
           </div>
-          <div style="display:flex;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button class="dc-btn-ghost">${esc(voice.ctaSecondary)}</button>
             <button class="dc-btn-primary">${esc(voice.ctaPrimary)}</button>
           </div>
@@ -966,7 +832,7 @@ function renderSectionInner(sec, option) {
           </div>
         </div>
         <div class="dc-surface-elev dc-focal-offset" style="padding:var(--dc-space-6);">
-          <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-3);">SIGNATURE SNAPSHOT</div>
+          <div class="dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-3);">Quick facts</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--dc-space-3);">
             ${(p.metrics || []).map((m) => `<div><div class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(m.label)}</div><div class="dc-display dc-mono" style="font-size:var(--dc-text-xl);margin-top:4px;">${esc(m.value)}</div><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent);">${esc(m.delta)}</span></div>`).join('')}
           </div>
@@ -975,18 +841,20 @@ function renderSectionInner(sec, option) {
     }
 
     case 'interactive-simulator': {
+      const startQty = 2;
+      const startTotal = (startQty * unitPrice).toLocaleString();
       if (sec.variant === 'dual-dial-sandbox') {
         return `<div class="dc-surface">
           <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--dc-space-3);">
-            <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">DUAL-PARAMETER SANDBOX // ${esc(p.simLabel)}</span>
-            <strong class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);" data-dual-out>$24,150</strong>
+            <strong style="font-size:var(--dc-text-base);">${esc(p.simLabel || 'Estimate your total')}</strong>
+            <strong class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);" data-dual-out>$${esc((startQty * unitPrice * 2).toLocaleString())} / mo</strong>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-4);">
-            <label><span class="dc-muted" style="font-size:var(--dc-text-xs);">Scale Volume</span>
-              <input type="range" min="10" max="250" value="115" data-dial-a style="width:100%;accent-color:var(--dc-accent);" oninput="const box=this.closest('.dc-surface');const a=Number(box.querySelector('[data-dial-a]').value);const b=Number(box.querySelector('[data-dial-b]').value);box.querySelector('[data-dual-out]').textContent='$'+(a*b).toLocaleString();" />
+            <label><span class="dc-muted" style="font-size:var(--dc-text-xs);">Quantity (${esc(unitLabel)})</span>
+              <input type="range" min="1" max="12" value="${startQty}" data-dial-a data-price="${unitPrice}" style="width:100%;accent-color:var(--dc-accent);" oninput="const box=this.closest('.dc-surface');const a=Number(box.querySelector('[data-dial-a]').value);const b=Number(box.querySelector('[data-dial-b]').value);const pr=Number(this.getAttribute('data-price'));box.querySelector('[data-dual-out]').textContent='$'+(a*b*pr).toLocaleString()+' / mo';" />
             </label>
-            <label><span class="dc-muted" style="font-size:var(--dc-text-xs);">Intensity Factor</span>
-              <input type="range" min="80" max="320" value="210" data-dial-b style="width:100%;accent-color:var(--dc-accent-2);" oninput="const box=this.closest('.dc-surface');const a=Number(box.querySelector('[data-dial-a]').value);const b=Number(box.querySelector('[data-dial-b]').value);box.querySelector('[data-dual-out]').textContent='$'+(a*b).toLocaleString();" />
+            <label><span class="dc-muted" style="font-size:var(--dc-text-xs);">Deliveries per month</span>
+              <input type="range" min="1" max="4" value="2" data-dial-b style="width:100%;accent-color:var(--dc-accent-2);" oninput="const box=this.closest('.dc-surface');const a=Number(box.querySelector('[data-dial-a]').value);const b=Number(box.querySelector('[data-dial-b]').value);const pr=Number(box.querySelector('[data-dial-a]').getAttribute('data-price'));box.querySelector('[data-dual-out]').textContent='$'+(a*b*pr).toLocaleString()+' / mo';" />
             </label>
           </div>
           ${noteBanner}
@@ -995,26 +863,26 @@ function renderSectionInner(sec, option) {
       if (sec.variant === 'regime-scrubber') {
         return `<div class="dc-surface">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:var(--dc-space-3);">
-            <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">SCENARIO REGIME SCRUBBER</span>
+            <strong style="font-size:var(--dc-text-base);">${esc(p.simLabel || 'Pick a size')}</strong>
             <div style="display:flex;gap:6px;">
-              <button class="dc-tag" data-val="$11,200" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Conservative</button>
-              <button class="dc-tag" data-val="$18,400" style="border-color:var(--dc-accent);color:var(--dc-ink);" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Balanced</button>
-              <button class="dc-tag" data-val="$29,800" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Expressive</button>
+              <button class="dc-tag" data-val="$${esc(unitPrice.toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Starter (1)</button>
+              <button class="dc-tag" data-val="$${esc((unitPrice * 2).toLocaleString())}" style="border-color:var(--dc-accent);color:var(--dc-ink);" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Regular (2)</button>
+              <button class="dc-tag" data-val="$${esc((unitPrice * 4).toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Household / Team (4)</button>
             </div>
           </div>
-          <div class="dc-display dc-mono" data-reg-out style="font-size:var(--dc-text-3xl);">$18,400</div>
+          <div class="dc-display dc-mono" data-reg-out style="font-size:var(--dc-text-3xl);">$${esc(startTotal)}</div>
           ${noteBanner}
         </div>`;
       }
       return `<div class="dc-surface">
         <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:var(--dc-space-3);">
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">${esc(p.simLabel)}</span>
-          <strong class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);" data-sim-out>$18,400</strong>
+          <strong style="font-size:var(--dc-text-base);">${esc(p.simLabel || 'Estimate your cost')}</strong>
+          <strong class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);" data-sim-out>$${esc(startTotal)}</strong>
         </div>
-        <input type="range" min="20" max="300" value="115" style="width:100%;accent-color:var(--dc-accent);cursor:pointer;"
-          oninput="const v=Number(this.value);const box=this.closest('.dc-surface');box.querySelector('[data-sim-out]').textContent='$'+(v*160).toLocaleString();box.querySelector('[data-sim-sub]').textContent=v+' units active';" />
-        <div style="display:flex;justify-content:space-between;margin-top:8px;" class="dc-mono dc-muted">
-          <span>Floor: 20</span><span data-sim-sub>115 units active</span><span>Peak: 300</span>
+        <input type="range" min="1" max="12" value="${startQty}" data-price="${unitPrice}" data-unit="${esc(unitLabel)}" style="width:100%;accent-color:var(--dc-accent);cursor:pointer;"
+          oninput="const v=Number(this.value);const pr=Number(this.getAttribute('data-price'));const un=this.getAttribute('data-unit');const box=this.closest('.dc-surface');box.querySelector('[data-sim-out]').textContent='$'+(v*pr).toLocaleString();box.querySelector('[data-sim-sub]').textContent=v+' '+un;" />
+        <div style="display:flex;justify-content:space-between;margin-top:8px;" class="dc-muted">
+          <span>1</span><span data-sim-sub class="dc-mono">${startQty} ${esc(unitLabel)}</span><span>12</span>
         </div>
         ${noteBanner}
       </div>`;
@@ -1023,17 +891,17 @@ function renderSectionInner(sec, option) {
     case 'signal-ribbon': {
       const metrics = p.metrics || [];
       if (sec.variant === 'asymmetric-callouts') {
-        const lead = metrics[0] || { label: 'Primary Signal', value: '99.2%', delta: 'Live' };
+        const lead = metrics[0] || { label: 'Turnaround', value: 'Under 48 hrs', delta: 'Verified' };
         const rest = metrics.slice(1);
         return `<div>
           <div class="dc-grid-5-7">
             <div class="dc-surface-elev">
-              <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">${esc(lead.label)}</span>
+              <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(lead.label)}</span>
               <div class="dc-display dc-mono" style="font-size:var(--dc-text-3xl);margin-top:4px;">${esc(lead.value)}</div>
-              <span class="dc-tag dc-mono" style="margin-top:8px;">${esc(lead.delta)}</span>
+              <span class="dc-tag" style="margin-top:8px;">${esc(lead.delta)}</span>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-3);">
-              ${rest.map((m) => `<div class="dc-surface"><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(m.label)}</span><div class="dc-mono" style="font-size:var(--dc-text-xl);margin-top:6px;font-weight:600;">${esc(m.value)}</div><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent);">${esc(m.delta)}</span></div>`).join('')}
+              ${rest.map((m) => `<div class="dc-surface"><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(m.label)}</span><div class="dc-mono" style="font-size:var(--dc-text-xl);margin-top:6px;font-weight:600;">${esc(m.value)}</div><span style="font-size:var(--dc-text-xs);color:var(--dc-accent);">${esc(m.delta)}</span></div>`).join('')}
             </div>
           </div>
           ${noteBanner}
@@ -1041,41 +909,40 @@ function renderSectionInner(sec, option) {
       }
       if (sec.variant === 'ticker-capsule') {
         return `<div class="dc-surface" style="border-radius:999px;padding:10px 18px;display:flex;flex-wrap:wrap;justify-content:space-around;gap:14px;align-items:center;">
-          ${metrics.map((m) => `<div style="display:inline-flex;align-items:baseline;gap:8px;"><span style="width:7px;height:7px;border-radius:999px;background:var(--dc-success);display:inline-block;"></span><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(m.label)}:</span><strong class="dc-mono">${esc(m.value)}</strong><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent);">${esc(m.delta)}</span></div>`).join('')}
+          ${metrics.map((m) => `<div style="display:inline-flex;align-items:baseline;gap:8px;"><span style="width:7px;height:7px;border-radius:999px;background:var(--dc-success);display:inline-block;"></span><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(m.label)}:</span><strong class="dc-mono">${esc(m.value)}</strong><span style="font-size:var(--dc-text-xs);color:var(--dc-accent);">(${esc(m.delta)})</span></div>`).join('')}
         </div>${noteBanner}`;
       }
       return `<div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--dc-hairline);border-bottom:1px solid var(--dc-hairline);">
-          ${metrics.map((m, i) => `<div style="padding:var(--dc-space-3);${i > 0 ? 'border-left:1px solid var(--dc-hairline);' : ''}"><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(m.label)}</span><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;"><strong class="dc-mono" style="font-size:var(--dc-text-xl);">${esc(m.value)}</strong><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent-2);">${esc(m.delta)}</span></div></div>`).join('')}
+          ${metrics.map((m, i) => `<div style="padding:var(--dc-space-3);${i > 0 ? 'border-left:1px solid var(--dc-hairline);' : ''}"><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(m.label)}</span><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;"><strong class="dc-mono" style="font-size:var(--dc-text-xl);">${esc(m.value)}</strong><span style="font-size:var(--dc-text-xs);color:var(--dc-accent-2);">${esc(m.delta)}</span></div></div>`).join('')}
         </div>
         ${noteBanner}
       </div>`;
     }
 
     case 'filter-command-bar': {
+      const chips = p.filterChips || ['In stock', 'Popular'];
       if (sec.variant === 'command-filter') {
         return `<div class="dc-surface" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 12px;">
-          <input type="search" placeholder="Filter ${esc(p.brandMark)} records by signal, tag, or threshold..." style="width:100%;padding:8px 10px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font:inherit;" />
-          <span class="dc-tag dc-mono">Sort: Highest Signal</span>
+          <input type="search" placeholder="Search ${esc(p.brandMark)}..." style="width:100%;padding:8px 10px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font:inherit;" />
+          <span class="dc-tag">Sort: Recommended</span>
         </div>${noteBanner}`;
       }
       if (sec.variant === 'facet-strip') {
         return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:var(--dc-space-2) 0;border-bottom:1px solid var(--dc-hairline);">
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <span class="dc-tag">Scope: All Verified</span>
-            <span class="dc-tag">Readiness: Live</span>
-            <span class="dc-tag">Confidence: >= 95%</span>
+            ${chips.map((c) => `<span class="dc-tag">${esc(c)}</span>`).join('')}
+            <span class="dc-tag">Available this week</span>
           </div>
-          <button class="dc-btn-ghost" style="min-height:30px;padding:4px 10px;">Reset Facets</button>
+          <button class="dc-btn-ghost" style="min-height:30px;padding:4px 10px;">Clear filters</button>
         </div>${noteBanner}`;
       }
       return `<div class="dc-surface" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:var(--dc-space-3);">
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);margin-right:4px;">ACTIVE LENS:</span>
-          <button class="dc-tag" data-chip-on="true" style="cursor:pointer;border-color:var(--dc-accent);" onclick="const on=this.getAttribute('data-chip-on')==='true';this.setAttribute('data-chip-on',String(!on));this.style.opacity=on?'0.5':'1';">Verified Truth</button>
-          <button class="dc-tag" data-chip-on="true" style="cursor:pointer;border-color:var(--dc-accent);" onclick="const on=this.getAttribute('data-chip-on')==='true';this.setAttribute('data-chip-on',String(!on));this.style.opacity=on?'0.5':'1';">High Signal</button>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);margin-right:4px;">Filter:</span>
+          ${chips.map((c) => `<button class="dc-tag" data-chip-on="true" style="cursor:pointer;border-color:var(--dc-accent);" onclick="const on=this.getAttribute('data-chip-on')==='true';this.setAttribute('data-chip-on',String(!on));this.style.opacity=on?'0.5':'1';">${esc(c)}</button>`).join('')}
         </div>
-        <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">3 curated matches</span>
+        <span class="dc-muted" style="font-size:var(--dc-text-xs);">${(p.rows || []).length} options shown</span>
         ${noteBanner}
       </div>`;
     }
@@ -1084,8 +951,8 @@ function renderSectionInner(sec, option) {
       const rows = p.rows || [];
       if (sec.variant === 'dense-ledger') {
         return `<div class="dc-surface" style="padding:0;overflow:hidden;">
-          <div style="display:grid;grid-template-columns:2fr 1fr 1fr;padding:10px 14px;border-bottom:1px solid var(--dc-hairline);font-size:var(--dc-text-xs);" class="dc-mono dc-muted">
-            <span>EDITION / RECORD</span><span>STATUS</span><span style="text-align:right;">SIGNAL</span>
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr;padding:10px 14px;border-bottom:1px solid var(--dc-hairline);font-size:var(--dc-text-xs);" class="dc-muted">
+            <span>${esc(p.listHeading || 'Available now')}</span><span>Details</span><span style="text-align:right;">Price / Stat</span>
           </div>
           ${rows.map((r, i) => `<div class="dc-row-item" data-active="${i === 0}" data-row-name="${esc(r.name)}" data-row-stat="${esc(r.stat)}" data-row-detail="${esc(r.detail)}" style="display:grid;grid-template-columns:2fr 1fr 1fr;border-radius:0;" onclick="const box=this.parentElement;box.querySelectorAll('.dc-row-item').forEach(function(el){el.setAttribute('data-active','false');});this.setAttribute('data-active','true');box.querySelector('[data-ledger-foot]').textContent=this.getAttribute('data-row-detail');">
             <strong>${esc(r.name)}</strong><span class="dc-muted">${esc(r.tag)}</span><span class="dc-mono" style="text-align:right;color:var(--dc-accent);font-weight:600;">${esc(r.stat)}</span>
@@ -1097,7 +964,7 @@ function renderSectionInner(sec, option) {
       if (sec.variant === 'card-mosaic') {
         return `<div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--dc-space-3);">
-            ${rows.map((r, i) => `<div class="dc-surface" data-row-name="${esc(r.name)}" style="cursor:pointer;${i === 0 ? 'border-color:var(--dc-accent);' : ''}" onclick="this.parentElement.querySelectorAll('.dc-surface').forEach(function(c){c.style.borderColor='';});this.style.borderColor='var(--dc-accent)';"><span class="dc-tag dc-mono">${esc(r.tag)}</span><h3 class="dc-display" style="font-size:var(--dc-text-lg);margin-top:8px;">${esc(r.name)}</h3><div class="dc-mono" style="color:var(--dc-accent);margin:6px 0;font-weight:600;">${esc(r.stat)}</div><p class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(r.detail)}</p></div>`).join('')}
+            ${rows.map((r, i) => `<div class="dc-surface" data-row-name="${esc(r.name)}" style="cursor:pointer;${i === 0 ? 'border-color:var(--dc-accent);' : ''}" onclick="this.parentElement.querySelectorAll('.dc-surface').forEach(function(c){c.style.borderColor='';});this.style.borderColor='var(--dc-accent)';"><span class="dc-tag">${esc(r.tag)}</span><h3 class="dc-display" style="font-size:var(--dc-text-lg);margin-top:8px;">${esc(r.name)}</h3><div class="dc-mono" style="color:var(--dc-accent);margin:6px 0;font-weight:600;">${esc(r.stat)}</div><p class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(r.detail)}</p></div>`).join('')}
           </div>
           ${noteBanner}
         </div>`;
@@ -1105,7 +972,7 @@ function renderSectionInner(sec, option) {
       return `<div>
         <div class="dc-grid-5-7">
           <div class="dc-surface" style="display:flex;flex-direction:column;gap:6px;">
-            <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">SELECT ITEM TO X-RAY</div>
+            <div class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(p.listHeading || 'Pick an item to read more')}</div>
             ${rows.map((r, i) => `<div class="dc-row-item" data-active="${i === 0}" data-row-name="${esc(r.name)}" data-row-stat="${esc(r.stat)}" data-row-detail="${esc(r.detail)}" onclick="const root=this.closest('.dc-grid-5-7');root.querySelectorAll('.dc-row-item').forEach(function(el){el.setAttribute('data-active','false');});this.setAttribute('data-active','true');root.querySelector('[data-xray-title]').textContent=this.getAttribute('data-row-name');root.querySelector('[data-xray-stat]').textContent=this.getAttribute('data-row-stat');root.querySelector('[data-xray-detail]').textContent=this.getAttribute('data-row-detail');">
               <div><strong>${esc(r.name)}</strong><div class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(r.tag)}</div></div>
               <span class="dc-mono" style="color:var(--dc-accent);font-weight:600;">${esc(r.stat)}</span>
@@ -1113,14 +980,14 @@ function renderSectionInner(sec, option) {
           </div>
           <div class="dc-surface-elev" style="display:flex;flex-direction:column;justify-content:space-between;">
             <div>
-              <span class="dc-tag dc-mono">INLINE X-RAY STAGE</span>
-              <h3 class="dc-display" data-xray-title style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">${esc(rows[0]?.name || 'Primary Item')}</h3>
+              <span class="dc-tag">${esc(p.detailHeading || 'Notes & details')}</span>
+              <h3 class="dc-display" data-xray-title style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">${esc(rows[0]?.name || 'Featured selection')}</h3>
               <div class="dc-mono" data-xray-stat style="font-size:var(--dc-text-xl);color:var(--dc-accent);margin-top:4px;">${esc(rows[0]?.stat || '')}</div>
               <p class="dc-prose" data-xray-detail style="margin-top:var(--dc-space-3);">${esc(rows[0]?.detail || '')}</p>
             </div>
             <div style="margin-top:var(--dc-space-4);padding-top:var(--dc-space-3);border-top:1px solid var(--dc-hairline);display:flex;justify-content:space-between;align-items:center;">
-              <span class="dc-muted" style="font-size:var(--dc-text-xs);">Provenance verified</span>
-              <button class="dc-btn-ghost">Open Detail Sheet</button>
+              <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(rows[0]?.tag || 'In stock')}</span>
+              <button class="dc-btn-ghost">${esc(voice.ctaPrimary)}</button>
             </div>
           </div>
         </div>
@@ -1132,7 +999,7 @@ function renderSectionInner(sec, option) {
       const rows = p.rows || [];
       if (sec.variant === 'numbered-monograph') {
         return `<div style="display:flex;flex-direction:column;gap:var(--dc-space-3);">
-          ${rows.map((r, i) => `<div style="display:grid;grid-template-columns:64px 1fr auto;align-items:baseline;gap:14px;padding:var(--dc-space-3) 0;border-bottom:1px solid var(--dc-hairline);"><span class="dc-mono dc-muted">0${i + 1} //</span><div><strong class="dc-display" style="font-size:var(--dc-text-xl);">${esc(r.name)}</strong><p class="dc-prose" style="margin-top:4px;">${esc(r.detail)}</p></div><span class="dc-tag dc-mono">${esc(r.stat)}</span></div>`).join('')}
+          ${rows.map((r, i) => `<div style="display:grid;grid-template-columns:44px 1fr auto;align-items:baseline;gap:14px;padding:var(--dc-space-3) 0;border-bottom:1px solid var(--dc-hairline);"><span class="dc-mono dc-muted">${i + 1}.</span><div><strong class="dc-display" style="font-size:var(--dc-text-xl);">${esc(r.name)}</strong><p class="dc-prose" style="margin-top:4px;">${esc(r.detail)}</p></div><span class="dc-tag dc-mono">${esc(r.stat)}</span></div>`).join('')}
           ${noteBanner}
         </div>`;
       }
@@ -1141,7 +1008,7 @@ function renderSectionInner(sec, option) {
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:var(--dc-space-3);">
             ${rows.map((r, i) => `<button class="dc-tag" data-tab-title="${esc(r.name)}" data-tab-body="${esc(r.detail)}" style="cursor:pointer;${i === 0 ? 'border-color:var(--dc-accent);color:var(--dc-ink);' : ''}" onclick="const box=this.closest('.dc-surface');box.querySelector('[data-at-title]').textContent=this.getAttribute('data-tab-title');box.querySelector('[data-at-body]').textContent=this.getAttribute('data-tab-body');">${esc(r.name)}</button>`).join('')}
           </div>
-          <h3 class="dc-display" data-at-title style="font-size:var(--dc-text-2xl);">${esc(rows[0]?.name || 'Primary Pillar')}</h3>
+          <h3 class="dc-display" data-at-title style="font-size:var(--dc-text-2xl);">${esc(rows[0]?.name || 'Featured item')}</h3>
           <p class="dc-prose" data-at-body style="margin-top:var(--dc-space-2);">${esc(rows[0]?.detail || '')}</p>
           ${noteBanner}
         </div>`;
@@ -1149,13 +1016,13 @@ function renderSectionInner(sec, option) {
       return `<div>
         <div style="display:grid;grid-template-columns:7fr 5fr;gap:var(--dc-gutter);">
           <div class="dc-surface" style="padding:var(--dc-space-6);">
-            <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">01 // SIGNATURE ARCHITECTURE</span>
-            <h2 class="dc-display" style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">${esc(rows[0]?.name || 'Primary Pillar')}</h2>
+            <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(rows[0]?.tag || 'Most popular')}</span>
+            <h2 class="dc-display" style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">${esc(rows[0]?.name || 'Featured option')}</h2>
             <p class="dc-prose" style="margin-top:var(--dc-space-2);">${esc(rows[0]?.detail || '')}</p>
           </div>
           <div class="dc-surface-alt" style="padding:var(--dc-space-6);border-top:3px solid var(--dc-accent-2);">
-            <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">02 // COUNTERPOINT</span>
-            <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-top:var(--dc-space-2);">${esc(rows[1]?.name || 'Secondary Craft')}</h3>
+            <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(rows[1]?.tag || 'Also available')}</span>
+            <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-top:var(--dc-space-2);">${esc(rows[1]?.name || 'Second option')}</h3>
             <p class="dc-prose" style="margin-top:var(--dc-space-2);">${esc(rows[1]?.detail || '')}</p>
           </div>
         </div>
@@ -1168,26 +1035,26 @@ function renderSectionInner(sec, option) {
       if (sec.variant === 'basis-toggle') {
         return `<div class="dc-surface">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:var(--dc-space-3);">
-            <strong class="dc-display" style="font-size:var(--dc-text-lg);">Verified Basis Comparison</strong>
-            <button class="dc-btn-ghost dc-mono" style="min-height:30px;padding:4px 10px;" onclick="const m=this.getAttribute('data-alt')==='1';this.setAttribute('data-alt',m?'0':'1');this.textContent=m?'Basis: Verified Net':'Basis: Raw Gross';">Basis: Verified Net</button>
+            <strong class="dc-display" style="font-size:var(--dc-text-lg);">Compare options side by side</strong>
+            <button class="dc-btn-ghost" style="min-height:30px;padding:4px 10px;" onclick="const m=this.getAttribute('data-alt')==='1';this.setAttribute('data-alt',m?'0':'1');this.textContent=m?'Showing: All-in price':'Showing: Base price';">Showing: All-in price</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-3);">
-            ${rows.map((r) => `<div class="dc-surface-elev"><span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">${esc(r.tag)}</span><div style="font-weight:600;margin-top:4px;">${esc(r.name)}</div><div class="dc-mono" style="color:var(--dc-accent);margin-top:4px;">${esc(r.stat)}</div></div>`).join('')}
+            ${rows.map((r) => `<div class="dc-surface-elev"><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(r.tag)}</span><div style="font-weight:600;margin-top:4px;">${esc(r.name)}</div><div class="dc-mono" style="color:var(--dc-accent);margin-top:4px;">${esc(r.stat)}</div></div>`).join('')}
           </div>
           ${noteBanner}
         </div>`;
       }
       if (sec.variant === 'compact-spec') {
         return `<div class="dc-surface">
-          <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-2);">ALIGNED SPECIFICATION DIFF</div>
+          <div class="dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-2);">Quick side-by-side comparison</div>
           ${rows.map((r) => `<div style="display:grid;grid-template-columns:1.4fr 1fr 2fr;gap:10px;padding:8px 0;border-top:1px solid var(--dc-hairline);align-items:baseline;"><strong>${esc(r.name)}</strong><span class="dc-mono" style="color:var(--dc-accent);">${esc(r.stat)}</span><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(r.detail)}</span></div>`).join('')}
           ${noteBanner}
         </div>`;
       }
       return `<div class="dc-surface">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--dc-space-3);">
-          <strong class="dc-display" style="font-size:var(--dc-text-lg);">Side-by-Side Decision Spine</strong>
-          <span class="dc-tag dc-mono">Differences Highlighted</span>
+          <strong class="dc-display" style="font-size:var(--dc-text-lg);">Compare your top two choices</strong>
+          <span class="dc-tag">Key differences</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-3);">
           ${rows.map((r) => `<div class="dc-surface-alt"><strong>${esc(r.name)}</strong><div class="dc-mono" style="font-size:var(--dc-text-lg);margin:6px 0;color:var(--dc-accent);">${esc(r.stat)}</div><p class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(r.detail)}</p></div>`).join('')}
@@ -1199,68 +1066,71 @@ function renderSectionInner(sec, option) {
     case 'story-proof-band': {
       if (sec.variant === 'provenance-timeline') {
         return `<div class="dc-surface">
-          <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-3);">PROVENANCE &amp; VERIFICATION SEQUENCE</div>
+          <div class="dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-3);">How it goes from order to your door</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--dc-space-3);">
-            <div style="border-top:2px solid var(--dc-accent);padding-top:8px;"><span class="dc-mono" style="font-size:var(--dc-text-xs);">01. SOURCE</span><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">Primary measurement captured without middleman edits.</p></div>
-            <div style="border-top:2px solid var(--dc-accent-2);padding-top:8px;"><span class="dc-mono" style="font-size:var(--dc-text-xs);">02. AUDIT</span><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">Every trade-off surfaced side by side in plain language.</p></div>
-            <div style="border-top:2px solid var(--dc-hairline);padding-top:8px;"><span class="dc-mono" style="font-size:var(--dc-text-xs);">03. COMMIT</span><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">Reversible sandbox preview before final commitment.</p></div>
+            <div style="border-top:2px solid var(--dc-accent);padding-top:8px;"><strong>1. Prepared fresh</strong><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">We start only after your order comes in, never from old warehouse stock.</p></div>
+            <div style="border-top:2px solid var(--dc-accent-2);padding-top:8px;"><strong>2. Checked by hand</strong><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">Every batch gets logged with the date, batch notes, and exact measurements.</p></div>
+            <div style="border-top:2px solid var(--dc-hairline);padding-top:8px;"><strong>3. Easy changes</strong><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">Pause, swap, or adjust anytime from your account without calling support.</p></div>
           </div>
           ${noteBanner}
         </div>`;
       }
       if (sec.variant === 'before-after-stage') {
         return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-4);">
-          <div class="dc-surface" style="opacity:0.78;"><span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">WITHOUT METHODOLOGY</span><p class="dc-prose" style="margin-top:6px;">Noisy badge walls, competing CTAs, and hidden fine-print assumptions.</p></div>
-          <div class="dc-surface-elev" style="border-left:3px solid var(--dc-accent);"><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent);">CRAFTED CLARITY</span><p class="dc-prose" style="margin-top:6px;">One calm focal anchor, verified numbers, and progressive disclosure on demand.</p></div>
+          <div class="dc-surface" style="opacity:0.8;"><strong style="font-size:var(--dc-text-sm);">The usual headache</strong><p class="dc-prose" style="margin-top:6px;">Vague pricing, stale inventory, and hidden fees that only show up on the final checkout screen.</p></div>
+          <div class="dc-surface-elev" style="border-left:3px solid var(--dc-accent);"><strong style="font-size:var(--dc-text-sm);color:var(--dc-accent);">How we do it at ${esc(p.brandMark)}</strong><p class="dc-prose" style="margin-top:6px;">${esc(voice.subcopy)}</p></div>
           ${noteBanner}
         </div>`;
       }
       return `<div style="padding:var(--dc-space-6);border-top:1px solid var(--dc-hairline);border-bottom:1px solid var(--dc-hairline);display:grid;grid-template-columns:4fr 8fr;gap:var(--dc-space-6);align-items:start;">
-        <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);letter-spacing:0.08em;">STORY &amp; PROVENANCE</div>
+        <div class="dc-muted" style="font-size:var(--dc-text-sm);">Word from a regular</div>
         <div>
           <blockquote class="dc-display" style="font-size:var(--dc-text-2xl);">${esc(voice.quote)}</blockquote>
-          <p class="dc-muted" style="margin-top:var(--dc-space-3);">${esc(p.promptNote || 'Progressive disclosure keeps secondary specifications tucked away until requested.')}</p>
+          <p class="dc-muted" style="margin-top:var(--dc-space-3);">${esc(p.promptNote || voice.quoteAuthor)}</p>
         </div>
       </div>`;
     }
 
     case 'guided-form': {
+      const formTitle = p.formHeading || 'Get started in a minute';
+      const fieldLbl = p.formFieldLabel || 'Your selection';
+      const receiptNote = p.formReceiptNote || 'No commitment today. Change or cancel anytime.';
       if (sec.variant === 'progressive-fieldgroup') {
         return `<div class="dc-surface">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--dc-space-3);">
-            <strong class="dc-display" style="font-size:var(--dc-text-xl);">Guided 2-Step Configuration</strong>
-            <span class="dc-tag dc-mono">Step 1 of 2</span>
+            <strong class="dc-display" style="font-size:var(--dc-text-xl);">${esc(formTitle)}</strong>
+            <span class="dc-tag">Step 1 of 2</span>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-3);margin-bottom:var(--dc-space-3);">
-            <input type="text" value="${esc(p.rows?.[0]?.name || 'Primary Edition')}" aria-label="Edition" style="padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
-            <input type="text" value="${esc(p.rows?.[0]?.tag || 'Standard Cadence')}" aria-label="Cadence" style="padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
+            <input type="text" value="${esc(p.rows?.[0]?.name || '')}" aria-label="${esc(fieldLbl)}" style="padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
+            <input type="text" value="${esc(p.rows?.[0]?.tag || '')}" aria-label="Schedule" style="padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
           </div>
-          <button class="dc-btn-primary">${esc(p.ctaPrimary)}</button>
+          <button class="dc-btn-primary">${esc(voice.ctaPrimary)}</button>
           ${noteBanner}
         </div>`;
       }
       if (sec.variant === 'inline-configurator') {
         return `<div class="dc-surface-elev" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
-          <strong class="dc-display" style="font-size:var(--dc-text-lg);">Quick Launch</strong>
-          <input type="text" value="${esc(p.rows?.[0]?.name || 'Primary Edition')}" aria-label="Quick Scope" style="flex:1;min-width:180px;padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-canvas);color:var(--dc-ink);font-size:16px;" />
-          <button class="dc-btn-primary">${esc(p.ctaPrimary)}</button>
+          <strong class="dc-display" style="font-size:var(--dc-text-lg);">${esc(formTitle)}</strong>
+          <input type="text" value="${esc(p.rows?.[0]?.name || '')}" aria-label="${esc(fieldLbl)}" style="flex:1;min-width:180px;padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-canvas);color:var(--dc-ink);font-size:16px;" />
+          <button class="dc-btn-primary">${esc(voice.ctaPrimary)}</button>
           ${noteBanner}
         </div>`;
       }
       return `<div class="dc-grid-5-7">
         <div class="dc-surface">
-          <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-bottom:var(--dc-space-3);">Configure Parameters</h3>
+          <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-bottom:var(--dc-space-3);">${esc(formTitle)}</h3>
           <label style="display:block;margin-bottom:var(--dc-space-3);">
-            <span class="dc-muted" style="font-size:var(--dc-text-xs);display:block;margin-bottom:4px;">Target Scope</span>
-            <input type="text" value="${esc(p.rows?.[0]?.name || 'Primary Edition')}" style="width:100%;padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
+            <span class="dc-muted" style="font-size:var(--dc-text-xs);display:block;margin-bottom:4px;">${esc(fieldLbl)}</span>
+            <input type="text" value="${esc(p.rows?.[0]?.name || '')}" style="width:100%;padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
           </label>
-          <button class="dc-btn-primary" style="width:100%;">${esc(p.ctaPrimary)}</button>
+          <button class="dc-btn-primary" style="width:100%;">${esc(voice.ctaPrimary)}</button>
           ${noteBanner}
         </div>
         <div class="dc-surface-alt" style="display:flex;flex-direction:column;justify-content:center;">
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">LIVE OUTCOME RECEIPT</span>
-          <div class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);margin-top:6px;">Ready in 1 step</div>
-          <p class="dc-muted" style="margin-top:6px;">Inline validation and clear focus states keep form completion effortless.</p>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);">Summary</span>
+          <div class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);margin-top:6px;">${esc(p.rows?.[0]?.stat || 'Ready this week')}</div>
+          <p class="dc-muted" style="margin-top:6px;">${esc(receiptNote)}</p>
         </div>
       </div>`;
     }
@@ -1268,25 +1138,25 @@ function renderSectionInner(sec, option) {
     case 'empty-onboarding': {
       if (sec.variant === 'sample-data-loader') {
         return `<div class="dc-surface" style="text-align:center;padding:var(--dc-space-6);">
-          <span class="dc-tag dc-mono">ZERO-FRICTION SANDBOX</span>
-          <h3 class="dc-display" style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">Explore with Verified Sample Data First</h3>
-          <p class="dc-prose" style="margin:var(--dc-space-2) auto var(--dc-space-4) auto;">Preview realistic telemetry and comparison states immediately before connecting your own records.</p>
-          <button class="dc-btn-primary" onclick="this.textContent='Sample Workspace Loaded (3 Records)';">Load Sample Dataset</button>
+          <span class="dc-tag">Try it first</span>
+          <h3 class="dc-display" style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">Take a quick look with sample items</h3>
+          <p class="dc-prose" style="margin:var(--dc-space-2) auto var(--dc-space-4) auto;">Explore real prices and options right away before entering any details of your own.</p>
+          <button class="dc-btn-primary" onclick="this.textContent='Loaded 3 sample items';">Load sample items</button>
           ${noteBanner}
         </div>`;
       }
       return `<div class="dc-surface-elev" style="display:grid;grid-template-columns:7fr 5fr;gap:var(--dc-space-4);align-items:center;">
         <div>
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">FIRST-RUN ORIENTATION</span>
-          <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-top:4px;">Start Your First ${esc(p.brandMark)} Session</h3>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);">New to ${esc(p.brandMark)}?</span>
+          <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-top:4px;">Three quick steps to get started</h3>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--dc-space-3);">
-            <span class="dc-tag">1. Pick Scope</span>
-            <span class="dc-tag">2. Inspect Proof</span>
-            <span class="dc-tag">3. Commit Cleanly</span>
+            <span class="dc-tag">1. Pick what fits</span>
+            <span class="dc-tag">2. Check total upfront</span>
+            <span class="dc-tag">3. Change anytime</span>
           </div>
         </div>
         <div style="display:flex;justify-content:flex-end;">
-          <button class="dc-btn-primary">${esc(p.ctaPrimary)}</button>
+          <button class="dc-btn-primary">${esc(voice.ctaPrimary)}</button>
         </div>
         ${noteBanner}
       </div>`;
@@ -1296,18 +1166,18 @@ function renderSectionInner(sec, option) {
       const nextRoute = option.inferredSiteMap?.[1];
       if (sec.variant === 'minimal-colophon') {
         return `<footer style="padding-top:var(--dc-space-4);border-top:1px solid var(--dc-hairline);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
-          <span class="dc-mono" style="font-size:var(--dc-text-xs);">${esc(p.brandMark)} // ARCHITECTURAL COLOPHON</span>
-          <div style="display:flex;gap:12px;" class="dc-mono dc-muted">
-            ${(option.inferredSiteMap || []).slice(0, 4).map((r) => `<span style="font-size:var(--dc-text-xs);">${esc(r.route)}</span>`).join('')}
+          <strong style="font-size:var(--dc-text-sm);">${esc(p.brandMark)}</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;" class="dc-muted">
+            ${(option.inferredSiteMap || []).slice(0, 4).map((r) => `<span style="font-size:var(--dc-text-xs);">${esc(r.title)}</span>`).join('')}
           </div>
         </footer>${noteBanner}`;
       }
       return `<footer style="padding-top:var(--dc-space-6);border-top:1px solid var(--dc-hairline);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;">
         <div>
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">NEXT COMPANION PAGE IN SITE ARCHITECTURE</span>
-          <div class="dc-display" style="font-size:var(--dc-text-xl);margin-top:4px;">${esc(nextRoute ? `${nextRoute.title} (${nextRoute.route})` : '/explore')} →</div>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);">Up next</span>
+          <div class="dc-display" style="font-size:var(--dc-text-xl);margin-top:4px;">${esc(nextRoute ? `${nextRoute.title} (${nextRoute.route})` : 'Browse all')} →</div>
         </div>
-        <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">${esc(p.brandMark)} · Multi-Page Methodology</span>
+        <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc(p.brandMark)}</span>
         ${noteBanner}
       </footer>`;
     }
@@ -1327,15 +1197,13 @@ export function renderBlueprintHtml(option) {
   const navStyle = option.system?.navigation?.style || 'minimal-horizon';
   const latitude = option.system?.brandStory?.artisticLatitude || 'expressive-asymmetric';
   const material = option.system?.brandStory?.surfaceMaterial || 'hairline-ink';
-  const hasSpine = navStyle === 'editorial-spine';
-  const hasRail = navStyle === 'split-rail';
   const hasFloatingDock = navStyle === 'floating-dock';
 
   const sectionsHtml = (option.page?.sections || [])
     .map(
       (sec, idx) => `
-      <section class="dc-sec" data-dc-section-id="${esc(sec.id)}" data-dc-section-kind="${esc(sec.kind)}" data-dc-section-label="${esc(sec.label)}" data-sec-idx="0${idx + 1}">
-        <div class="dc-sec-badge">${esc(sec.label)} · ${esc(sec.variant)}</div>
+      <section class="dc-sec" data-dc-section-id="${esc(sec.id)}" data-dc-section-kind="${esc(sec.kind)}" data-dc-section-label="${esc(sec.label)}" data-sec-idx="Section ${idx + 1}">
+        <div class="dc-sec-badge">${esc(sec.label)}</div>
         ${renderSectionInner(sec, option)}
       </section>`
     )
@@ -1363,7 +1231,6 @@ export function renderBlueprintHtml(option) {
       padding-bottom: ${hasFloatingDock ? '96px' : 'var(--dc-space-6)'};
       transition: background-color 180ms ease-out, color 180ms ease-out;
     }
-    /* Surface Materiality Physics */
     body[data-material="paper-grain"] {
       background-image:
         radial-gradient(rgba(120, 95, 70, 0.07) 1px, transparent 0),
@@ -1386,7 +1253,6 @@ export function renderBlueprintHtml(option) {
       box-shadow: 0 14px 34px rgba(15, 23, 42, 0.11), 0 2px 6px rgba(15, 23, 42, 0.06);
     }
 
-    /* Artistic Latitude Choreography */
     .dc-hero-title {
       overflow-wrap: break-word;
       word-break: break-word;
@@ -1415,12 +1281,10 @@ export function renderBlueprintHtml(option) {
       flex-direction: column;
       gap: var(--dc-space-6);
     }
-
     body[data-has-dock="true"] {
       padding-bottom: 96px;
     }
 
-    /* True Left Sidebar Rail & Left Vertical Editorial Spine Choreographies */
     @media (min-width: 520px) {
       .dc-page-frame[data-nav-style="split-rail"] {
         margin-left: 178px;
@@ -1466,7 +1330,7 @@ export function renderBlueprintHtml(option) {
     }
     .dc-spine-item {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       color: var(--dc-ink-muted);
       cursor: pointer;
     }
@@ -1477,7 +1341,6 @@ export function renderBlueprintHtml(option) {
       padding-left: 6px;
     }
 
-    /* 6 Distinct Spatial Page Grids */
     .dc-page-frame[data-grid-pattern="manuscript-spine"] {
       max-width: 680px;
       padding: var(--dc-space-4) var(--dc-space-6);
@@ -1498,11 +1361,11 @@ export function renderBlueprintHtml(option) {
       border-radius: 0;
     }
     .dc-page-frame[data-grid-pattern="swiss-12-col"] > .dc-sec::before {
-      content: "CELL // " attr(data-sec-idx);
+      content: attr(data-sec-idx);
       display: block;
       font-family: var(--dc-font-mono);
       font-size: 10px;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.06em;
       color: var(--dc-ink-muted);
       margin-bottom: 8px;
     }
@@ -1680,10 +1543,10 @@ export function renderBlueprintHtml(option) {
       box-shadow: 0 10px 28px rgba(0,0,0,0.22);
     }
     .dc-dock-brand {
-      font-family: var(--dc-font-mono);
-      font-size: 11px;
+      font-size: 12px;
+      font-weight: 600;
       padding: 0 8px;
-      opacity: 0.75;
+      opacity: 0.85;
     }
     .dc-dock-pill {
       border: 0;
@@ -1694,7 +1557,7 @@ export function renderBlueprintHtml(option) {
       cursor: pointer;
       background: transparent;
       color: inherit;
-      opacity: 0.75;
+      opacity: 0.78;
     }
     .dc-dock-pill[data-active="true"] {
       background: var(--dc-accent);
@@ -1724,9 +1587,9 @@ export function renderBlueprintHtml(option) {
       z-index: 10;
       background: var(--dc-accent);
       color: var(--dc-accent-fg);
-      font-family: var(--dc-font-mono);
-      font-size: 10px;
-      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
       border-radius: 4px;
     }
     body[data-wireframe="true"] .dc-sec-badge,

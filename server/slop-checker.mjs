@@ -69,6 +69,42 @@ export function checkSlop({ targetPath, designMdPath, hardVetoes = [] } = {}) {
         });
       }
 
+      if (!isTokenFile && !/^\s*(\/\/|\/\*|\*)/.test(line)) {
+        if (
+          /\b(empowering|seamlessly|seamless\s+digital|elevate\s+your|unleash\s+the|revolutionize|next-gen|next-generation|cutting-edge|delve\s+into|rich\s+tapestry|stands\s+as\s+a\s+testament)\b/i.test(
+            line
+          )
+        ) {
+          findings.push({
+            ruleId: 'ai-copy-buzzwords',
+            severity: 'P1',
+            file: filePath,
+            line: lineNo,
+            message: 'AI marketing buzzwords detected; rewrite with concrete domain facts and plain human verbs.',
+          });
+        }
+
+        if (/>[\s]*(Click\s+Here|Learn\s+More|Submit)[\s]*<\//i.test(line)) {
+          findings.push({
+            ruleId: 'vague-cta-label',
+            severity: 'P1',
+            file: filePath,
+            line: lineNo,
+            message: 'Vague button/link label detected; name the concrete action (e.g. "Save changes", "Book Tuesday slot").',
+          });
+        }
+
+        if (/>[\s]*(0[1-9]|SYS\.0\d)\s*\/\/\s*[A-Z]/.test(line)) {
+          findings.push({
+            ruleId: 'robotic-slash-kicker',
+            severity: 'P2',
+            file: filePath,
+            line: lineNo,
+            message: 'Robotic "01 //" slash-kicker detected; use plain sentence-case labels instead.',
+          });
+        }
+      }
+
       if (
         /from-(purple|violet|indigo|fuchsia)-\d+.*to-(blue|cyan|pink|purple|indigo)-\d+/i.test(line) ||
         /linear-gradient\([^)]*(#8b5cf6|#7c3aed|#6366f1|purple|violet)[^)]*(#3b82f6|#06b6d4|blue|cyan)/i.test(line)

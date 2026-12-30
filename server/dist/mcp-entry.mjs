@@ -28958,101 +28958,101 @@ var NEUTRAL_TINTS = Object.freeze({
   "sand-taupe": { hue: 55, chroma: 0.018 }
 });
 var HARMONY_RULES = Object.freeze([
-  { id: "monochromatic", label: "Monochromatic", offsets: [0, 0], note: "Single-hue depth ladder; calmest visual cohesion." },
-  { id: "analogous", label: "Analogous", offsets: [28, -28], note: "Neighboring hues create organic warmth without harsh jumps." },
-  { id: "complementary", label: "Complementary", offsets: [180, 180], note: "Opposite wheel hue maximizes focal CTA pop." },
-  { id: "split-complementary", label: "Split-Complementary", offsets: [150, 210], note: "Artistic tension with gentler balance than direct opposites." },
-  { id: "triadic", label: "Triadic", offsets: [120, 240], note: "Three balanced wheel anchors; one dominant, two sparse signals." },
-  { id: "achromatic-signal", label: "Achromatic + Signal", offsets: [0, 0], note: "Pure architectural ink/paper neutrals with one sharp focal accent." }
+  { id: "monochromatic", label: "Single color family", offsets: [0, 0], note: "Shades of one color for a quiet, unified look" },
+  { id: "analogous", label: "Neighboring tones", offsets: [28, -28], note: "Close colors on the wheel for natural warmth" },
+  { id: "complementary", label: "High-contrast pair", offsets: [180, 180], note: "Opposite colors so main buttons stand out fast" },
+  { id: "split-complementary", label: "Balanced contrast", offsets: [150, 210], note: "Warm and cool contrast without harsh clashing" },
+  { id: "triadic", label: "Three-color balance", offsets: [120, 240], note: "One main accent backed by two lively highlights" },
+  { id: "achromatic-signal", label: "Neutral + one bright accent", offsets: [0, 0], note: "Monochrome grays with a single pop of color" }
 ]);
 var COLOR_PRESETS = Object.freeze([
   {
     id: "split-terracotta-slate",
-    name: "Terracotta & Slate (Split)",
+    name: "Warm Cream & Terracotta",
     harmonyRule: "split-complementary",
     polarity: "light",
     primaryHue: 34,
     primaryChroma: 0.16,
     neutralTint: "warm-stone",
     accentWeightPct: 10,
-    whyItWorks: "Pairs grounded warm-stone paper surfaces (60%) with a decisive terracotta focal accent (10%) and cool slate secondary signals."
+    whyItWorks: "Warm off-white paper background with a bold terracotta main button and quiet slate accents."
   },
   {
     id: "achromatic-obsidian-signal",
-    name: "Obsidian & Signal",
+    name: "Deep Charcoal & Electric Blue",
     harmonyRule: "achromatic-signal",
     polarity: "dark",
     primaryHue: 262,
     primaryChroma: 0.17,
     neutralTint: "cool-zinc",
     accentWeightPct: 8,
-    whyItWorks: "Steps deep tinted charcoal surfaces instead of harsh pure black so luminous data and a single electric signal pop effortlessly."
+    whyItWorks: "Soft dark charcoal layers instead of harsh pure black, with one bright blue highlight for key actions."
   },
   {
     id: "analogous-forest-stone",
-    name: "Botanical Stone (Analogous)",
+    name: "Soft Sage & Forest Green",
     harmonyRule: "analogous",
     polarity: "light",
     primaryHue: 158,
     primaryChroma: 0.13,
     neutralTint: "organic-olive",
     accentWeightPct: 10,
-    whyItWorks: "Harmonizes sage-tinted neutrals with deep forest green and moss accents for calm, high-trust consumer and property journeys."
+    whyItWorks: "Calm sage-tinted neutrals paired with deep forest green for grounded, high-trust brands."
   },
   {
     id: "monochromatic-ink",
-    name: "Architectural Ink (Mono)",
+    name: "Crisp Black & Paper",
     harmonyRule: "monochromatic",
     polarity: "light",
     primaryHue: 245,
     primaryChroma: 0.03,
     neutralTint: "pure-neutral",
     accentWeightPct: 6,
-    whyItWorks: "Eliminates chromatic noise so expressive typography, photography, and crisp 1px structural dividers own the entire hierarchy."
+    whyItWorks: "Strips away extra color so strong typography, photos, and clean 1px lines carry the whole page."
   },
   {
     id: "complementary-cobalt-ochre",
-    name: "Cobalt & Ochre (Complement)",
+    name: "Clean White & Cobalt Blue",
     harmonyRule: "complementary",
     polarity: "light",
     primaryHue: 252,
     primaryChroma: 0.18,
     neutralTint: "cool-zinc",
     accentWeightPct: 10,
-    whyItWorks: "Uses cool cobalt precision for primary commitments balanced by warm ochre highlights on secondary callouts."
+    whyItWorks: "Crisp cool-white cards with a clear cobalt button and warm gold secondary callouts."
   },
   {
     id: "triadic-atelier",
-    name: "Studio Triadic",
+    name: "Warm Sand & Vermilion",
     harmonyRule: "triadic",
     polarity: "light",
     primaryHue: 18,
     primaryChroma: 0.17,
     neutralTint: "sand-taupe",
     accentWeightPct: 14,
-    whyItWorks: "Balances vermilion, teal, and gold across a calm sand canvas for creative, editorial, and cultural storytelling."
+    whyItWorks: "Balances warm clay red, deep teal, and gold across a soft sand background."
   },
   {
     id: "ivory-espresso",
-    name: "Ivory & Espresso",
+    name: "Soft Ivory & Espresso",
     harmonyRule: "analogous",
     polarity: "light",
     primaryHue: 48,
     primaryChroma: 0.11,
     neutralTint: "sand-taupe",
     accentWeightPct: 10,
-    whyItWorks: "Softens glare with warm archival ivory ground and deep espresso ink for effortless long-form reading and luxury craft."
+    whyItWorks: "Cuts screen glare with a warm ivory page and rich dark-brown ink for relaxed reading."
   },
   {
     id: "midnight-mineral",
-    name: "Midnight Mineral",
+    name: "Midnight Slate & Teal",
     harmonyRule: "split-complementary",
     polarity: "dark",
     primaryHue: 192,
     primaryChroma: 0.14,
     neutralTint: "cool-zinc",
     accentWeightPct: 10,
-    whyItWorks: "Combines deep slate-midnight elevation with crisp mineral cyan and warm amber alerts for high-focus analytical cockpits."
+    whyItWorks: "Dark slate cards with crisp mineral teal highlights for focused evening or analytical work."
   }
 ]);
 function pickAccessiblePair(accentL, chroma, hue) {
@@ -29184,34 +29184,34 @@ function computeColorSystem(input = {}) {
 
 // server/typography.mjs
 var DISPLAY_FONTS = Object.freeze([
-  { id: "instrument-serif", label: "Instrument Serif (Editorial)", stack: "'Instrument Serif', 'Playfair Display', 'Constantia', 'Bodoni MT', Georgia, serif" },
-  { id: "newsreader", label: "Newsreader (Literary Serif)", stack: "'Newsreader', 'Palatino Linotype', 'Book Antiqua', Palatino, Cambria, serif" },
-  { id: "geist", label: "Geist (Architectural Sans)", stack: "'Geist', 'Inter', 'Segoe UI Variable Display', 'Helvetica Neue', Arial, sans-serif" },
-  { id: "plus-jakarta", label: "Plus Jakarta Sans (Humanist)", stack: "'Plus Jakarta Sans', 'Candara', 'Optima', 'Segoe UI', sans-serif" },
-  { id: "space-grotesk", label: "Space Grotesk (Kinetic Tech)", stack: "'Space Grotesk', 'Bahnschrift', 'Trebuchet MS', system-ui, sans-serif" },
-  { id: "syne", label: "Syne (Artistic Poster Display)", stack: "'Syne', 'Arial Black', 'Franklin Gothic Heavy', system-ui, sans-serif" }
+  { id: "instrument-serif", label: "Instrument Serif (Classic Editorial)", stack: "'Instrument Serif', 'Playfair Display', 'Constantia', 'Bodoni MT', Georgia, serif" },
+  { id: "newsreader", label: "Newsreader (Book Serif)", stack: "'Newsreader', 'Palatino Linotype', 'Book Antiqua', Palatino, Cambria, serif" },
+  { id: "geist", label: "Geist (Clean Modern Sans)", stack: "'Geist', 'Inter', 'Segoe UI Variable Display', 'Helvetica Neue', Arial, sans-serif" },
+  { id: "plus-jakarta", label: "Plus Jakarta Sans (Warm Friendly Sans)", stack: "'Plus Jakarta Sans', 'Candara', 'Optima', 'Segoe UI', sans-serif" },
+  { id: "space-grotesk", label: "Space Grotesk (Sharp Technical Sans)", stack: "'Space Grotesk', 'Bahnschrift', 'Trebuchet MS', system-ui, sans-serif" },
+  { id: "syne", label: "Syne (Bold Magazine Display)", stack: "'Syne', 'Arial Black', 'Franklin Gothic Heavy', system-ui, sans-serif" }
 ]);
 var BODY_FONTS = Object.freeze([
-  { id: "inter", label: "Inter (Neutral UI)", stack: "'Inter', 'Segoe UI', system-ui, sans-serif" },
+  { id: "inter", label: "Inter (Clean Everyday Sans)", stack: "'Inter', 'Segoe UI', system-ui, sans-serif" },
   { id: "plus-jakarta-body", label: "Plus Jakarta Sans (Warm Sans)", stack: "'Plus Jakarta Sans', 'Candara', 'Segoe UI', sans-serif" },
-  { id: "ibm-plex-sans", label: "IBM Plex Sans (Engineered)", stack: "'IBM Plex Sans', 'Bahnschrift', 'Arial', sans-serif" },
-  { id: "source-sans", label: "Source Sans 3 (Long-Form)", stack: "'Source Sans 3', 'Calibri', 'Verdana', sans-serif" }
+  { id: "ibm-plex-sans", label: "IBM Plex Sans (Crisp Technical)", stack: "'IBM Plex Sans', 'Bahnschrift', 'Arial', sans-serif" },
+  { id: "source-sans", label: "Source Sans 3 (Comfortable Long-Read)", stack: "'Source Sans 3', 'Calibri', 'Verdana', sans-serif" }
 ]);
 var MONO_FONTS = Object.freeze([
   { id: "jetbrains-mono", label: "JetBrains Mono", stack: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace" },
   { id: "ibm-plex-mono", label: "IBM Plex Mono", stack: "'IBM Plex Mono', 'Courier New', monospace" }
 ]);
 var SCALE_RATIOS = Object.freeze([
-  { ratio: 1.125, label: "1.125 Major Second (Dense UI)" },
-  { ratio: 1.2, label: "1.200 Minor Third (Balanced Web)" },
-  { ratio: 1.25, label: "1.250 Major Third (Editorial)" },
-  { ratio: 1.333, label: "1.333 Perfect Fourth (Expressive)" },
-  { ratio: 1.414, label: "1.414 Augmented Fourth (Poster Art)" }
+  { ratio: 1.125, label: "Compact (1.125x - dense apps)" },
+  { ratio: 1.2, label: "Balanced (1.20x - everyday web)" },
+  { ratio: 1.25, label: "Editorial (1.25x - clear contrast)" },
+  { ratio: 1.333, label: "Bold (1.33x - strong headlines)" },
+  { ratio: 1.414, label: "Magazine (1.41x - oversized titles)" }
 ]);
 var TYPOGRAPHY_PRESETS = Object.freeze([
   {
     id: "editorial-contrast",
-    name: "Editorial Serif & Sans",
+    name: "Classic Serif & Clean Sans",
     fontDisplay: "'Instrument Serif', 'Playfair Display', 'Constantia', 'Bodoni MT', Georgia, serif",
     fontBody: "'Inter', 'Segoe UI', system-ui, sans-serif",
     fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
@@ -29222,11 +29222,11 @@ var TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 1.06,
     leadingBody: 1.58,
     measureCh: 64,
-    whyItWorks: "Contrasts expressive, tightly-led serif display headlines against neutral sans body copy capped at 64ch for effortless scanning."
+    whyItWorks: "Warm serif headlines paired with a clean sans-serif body font capped at an easy reading width."
   },
   {
     id: "architectural-grotesque",
-    name: "Architectural Grotesque",
+    name: "Clean Modern Sans",
     fontDisplay: "'Geist', 'Inter', 'Segoe UI Variable Display', 'Helvetica Neue', Arial, sans-serif",
     fontBody: "'Inter', 'Segoe UI', system-ui, sans-serif",
     fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
@@ -29237,11 +29237,11 @@ var TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 1.1,
     leadingBody: 1.5,
     measureCh: 66,
-    whyItWorks: "Creates crisp modern hierarchy through negative display letter-spacing, medium-bold weight contrast, and aligned tabular figures."
+    whyItWorks: "Crisp sans-serif headings with tight letter spacing and aligned numbers for everyday software."
   },
   {
     id: "poster-expressive",
-    name: "Avant-Garde Poster Scale",
+    name: "Bold Magazine Display",
     fontDisplay: "'Syne', 'Arial Black', 'Franklin Gothic Heavy', system-ui, sans-serif",
     fontBody: "'Plus Jakarta Sans', 'Candara', 'Segoe UI', sans-serif",
     fontMono: "'IBM Plex Mono', 'Courier New', monospace",
@@ -29252,11 +29252,11 @@ var TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 0.98,
     leadingBody: 1.55,
     measureCh: 60,
-    whyItWorks: "Treats oversized display type as visual sculpture with a steep 1.36 modular jump while keeping supporting paragraphs calm and narrow."
+    whyItWorks: "Big, unmistakable headlines paired with calm, narrow paragraphs below."
   },
   {
     id: "precision-mono-accent",
-    name: "Technical Instrument",
+    name: "Compact Data & Mono",
     fontDisplay: "'Space Grotesk', 'Bahnschrift', 'Trebuchet MS', system-ui, sans-serif",
     fontBody: "'IBM Plex Sans', 'Bahnschrift', 'Arial', sans-serif",
     fontMono: "'IBM Plex Mono', 'Courier New', monospace",
@@ -29267,11 +29267,11 @@ var TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 1.15,
     leadingBody: 1.45,
     measureCh: 70,
-    whyItWorks: "Uses a compact 1.15 scale and crisp monospaced kickers/metrics so high-density operational screens stay razor-sharp."
+    whyItWorks: "Smaller type jumps and clear monospaced numbers so busy tables and tools stay easy to scan."
   },
   {
     id: "warm-literary",
-    name: "Warm Literary Journal",
+    name: "Long-Read Book Serif",
     fontDisplay: "'Newsreader', 'Palatino Linotype', 'Book Antiqua', Palatino, Cambria, serif",
     fontBody: "'Source Sans 3', 'Calibri', 'Verdana', sans-serif",
     fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
@@ -29282,11 +29282,11 @@ var TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 1.14,
     leadingBody: 1.65,
     measureCh: 62,
-    whyItWorks: "Pairs generous 17px body size and 1.65 line-height with old-style serif headings for long-form storytelling and trust."
+    whyItWorks: "Roomy 17px body copy and relaxed line spacing built for articles, guides, and stories."
   },
   {
     id: "kinetic-condensed",
-    name: "Humanist Studio",
+    name: "Friendly Everyday Sans",
     fontDisplay: "'Plus Jakarta Sans', 'Candara', 'Optima', 'Segoe UI', sans-serif",
     fontBody: "'Plus Jakarta Sans', 'Candara', 'Segoe UI', sans-serif",
     fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
@@ -29297,7 +29297,7 @@ var TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 1.08,
     leadingBody: 1.55,
     measureCh: 65,
-    whyItWorks: "Combines friendly geometric curves in large headings with clean open counters at small sizes for approachable consumer products."
+    whyItWorks: "Open, welcoming letterforms that feel warm on consumer sites without looking childish."
   }
 ]);
 function computeTypographySystem(input = {}) {
@@ -29359,6 +29359,375 @@ function computeTypographySystem(input = {}) {
   };
 }
 
+// server/copywriting.mjs
+var FILLER_ADJECTIVES = /* @__PURE__ */ new Set([
+  "a",
+  "an",
+  "the",
+  "and",
+  "or",
+  "for",
+  "of",
+  "with",
+  "to",
+  "in",
+  "on",
+  "artisanal",
+  "specialty",
+  "modern",
+  "interactive",
+  "smart",
+  "digital",
+  "online",
+  "independent",
+  "sensory",
+  "automated",
+  "intelligent",
+  "personal",
+  "custom",
+  "new",
+  "next",
+  "local",
+  "neighborhood",
+  "global",
+  "platform",
+  "website",
+  "portal",
+  "app",
+  "application",
+  "system",
+  "experience",
+  "product"
+]);
+function toTitleWord(w2) {
+  if (!w2) return "";
+  return w2.charAt(0).toUpperCase() + w2.slice(1).toLowerCase();
+}
+function deriveHumanBrandName(brief = "", fallback = "Northside Workshop") {
+  const words = String(brief || "").replace(/[^A-Za-z0-9\s]/g, " ").trim().split(/\s+/).filter(Boolean);
+  const meaningful = words.filter((w2) => w2.length > 2 && !FILLER_ADJECTIVES.has(w2.toLowerCase()));
+  if (meaningful.length >= 2) {
+    return `${toTitleWord(meaningful[0])} ${toTitleWord(meaningful[1])}`;
+  }
+  if (meaningful.length === 1) {
+    return `${toTitleWord(meaningful[0])} House`;
+  }
+  return fallback;
+}
+function normalizeSentenceHeadline(brief = "") {
+  const clean = String(brief || "").trim();
+  if (!clean) return "Built with care for everyday work";
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+function normalizeVoiceTone(rawTone = "") {
+  if (rawTone === "bold-poetic" || rawTone === "story-editorial") return "story-editorial";
+  if (rawTone === "technical-exact" || rawTone === "technical-crisp") return "technical-crisp";
+  if (rawTone === "warm-human" || rawTone === "clear-mentor") return "warm-human";
+  return "plain-direct";
+}
+function synthesizeDomainCopy(brief = "", projectType = "general") {
+  const cleanBrief = String(brief || "Everyday product workspace").trim();
+  const headline = normalizeSentenceHeadline(cleanBrief);
+  const briefLower = cleanBrief.toLowerCase();
+  const isGenericDefault = !cleanBrief || /^interactive product experience$|^modern interactive product experience$|^everyday product workspace$/i.test(cleanBrief);
+  const matchTarget = isGenericDefault ? `${briefLower} ${String(projectType || "").toLowerCase()}` : briefLower;
+  if (/\b(coffee|roast|roastery|bean|espresso|cafe|bakery|sourdough|pastry|tea|chocolate|brewery|wine|kitchen)\b/.test(matchTarget)) {
+    const isBakery = /\b(bakery|sourdough|pastry|bread)\b/.test(matchTarget);
+    const brandMark2 = deriveHumanBrandName(cleanBrief, isBakery ? "Hearth & Crumb" : "Copper Drum Roasters");
+    return {
+      domain: "consumer_web",
+      topicNoun: isBakery ? "loaves" : "beans",
+      brandMark: brandMark2,
+      kicker: isBakery ? "Baked before dawn, sold warm from the rack" : "Roasted every Tuesday, shipped within 48 hours",
+      headline,
+      subcopy: isBakery ? "Long-fermented country loaves and laminated pastries made with stone-milled regional grain. Pre-order for morning pickup or Friday porch delivery." : "We cup small harvest lots in house and roast to order so your bag arrives four days off the drum, never after sitting on a grocery shelf.",
+      ctaPrimary: isBakery ? "Order for Friday morning" : "Pick your first bag",
+      ctaSecondary: isBakery ? "See today's bake list" : "See this week's roasts",
+      simLabel: isBakery ? "Weekly bread box estimator" : "Two-week bag estimator",
+      simUnitLabel: isBakery ? "loaves per week" : "bags every 2 weeks",
+      simPricePerUnit: isBakery ? 9 : 19,
+      filterChips: isBakery ? ["Naturally leavened", "Morning pickup"] : ["Washed process", "Light to medium"],
+      listHeading: isBakery ? "On the bench this week" : "Roasting this Tuesday",
+      detailHeading: isBakery ? "Baker's notes" : "Tasting & harvest notes",
+      metrics: isBakery ? [
+        { label: "Fermentation time", value: "36 hours", delta: "Cold proofed" },
+        { label: "Flour source", value: "2 local mills", delta: "Stone ground" },
+        { label: "Morning pickup", value: "From 7:00 am", delta: "Tue to Sun" }
+      ] : [
+        { label: "Roast-to-door time", value: "Under 4 days", delta: "Roasted Tue" },
+        { label: "Farm gate price", value: "3.1x commodity", delta: "Published lots" },
+        { label: "Freshness window", value: "48 hrs off roast", delta: "Whole bean" }
+      ],
+      rows: isBakery ? [
+        { name: "Country Sourdough Boule", tag: "850g loaf", stat: "$10", detail: "Organic red fife and bread flour, crisp blistered crust, open chewy crumb." },
+        { name: "Brown Butter Cardamom Bun", tag: "Morning pastry", stat: "$5.50", detail: "Freshly cracked green cardamom pods folded into overnight brioche dough." },
+        { name: "Seeded Rye Tin Loaf", tag: "900g loaf", stat: "$11", detail: "Toasted flax, sunflower, and pumpkin seeds with whole dark rye." }
+      ] : [
+        { name: "Worka Sakaro, Ethiopia", tag: "Light roast \xB7 250g", stat: "$21", detail: "Washed at 2,050m in Gedeb. Tasted like Meyer lemon, jasmine, and sweet black tea." },
+        { name: "El Diviso Pink Bourbon", tag: "Medium-light \xB7 250g", stat: "$23", detail: "Grown by Nestor Lasso in Huila. Ripe red plum, raw cane sugar, and toasted almond." },
+        { name: "Huila Sugarcane Decaf", tag: "Medium \xB7 250g", stat: "$19", detail: "Naturally decaffeinated with ethyl acetate from fermented sugarcane. Milk chocolate and orange peel." }
+      ],
+      quote: isBakery ? '"You can smell the toasted grain before you open the paper bag. It stays soft on the counter through Thursday."' : '"Knowing the exact Tuesday my beans came out of the roaster ruined supermarket coffee for our whole kitchen."',
+      quoteAuthor: isBakery ? "Meera K., Friday bread subscriber since March" : "Rohan S., two-bag subscriber",
+      formHeading: isBakery ? "Reserve your morning pickup" : "Start a flexible bean box",
+      formFieldLabel: isBakery ? "Preferred loaf or box" : "Starting roast",
+      formReceiptNote: "Skip a week, swap roasts, or cancel in two clicks from your account page.",
+      siteMap: [
+        { route: "/", title: isBakery ? "This Week's Bake" : "This Week's Roasts", role: "Current menu and freshness promise", compositionNote: "Warm hero intro with roast/bake calculator and tasting notes" },
+        { route: "/explore", title: isBakery ? "Full Menu" : "All Single-Origin Lots", role: "Filterable catalog by roast or grain", compositionNote: "Clean filter bar with side-by-side tasting cards and brew ratios" },
+        { route: "/story/:slug", title: isBakery ? "Our Mills & Starters" : "Producer Stories", role: "Origin transparency and harvest dates", compositionNote: "Comfortable single reading column with farm photos and lot prices paid" },
+        { route: "/configure", title: "Build Your Box", role: "Grind, cadence, and delivery setup", compositionNote: "Two-column bag picker with live per-shipment total" }
+      ]
+    };
+  }
+  if (/\b(trade|trading|stock|fintech|payment|ledger|portfolio|finance|crypto|treasury|invoice|payroll)\b/.test(matchTarget)) {
+    const brandMark2 = deriveHumanBrandName(cleanBrief, "Clearbook Markets");
+    return {
+      domain: "fintech",
+      topicNoun: "positions",
+      brandMark: brandMark2,
+      kicker: "Paper-tested against live order-book spreads",
+      headline,
+      subcopy: "Test strategy rules on real tick history with hard daily loss limits before committing live capital. Every order logs the exact entry signal and slippage.",
+      ctaPrimary: "Run paper backtest",
+      ctaSecondary: "Review risk limits",
+      simLabel: "Position size & max-loss calculator",
+      simUnitLabel: "capital per trade ($100s)",
+      simPricePerUnit: 100,
+      filterChips: ["Within risk cap", "Active session"],
+      listHeading: "Strategies on watch",
+      detailHeading: "Execution & risk log",
+      metrics: [
+        { label: "90-day Sharpe", value: "2.14", delta: "Net of fees" },
+        { label: "Daily loss cutoff", value: "-1.50%", delta: "Hard stop" },
+        { label: "Median fill lag", value: "38 ms", delta: "Live feed" }
+      ],
+      rows: [
+        { name: "Opening Range Breakout", tag: "Paper active", stat: "+4.8%", detail: "14 paper fills this month, 4.2 bps average slippage, zero daily stop triggers." },
+        { name: "Index Mean Reversion", tag: "Paused on spread", stat: "+1.9%", detail: "Waiting for bid-ask spread to settle below 6 bps after morning macro print." },
+        { name: "Overnight Gap Filter", tag: "Capped at 15%", stat: "-0.2%", detail: "Automatically halved position size ahead of central bank rate announcement." }
+      ],
+      quote: '"Seeing realistic slippage and hard drawdown stops upfront kept me from deploying three fragile backtests."',
+      quoteAuthor: "Vikram D., systematic equities trader",
+      formHeading: "Set daily risk guardrails",
+      formFieldLabel: "Strategy book",
+      formReceiptNote: "Paper mode never routes live orders. Export any run log as CSV.",
+      siteMap: [
+        { route: "/", title: "Overview", role: "Daily risk pulse and active strategies", compositionNote: "Clear P&L summary paired with position-risk calculator" },
+        { route: "/workbench", title: "Backtest Replay", role: "Bar-by-bar fill inspection", compositionNote: "Wide chart workspace with left sidebar and trade-by-trade log" },
+        { route: "/compare", title: "Compare Runs", role: "Side-by-side parameter diff", compositionNote: "Two-run comparison table highlighting fee and drawdown differences" },
+        { route: "/journal", title: "Trade Journal", role: "Plain-language audit notes", compositionNote: "Single reading column of dated session notes and post-mortems" }
+      ]
+    };
+  }
+  if (/\b(home|homes|property|real estate|apartment|villa|listing|rent|arbor|floorplan)\b/.test(matchTarget)) {
+    const brandMark2 = deriveHumanBrandName(cleanBrief, "Veranda Homes");
+    return {
+      domain: "real_estate",
+      topicNoun: "homes",
+      brandMark: brandMark2,
+      kicker: "Laser-measured usable carpet area on every floorplan",
+      headline,
+      subcopy: "Compare actual wall-to-wall living space, morning sunlight, and full registration costs upfront without inflated super-built-up numbers or broker spam.",
+      ctaPrimary: "Browse verified homes",
+      ctaSecondary: "Compare two floorplans",
+      simLabel: "Monthly payment & closing cost estimator",
+      simUnitLabel: "sq.ft usable carpet area (x10)",
+      simPricePerUnit: 240,
+      filterChips: ["Verified floorplan", "Ready within 6 mos"],
+      listHeading: "Recently measured homes",
+      detailHeading: "Room dimensions & cost breakdown",
+      metrics: [
+        { label: "Carpet-to-quoted ratio", value: "78.4%", delta: "Laser checked" },
+        { label: "Closing cost breakdown", value: "All fees shown", delta: "Stamp + GST" },
+        { label: "Unlisted phone policy", value: "Zero cold calls", delta: "Direct book" }
+      ],
+      rows: [
+        { name: "4B Courtyard Corner, Indiranagar", tag: "1,640 sq.ft carpet", stat: "$412k all-in", detail: "East-south cross breeze, 215 sq.ft covered sit-out, two covered parking bays, handover in November." },
+        { name: "12A Parkline Duplex", tag: "1,490 sq.ft carpet", stat: "$389k all-in", detail: "Double-height living room facing quiet tree-lined lane, acoustic double glazing." },
+        { name: "2C Garden Ground Residence", tag: "1,820 sq.ft carpet", stat: "$455k all-in", detail: "310 sq.ft private planted yard, step-free entry, dedicated EV charger installed." }
+      ],
+      quote: '"Every other portal quoted 2,200 sq.ft for apartments that barely fit our dining table. Seeing true carpet measurements saved us six wasted weekends."',
+      quoteAuthor: "Ananya & Dev, bought in October",
+      formHeading: "Book a quiet self-guided walkthrough",
+      formFieldLabel: "Home you want to visit",
+      formReceiptNote: "We confirm your time slot by text and never share your number with outside brokers.",
+      siteMap: [
+        { route: "/", title: "Verified Homes", role: "True-area search and all-in cost calculator", compositionNote: "Two-column intro leading straight into measured listings" },
+        { route: "/explore", title: "Neighborhood Map", role: "Map view with sunlight and metro walk times", compositionNote: "Wide map canvas with bottom filter bar and quick preview cards" },
+        { route: "/homes/:slug", title: "Floorplan & Costs", role: "Room-by-room dimensions and fee sheet", compositionNote: "Focused reading column with carpet-vs-quoted toggle and visit booking" },
+        { route: "/compare", title: "Compare Two Homes", role: "Side-by-side usable space comparison", compositionNote: "Clean two-column table showing only what differs between two homes" }
+      ]
+    };
+  }
+  const subjectWords = cleanBrief.replace(/[^A-Za-z0-9\s-]/g, " ").trim().split(/\s+/).filter((w2) => w2.length > 2 && !FILLER_ADJECTIVES.has(w2.toLowerCase()));
+  const primarySubject = subjectWords.slice(0, 2).join(" ").toLowerCase() || "studio work";
+  const primaryNoun = subjectWords[0]?.toLowerCase() || "project";
+  const brandMark = deriveHumanBrandName(cleanBrief, "Common Thread Studio");
+  const isBookOrEditorial = /\b(book|bookstore|reading|library|magazine|journal|essay|publishing|photo|gallery)\b/.test(matchTarget);
+  const isSoftware = /\b(ai|agent|ide|api|pipeline|analytics|dashboard|code|cloud|postgres|database|backup|monitor|saas|workflow)\b/.test(matchTarget);
+  if (isBookOrEditorial) {
+    return {
+      domain: "creative_web",
+      topicNoun: "titles",
+      brandMark,
+      kicker: "Open Tuesday through Sunday until 10 pm",
+      headline,
+      subcopy: "Hand-picked fiction, translated essays, and small-press art books on oak tables, with quiet reading lamps and a pot of black tea always warm in the back room.",
+      ctaPrimary: "Browse current shelves",
+      ctaSecondary: "See this month's readings",
+      simLabel: "Monthly reading club box",
+      simUnitLabel: "books per month",
+      simPricePerUnit: 22,
+      filterChips: ["Staff notes included", "In stock today"],
+      listHeading: "On the front table this week",
+      detailHeading: "Bookseller's note",
+      metrics: [
+        { label: "Small-press titles", value: "1,400+ in stock", delta: "Updated Thu" },
+        { label: "Evening reading room", value: "Open till 10 pm", delta: "40 quiet seats" },
+        { label: "Local bike delivery", value: "Same afternoon", delta: "Within 6 km" }
+      ],
+      rows: [
+        { name: "The Woodcutters' Almanac", tag: "Translated essays \xB7 240 pp", stat: "$22", detail: " sewn paperback on cream uncoated stock. Funny, sharp notes on winter craft and patience." },
+        { name: "Letters from the Coast Road", tag: "Short fiction \xB7 192 pp", stat: "$19", detail: "Nine linked stories set in coastal train stations during monsoon season." },
+        { name: "Field Notes on Quiet Rooms", tag: "Architecture \xB7 Hardcover", stat: "$34", detail: "Measured drawings and photographs of 28 small neighborhood libraries." }
+      ],
+      quote: '"I came in for one paperback on a rainy Tuesday and ended up staying two hours in the reading room."',
+      quoteAuthor: "Tara M., neighborhood member",
+      formHeading: "Hold a book at the counter",
+      formFieldLabel: "Title to set aside",
+      formReceiptNote: "Pay when you pick it up. We hold books for five days at no charge.",
+      siteMap: [
+        { route: "/", title: "Front Table", role: "New arrivals and evening hours", compositionNote: "Magazine-style opening with handwritten bookseller picks" },
+        { route: "/explore", title: "Browse Shelves", role: "Searchable catalog by shelf and translator", compositionNote: "Bento grid of staff picks with instant counter-hold button" },
+        { route: "/story/:slug", title: "Events & Readings", role: "Author talks and reading group dates", compositionNote: "Single reading column with RSVP form" },
+        { route: "/configure", title: "Monthly Book Box", role: "Tailored paperback subscription", compositionNote: "Two-column reader taste form with sample picks" }
+      ]
+    };
+  }
+  if (isSoftware) {
+    return {
+      domain: "ai_workspace",
+      topicNoun: "runs",
+      brandMark,
+      kicker: "Runs locally in under a second, exports plain files",
+      headline,
+      subcopy: `Connect ${primarySubject} in two minutes without migrating your repo. Inspect every diff line by line before anything writes to production.`,
+      ctaPrimary: "Try with a sample repo",
+      ctaSecondary: "Read the quickstart",
+      simLabel: "Monthly team usage estimator",
+      simUnitLabel: "active contributors",
+      simPricePerUnit: 14,
+      filterChips: ["Passing checks", "Updated today"],
+      listHeading: "Recent workspace activity",
+      detailHeading: "Run output & diff summary",
+      metrics: [
+        { label: "Setup time", value: "2 minutes", delta: "Single CLI command" },
+        { label: "Median check speed", value: "340 ms", delta: "Local cache" },
+        { label: "Lock-in", value: "Plain Markdown & CSS", delta: "Git tracked" }
+      ],
+      rows: [
+        { name: "Checkout form cleanup", tag: "Ready to merge", stat: "4 files", detail: "Replaced hardcoded colors with shared tokens and added inline field hints." },
+        { name: "Nightly backup check", tag: "Verified 6m ago", stat: "0 errors", detail: "Restored snapshot into scratch container and matched all 42 table row counts." },
+        { name: "Onboarding flow trim", tag: "In review", stat: "-38% steps", detail: "Cut three redundant confirmation modals down to one clear summary screen." }
+      ],
+      quote: '"We dropped it into an existing repo after lunch and shipped our first cleaned-up screen before five."',
+      quoteAuthor: "Karthik N., staff product engineer",
+      formHeading: "Generate your starter config",
+      formFieldLabel: "Project name",
+      formReceiptNote: "Writes two readable files to your project folder. Nothing leaves your machine.",
+      siteMap: [
+        { route: "/", title: "Workspace", role: "Live sandbox and quickstart command", compositionNote: "Clean split header with interactive config preview" },
+        { route: "/explore", title: "Examples", role: "Real before-and-after project diffs", compositionNote: "Filterable card grid with inspectable code and visual diffs" },
+        { route: "/story/:slug", title: "Documentation", role: "Plain-language guides and CLI flags", compositionNote: "Left sidebar navigation paired with calm 65ch docs column" },
+        { route: "/configure", title: "Pricing", role: "Simple per-seat calculator with zero hidden tiers", compositionNote: "Side-by-side plan table and team slider" }
+      ]
+    };
+  }
+  return {
+    domain: projectType || "creative_web",
+    topicNoun: primaryNoun,
+    brandMark,
+    kicker: `Straightforward ${primarySubject}, priced upfront`,
+    headline,
+    subcopy: `Honest hands-on help with ${primarySubject}. See exact turnaround times, clear pricing before we start, and real work from our shop bench.`,
+    ctaPrimary: "Book a time slot",
+    ctaSecondary: "See services & rates",
+    simLabel: "Quick service & cost estimator",
+    simUnitLabel: `${primaryNoun} sessions`,
+    simPricePerUnit: 45,
+    filterChips: ["Open this week", "Fixed upfront price"],
+    listHeading: "Popular services & rates",
+    detailHeading: "What is included",
+    metrics: [
+      { label: "Typical turnaround", value: "24 to 48 hrs", delta: "Same-week slots" },
+      { label: "Upfront estimate", value: "100% itemized", delta: "No surprise fees" },
+      { label: "Follow-up support", value: "30-day checkup", delta: "Included free" }
+    ],
+    rows: [
+      { name: `Complete ${toTitleWord(primaryNoun)} Tune-Up`, tag: "Most booked \xB7 60 min", stat: "$75", detail: `Full hands-on inspection, adjustment, and practical walkthrough tailored to your ${primarySubject}.` },
+      { name: "One-on-One Fitting & Setup", tag: "90 min session", stat: "$135", detail: "Side-by-side measurements, comfort adjustments, and a written spec sheet to keep." },
+      { name: "Quick Diagnostic & Fix", tag: "Walk-in \xB7 25 min", stat: "$35", detail: "Bring it by the counter for an honest look and same-day adjustment while you wait." }
+    ],
+    quote: `"They looked over my ${primaryNoun} in five minutes, explained what actually needed fixing in plain English, and talked me out of an expensive part I didn't need."`,
+    quoteAuthor: "kabir R., regular neighbor since last winter".replace(/^k/, "K"),
+    formHeading: "Grab a convenient slot this week",
+    formFieldLabel: "What you are bringing in",
+    formReceiptNote: "No deposit needed to hold a time. Reschedule anytime from your confirmation text.",
+    siteMap: [
+      { route: "/", title: "Services & Hours", role: "Clear rates, turnaround times, and quick booking", compositionNote: "Welcoming two-column intro with upfront service list" },
+      { route: "/explore", title: "Recent Work", role: "Real examples and honest breakdowns from the bench", compositionNote: "Bento grid of completed jobs with parts and cost notes" },
+      { route: "/story/:slug", title: "About the Shop", role: "Who we are, tools we trust, and common questions", compositionNote: "Single reading column with workshop photos and map" },
+      { route: "/configure", title: "Book a Slot", role: "Pick a day and tell us what you need", compositionNote: "Simple two-step form with immediate time confirmation" }
+    ]
+  };
+}
+function resolveHumanVoice(p2 = {}, brandStory = {}) {
+  const tone = normalizeVoiceTone(brandStory.voiceTone);
+  const baseSubcopy = p2.subcopy || "Clear pricing, honest craft, and straightforward answers.";
+  if (tone === "story-editorial") {
+    return {
+      kicker: p2.kicker || "From our bench this week",
+      subcopy: `${baseSubcopy} Every detail is documented by the people who actually make and ship the work.`,
+      ctaPrimary: p2.ctaPrimary || "Explore this week's work",
+      ctaSecondary: p2.ctaSecondary || "Read how we work",
+      quote: p2.quote || '"You can feel when something was put together by people who care about the small details."',
+      quoteAuthor: p2.quoteAuthor || "Verified customer note"
+    };
+  }
+  if (tone === "warm-human") {
+    return {
+      kicker: p2.kicker || "Glad you found us",
+      subcopy: `We keep things friendly and transparent: ${baseSubcopy.charAt(0).toLowerCase()}${baseSubcopy.slice(1)}`,
+      ctaPrimary: p2.ctaPrimary || "Get started with us",
+      ctaSecondary: p2.ctaSecondary || "Ask a quick question",
+      quote: p2.quote || '"Talking to them felt like getting advice from a knowledgeable friend down the street."',
+      quoteAuthor: p2.quoteAuthor || "Regular customer"
+    };
+  }
+  if (tone === "technical-crisp") {
+    const m0 = p2.metrics?.[0];
+    const m1 = p2.metrics?.[1];
+    const specLine = m0 && m1 ? `${m0.label}: ${m0.value} (${m0.delta}). ${m1.label}: ${m1.value} (${m1.delta}).` : baseSubcopy;
+    return {
+      kicker: p2.kicker || "Verified specifications & turnaround",
+      subcopy: `${specLine} Full itemized breakdown shown before you commit.`,
+      ctaPrimary: p2.ctaPrimary || "Check exact specs",
+      ctaSecondary: p2.ctaSecondary || "Compare numbers",
+      quote: p2.quote || '"Every measurement and cost matched the estimate down to the last line item."',
+      quoteAuthor: p2.quoteAuthor || "Verified buyer"
+    };
+  }
+  return {
+    kicker: p2.kicker || "Clear facts upfront",
+    subcopy: baseSubcopy,
+    ctaPrimary: p2.ctaPrimary || "Get started",
+    ctaSecondary: p2.ctaSecondary || "See pricing",
+    quote: p2.quote || '"Simple, upfront, and exactly as promised."',
+    quoteAuthor: p2.quoteAuthor || "Customer review"
+  };
+}
+
 // server/blueprints.mjs
 function esc2(str) {
   return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -29366,144 +29735,144 @@ function esc2(str) {
 var NAVIGATION_PRESETS = Object.freeze([
   {
     id: "floating-dock",
-    name: "Floating Magnetic Dock",
+    name: "Bottom Floating Bar",
     style: "floating-dock",
-    placement: "bottom-center",
-    whyItWorks: "Frees the entire top horizon for expressive art and content while keeping navigation resting naturally near the cursor or thumb."
+    placement: "Bottom center",
+    whyItWorks: "Keeps the top of the page completely open for your story while placing key links within easy reach at the bottom."
   },
   {
     id: "editorial-spine",
-    name: "Vertical Editorial Spine",
+    name: "Left Chapter List",
     style: "editorial-spine",
-    placement: "left-margin",
-    whyItWorks: "Frames the screen like an exhibition monograph with numbered chapter markers along a quiet vertical margin."
+    placement: "Left margin",
+    whyItWorks: "Lists numbered sections down a quiet left margin, great for long reads, guides, and portfolios."
   },
   {
     id: "curtain-monogram",
-    name: "Corner Monogram + Curtain",
+    name: "Corner Menu Overlay",
     style: "curtain-monogram",
-    placement: "corners",
-    whyItWorks: "Reduces chrome to a corner mark and index trigger that unfolds a full-stage typographic navigation curtain on click."
+    placement: "Top corners",
+    whyItWorks: "Shows only your name and a menu button until clicked, then opens a clean full-width directory."
   },
   {
     id: "command-portal",
-    name: "Command Lens (Ctrl+K)",
+    name: "Quick Search Bar (Ctrl+K)",
     style: "command-portal",
-    placement: "top-floating",
-    whyItWorks: "Replaces static tab clutter with an intelligent search/jump capsule and contextual trail."
+    placement: "Top center",
+    whyItWorks: "Lets visitors jump straight to any page, item, or action by typing a couple of letters."
   },
   {
     id: "contextual-morph",
-    name: "Asymmetric Capsule Morph",
+    name: "Floating Pill Menu",
     style: "contextual-morph",
-    placement: "asymmetric-top",
-    whyItWorks: "Pairs an off-grid wordmark with floating action pills that condense cleanly as the user scrolls."
+    placement: "Top right",
+    whyItWorks: "Pairs a clear site title on the left with compact rounded link pills on the right."
   },
   {
     id: "split-rail",
-    name: "Collapsible Workbench Rail",
+    name: "Left App Sidebar",
     style: "split-rail",
-    placement: "left-rail",
-    whyItWorks: "Dedicates 100% of vertical screen height to live tables and canvases in deep multi-view workspaces."
+    placement: "Left sidebar",
+    whyItWorks: "Pins main destinations in a dedicated left column so tables and tools get the full height of the screen."
   },
   {
     id: "minimal-horizon",
-    name: "Minimal Hairline Horizon",
+    name: "Simple Top Bar",
     style: "minimal-horizon",
-    placement: "top-hairline",
-    whyItWorks: "A whisper-thin 1px ruled top horizon used only when flat rapid destination switching is essential."
+    placement: "Top bar",
+    whyItWorks: "A familiar single-line header with a few plain links and one clear action button."
   }
 ]);
 var GRID_PRESETS = Object.freeze([
   {
     id: "asymmetric-editorial",
-    name: "Asymmetric Editorial (5 / 7)",
+    name: "Two-Column Editorial",
     pattern: "asymmetric-editorial",
     columns: 12,
     gutterPx: 28,
     spacingRhythm: "airy",
     bleed: "full-bleed",
-    whyItWorks: "Breaks predictable centered symmetry with an off-center 5/7 focal split, generous negative space, and layered tension."
+    whyItWorks: "Pairs a focused headline column on one side with roomier proof and visuals on the other."
   },
   {
     id: "spatial-canvas",
-    name: "Freeform Spatial Canvas",
+    name: "Wide Open Canvas",
     pattern: "spatial-canvas",
     columns: 12,
     gutterPx: 20,
     spacingRhythm: "gallery",
     bleed: "full-bleed",
-    whyItWorks: "Gives over 75% of the viewport directly to an interactive live stage with floating peripheral instruments."
+    whyItWorks: "Spreads content across a wide dotted workspace so interactive calculators and lists have room to breathe."
   },
   {
     id: "modular-bento",
-    name: "Asymmetric Modular Mosaic",
+    name: "Bento Card Grid",
     pattern: "modular-bento",
     columns: 12,
     gutterPx: 18,
     spacingRhythm: "balanced",
     bleed: "framed",
-    whyItWorks: "Combines unequal module spans (7+5) so every block reflects its true information weight."
+    whyItWorks: "Arranges sections into uneven side-by-side cards sized by how important each block really is."
   },
   {
     id: "split-workbench",
-    name: "Split Inspection Workbench",
+    name: "Pinned Left & Scrollable Right",
     pattern: "split-workbench",
     columns: 12,
     gutterPx: 16,
     spacingRhythm: "compact",
     bleed: "framed",
-    whyItWorks: "Pins streams or facets on a focused rail while live x-ray detail updates beside it with zero page reloads."
+    whyItWorks: "Keeps your main summary pinned on the left while details, filters, and forms scroll beside it."
   },
   {
     id: "swiss-12-col",
-    name: "Architectural 12-Col Drafting Grid",
+    name: "Sharp Bordered Grid",
     pattern: "swiss-12-col",
     columns: 12,
     gutterPx: 0,
     spacingRhythm: "balanced",
     bleed: "framed",
-    whyItWorks: "Uses continuous 1px ruled cells and numbered coordinates to turn structural honesty into the aesthetic itself."
+    whyItWorks: "Divides sections with crisp 1px ruled lines and square corners for a clean print-inspired look."
   },
   {
     id: "manuscript-spine",
-    name: "Narrative Manuscript Spine",
+    name: "Single Reading Column",
     pattern: "manuscript-spine",
     columns: 1,
     gutterPx: 24,
     spacingRhythm: "airy",
     bleed: "framed",
-    whyItWorks: "Guides the reader down one calm narrative column with progressive drawers opening only when invited."
+    whyItWorks: "Centers everything in one comfortable reading column with wide, quiet margins on both sides."
   }
 ]);
 var BRAND_STORY_PRESETS = Object.freeze([
   {
     id: "avant-garde-stage",
-    name: "Avant-Garde Artistic Stage",
+    name: "Bold Magazine Feature",
     artisticLatitude: "avant-garde-artistic",
     narrativeArc: "sensory-hook-immersive-proof",
-    voiceTone: "bold-poetic",
+    voiceTone: "story-editorial",
     ctaFraming: "invitation-led",
     cornerRadiusPx: 2,
     surfaceMaterial: "paper-grain",
     standoutMoment: "oversized-kinetic-sculpture",
-    whyItWorks: "Grants permission to break rigid boxes with poster-scale typography, asymmetric overlap, and memorable spatial choreography."
+    whyItWorks: "Large expressive headlines, subtle paper texture, and origin details that read like a printed feature."
   },
   {
     id: "editorial-authority",
-    name: "Calm Editorial Authority",
+    name: "Plain & Trustworthy",
     artisticLatitude: "expressive-asymmetric",
     narrativeArc: "thesis-evidence-commitment",
-    voiceTone: "candid-crafted",
+    voiceTone: "plain-direct",
     ctaFraming: "outcome-led",
     cornerRadiusPx: 6,
     surfaceMaterial: "hairline-ink",
     standoutMoment: "interactive-proof-calculator",
-    whyItWorks: "Builds instant credibility through unhurried fold pacing, concrete proof artifacts, and zero sales hype."
+    whyItWorks: "Leads with clear facts, upfront prices, and honest proof without a word of sales fluff."
   },
   {
     id: "tactile-human-craft",
-    name: "Tactile Human Craft",
+    name: "Warm & Welcoming",
     artisticLatitude: "expressive-asymmetric",
     narrativeArc: "warm-orientation-guided-choice",
     voiceTone: "warm-human",
@@ -29511,136 +29880,49 @@ var BRAND_STORY_PRESETS = Object.freeze([
     cornerRadiusPx: 16,
     surfaceMaterial: "tonal-ground",
     standoutMoment: "tactile-comparison-tray",
-    whyItWorks: "Separates reading surfaces from interactive cards via soft warm tonal shifts so complex decisions feel welcoming."
+    whyItWorks: "Soft rounded cards, gentle background shading, and friendly first-person guidance."
   },
   {
     id: "precision-instrument",
-    name: "Precision High-Velocity Instrument",
+    name: "Crisp & Utilitarian",
     artisticLatitude: "structured-craft",
     narrativeArc: "instant-signal-deep-xray",
-    voiceTone: "technical-exact",
+    voiceTone: "technical-crisp",
     ctaFraming: "verb-first",
     cornerRadiusPx: 4,
     surfaceMaterial: "hairline-ink",
     standoutMoment: "inline-row-xray",
-    whyItWorks: "Strips away every decorative flourish so live signals, keyboard shortcuts, and state transitions feel instantaneous."
+    whyItWorks: "Tight alignment, exact numbers, and zero decoration for tools people rely on every day."
   },
   {
     id: "guided-story-flow",
-    name: "Chaptered Discovery Journey",
+    name: "Step-by-Step Guide",
     artisticLatitude: "expressive-asymmetric",
     narrativeArc: "curiosity-sandbox-decision",
-    voiceTone: "clear-mentor",
+    voiceTone: "warm-human",
     ctaFraming: "step-by-step",
     cornerRadiusPx: 10,
     surfaceMaterial: "ambient-depth",
     standoutMoment: "live-receipt-preview",
-    whyItWorks: "Sequences complex choices across progressive folds so the user sees only what matters at the exact moment they need it."
+    whyItWorks: "Walks newcomers through one simple decision at a time so complex choices never feel heavy."
   }
 ]);
 var SECTION_CATALOG = Object.freeze([
-  { kind: "navigation", label: "Navigation Choreography", variants: ["floating-dock", "editorial-spine", "curtain-monogram", "command-portal", "contextual-morph", "split-rail", "minimal-horizon"] },
-  { kind: "hero-stage", label: "Focal Entry Stage", variants: ["asymmetric-sculpture", "poster-manifesto", "compact-operational"] },
-  { kind: "interactive-simulator", label: "Interactive Proof Simulator", variants: ["slider-xray", "dual-dial-sandbox", "regime-scrubber"] },
-  { kind: "signal-ribbon", label: "Live Signal & KPI Ribbon", variants: ["hairline-strip", "asymmetric-callouts", "ticker-capsule"] },
-  { kind: "filter-command-bar", label: "Search & Applied Filter Chips", variants: ["segmented-chips", "command-filter", "facet-strip"] },
-  { kind: "data-workbench", label: "Interactive Data Workbench", variants: ["split-xray-table", "dense-ledger", "card-mosaic"] },
-  { kind: "feature-atelier", label: "Asymmetric Craft Showcase", variants: ["offset-7-5", "numbered-monograph", "interactive-tabs"] },
-  { kind: "comparison-matrix", label: "Side-by-Side Decision Matrix", variants: ["diff-highlight", "basis-toggle", "compact-spec"] },
-  { kind: "story-proof-band", label: "Narrative & Evidence Fold", variants: ["editorial-pullquote", "provenance-timeline", "before-after-stage"] },
-  { kind: "guided-form", label: "Guided Input & Live Preview", variants: ["split-receipt", "progressive-fieldgroup", "inline-configurator"] },
-  { kind: "empty-onboarding", label: "First-Run / Empty State Touchpoint", variants: ["guided-starter", "sample-data-loader"] },
-  { kind: "editorial-footer", label: "Architectural Colophon & Next-Page Portal", variants: ["next-chapter-portal", "minimal-colophon"] }
+  { kind: "navigation", label: "Site Menu", variants: ["floating-dock", "editorial-spine", "curtain-monogram", "command-portal", "contextual-morph", "split-rail", "minimal-horizon"] },
+  { kind: "hero-stage", label: "Opening Headline", variants: ["asymmetric-sculpture", "poster-manifesto", "compact-operational"] },
+  { kind: "interactive-simulator", label: "Price & Usage Calculator", variants: ["slider-xray", "dual-dial-sandbox", "regime-scrubber"] },
+  { kind: "signal-ribbon", label: "Key Facts Strip", variants: ["hairline-strip", "asymmetric-callouts", "ticker-capsule"] },
+  { kind: "filter-command-bar", label: "Search & Filter Bar", variants: ["segmented-chips", "command-filter", "facet-strip"] },
+  { kind: "data-workbench", label: "Featured Items & Details", variants: ["split-xray-table", "dense-ledger", "card-mosaic"] },
+  { kind: "feature-atelier", label: "How It Works", variants: ["offset-7-5", "numbered-monograph", "interactive-tabs"] },
+  { kind: "comparison-matrix", label: "Side-by-Side Comparison", variants: ["diff-highlight", "basis-toggle", "compact-spec"] },
+  { kind: "story-proof-band", label: "Customer Quote & Story", variants: ["editorial-pullquote", "provenance-timeline", "before-after-stage"] },
+  { kind: "guided-form", label: "Quick Order or Booking", variants: ["split-receipt", "progressive-fieldgroup", "inline-configurator"] },
+  { kind: "empty-onboarding", label: "First-Time Starter", variants: ["guided-starter", "sample-data-loader"] },
+  { kind: "editorial-footer", label: "Page Footer", variants: ["next-chapter-portal", "minimal-colophon"] }
 ]);
 function inferDomainContext(brief = "", projectType = "general") {
-  const cleanBrief = String(brief || "Interactive Product Experience").trim();
-  const twoWordMark = cleanBrief.replace(/[^A-Za-z0-9\s]/g, "").trim().split(/\s+/).slice(0, 2).join(" ").toUpperCase();
-  const briefLower = cleanBrief.toLowerCase();
-  const isGenericDefault = !cleanBrief || /^interactive product experience$|^modern interactive product experience$/i.test(cleanBrief);
-  const matchTarget = isGenericDefault ? `${briefLower} ${String(projectType || "").toLowerCase()}` : briefLower;
-  if (/\b(trade|trading|stock|fintech|payment|ledger|portfolio|finance|crypto|treasury)\b/.test(matchTarget)) {
-    return {
-      domain: "fintech",
-      brandMark: twoWordMark || "KINETIC // LEDGER",
-      headline: cleanBrief,
-      subcopy: "Live regime telemetry, risk-bounded autonomy, and zero-noise execution clarity.",
-      ctaPrimary: "Open Live Sandbox",
-      ctaSecondary: "Inspect Guardrails",
-      simLabel: "CAPITAL ALLOCATION & DRAW-DOWN SIMULATOR",
-      simUnit: "exposure",
-      metrics: [
-        { label: "Sharpe Window", value: "2.41", delta: "+0.18" },
-        { label: "Max Drawdown Cap", value: "-1.80%", delta: "Locked" },
-        { label: "Signal Latency", value: "38ms", delta: "p95" }
-      ],
-      rows: [
-        { name: "Momentum Regime Alpha", tag: "Paper-Active", stat: "+4.82%", detail: "Volatility filter: clean \xB7 14 simulations verified \xB7 0 rule breaches" },
-        { name: "Mean-Reversion Basket", tag: "Observing", stat: "+1.94%", detail: "Awaiting liquidity spread confirmation below 6 bps" },
-        { name: "Event Sentiment Hedge", tag: "Guarded", stat: "-0.21%", detail: "Auto-throttled during macro announcement window" }
-      ],
-      siteMap: [
-        { route: "/", title: "Regime Pulse Stage", role: "Immediate Thesis & Live Signal Proof", compositionNote: "Asymmetric focal stage pairing live regime pulse with interactive risk simulator" },
-        { route: "/workbench", title: "Strategy Replay Canvas", role: "Spatial Analysis & Hypothesis Testing", compositionNote: "Full-bleed interactive chart stage with collapsible split rail and inline trade x-ray" },
-        { route: "/compare", title: "Hypothesis Matrix", role: "Side-by-Side Run Comparison", compositionNote: "Aligned diff matrix highlighting only parameters and drawdown variance across runs" },
-        { route: "/journal", title: "Autonomy Audit Log", role: "Narrative Decision Provenance", compositionNote: "Calm manuscript reading spine with expandable evidence snapshots" }
-      ]
-    };
-  }
-  if (/\b(home|homes|property|real estate|apartment|villa|listing|rent|arbor|floorplan)\b/.test(matchTarget)) {
-    return {
-      domain: "real_estate",
-      brandMark: twoWordMark || "ATELIER // HABITAT",
-      headline: cleanBrief,
-      subcopy: "Verified carpet-area truth, daylight orientation, and calm side-by-side home comparison without broker noise.",
-      ctaPrimary: "Explore Verified Homes",
-      ctaSecondary: "Compare True Area",
-      simLabel: "TRUE CARPET-AREA & ALL-IN OWNERSHIP CALCULATOR",
-      simUnit: "sq.ft carpet",
-      metrics: [
-        { label: "Verified Carpet Ratio", value: "78.4%", delta: "Measured" },
-        { label: "All-In Closing Clarity", value: "100%", delta: "No hidden fees" },
-        { label: "Sun & Acoustic Score", value: "9.2 / 10", delta: "East-South" }
-      ],
-      rows: [
-        { name: "Courtyard Residence 4B", tag: "1,640 sq.ft Carpet", stat: "$412k all-in", detail: "Corner cross-ventilation \xB7 215 sq.ft usable deck \xB7 Possession Q4" },
-        { name: "Parkline Loft 12A", tag: "1,490 sq.ft Carpet", stat: "$389k all-in", detail: "Double-height living \xB7 Direct greenway view \xB7 Acoustic glazing" },
-        { name: "Terraced Garden 2C", tag: "1,820 sq.ft Carpet", stat: "$455k all-in", detail: "Private 310 sq.ft terrace \xB7 Zero shared walls \xB7 EV bay included" }
-      ],
-      siteMap: [
-        { route: "/", title: "Architectural Entry", role: "Sensory Orientation & Trust Proof", compositionNote: "Editorial 5/7 stage leading with true-area transparency and tactile photography space" },
-        { route: "/discover", title: "Spatial Map & Light Canvas", role: "Interactive Neighbourhood Exploration", compositionNote: "75% live map canvas with floating dock filters and non-intrusive preview cards" },
-        { route: "/homes/:slug", title: "Residence Monograph", role: "Deep Floorplan & Cost Honesty", compositionNote: "Chaptered story scroll with carpet-vs-super-area toggle and sticky visit drawer" },
-        { route: "/compare", title: "Two-Home Decision Spine", role: "Side-by-Side Tradeoff Clarity", compositionNote: "Pinned difference-only comparison matrix with live EMI calculator" }
-      ]
-    };
-  }
-  const inferredDomain = /\b(coffee|roastery|bakery|sourdough|pastry|tea|ceramic|retail|shop|club|studio|atelier)\b/.test(briefLower) ? "consumer_web" : /\b(ai|agent|ide|api|pipeline|analytics|dashboard|telemetry|dev|code|cloud)\b/.test(briefLower) ? "ai_workspace" : !isGenericDefault ? "creative_web" : projectType || "creative_web";
-  return {
-    domain: inferredDomain,
-    brandMark: twoWordMark || "STUDIO // EDITION",
-    headline: cleanBrief,
-    subcopy: "Crafted around one unforgettable interactive moment, purposeful negative space, and effortless narrative flow.",
-    ctaPrimary: "Experience It Live",
-    ctaSecondary: "Explore the Craft",
-    simLabel: "INTERACTIVE EXPERIENCE & OUTCOME SANDBOX",
-    simUnit: "scale",
-    metrics: [
-      { label: "First-Impression Clarity", value: "< 3 sec", delta: "Focal lock" },
-      { label: "Open Breathing Room", value: "44%", delta: "Calm floor" },
-      { label: "Interactive Response", value: "16ms", delta: "60fps" }
-    ],
-    rows: [
-      { name: "Signature Edition 01", tag: "Featured", stat: "98.4 score", detail: "Hand-tuned proportions \xB7 Tactile progressive reveal \xB7 Zero filler" },
-      { name: "Atelier Collection 02", tag: "Seasonal", stat: "94.1 score", detail: "Asymmetric visual pacing \xB7 Direct sensory comparison" },
-      { name: "Bespoke Archive 03", tag: "Limited", stat: "96.8 score", detail: "Story-first provenance drawer \xB7 Instant customization" }
-    ],
-    siteMap: [
-      { route: "/", title: "Sensory Story Stage", role: "Emotional Hook & Signature Artifact", compositionNote: "Poster-scale asymmetric stage with expressive navigation and tactile interactive proof" },
-      { route: "/explore", title: "Curated Discovery Field", role: "Visual Browsing Without Grid Fatigue", compositionNote: "Asymmetric mosaic canvas with live sensory filters and slide-over preview sheet" },
-      { route: "/story/:slug", title: "Deep Craft Monograph", role: "Immersive Narrative & Specification", compositionNote: "Editorial spine navigation with full-bleed visual chapters and calm 62ch prose" },
-      { route: "/configure", title: "Guided Bespoke Flow", role: "Zero-Friction Personalization", compositionNote: "Two-column guided input paired with live visual outcome receipt" }
-    ]
-  };
+  return synthesizeDomainCopy(brief, projectType);
 }
 function createSectionInstance(kind, ctx, variantOverride, idx = 0) {
   const spec = SECTION_CATALOG.find((s) => s.kind === kind) || SECTION_CATALOG[1];
@@ -29654,13 +29936,24 @@ function createSectionInstance(kind, ctx, variantOverride, idx = 0) {
     colSpan: 12,
     props: {
       brandMark: ctx.brandMark,
+      kicker: ctx.kicker,
       headline: ctx.headline,
       subcopy: ctx.subcopy,
       ctaPrimary: ctx.ctaPrimary,
       ctaSecondary: ctx.ctaSecondary,
       simLabel: ctx.simLabel,
+      simUnitLabel: ctx.simUnitLabel,
+      simPricePerUnit: ctx.simPricePerUnit,
+      filterChips: ctx.filterChips,
+      listHeading: ctx.listHeading,
+      detailHeading: ctx.detailHeading,
       metrics: ctx.metrics,
       rows: ctx.rows,
+      quote: ctx.quote,
+      quoteAuthor: ctx.quoteAuthor,
+      formHeading: ctx.formHeading,
+      formFieldLabel: ctx.formFieldLabel,
+      formReceiptNote: ctx.formReceiptNote,
       navItems: ctx.siteMap.map((p2) => p2.title)
     },
     customHtml: null
@@ -29684,7 +29977,7 @@ function enforceHardVetoesOnOption(system, grid, hardVetoes = []) {
   }
 }
 function synthesizeThreeOptionsFromBrief({
-  brief = "Modern interactive product experience",
+  brief = "Everyday product workspace",
   projectType = "general",
   pageRoute = "/",
   pageTitle,
@@ -29696,7 +29989,7 @@ function synthesizeThreeOptionsFromBrief({
   const recipes = [
     {
       id: "opt-1",
-      label: "Asymmetric Editorial + Curtain",
+      label: "Editorial Story & Corner Menu",
       navPreset: "curtain-monogram",
       gridPreset: "asymmetric-editorial",
       typoPreset: "editorial-contrast",
@@ -29704,13 +29997,13 @@ function synthesizeThreeOptionsFromBrief({
       brandPreset: "avant-garde-stage",
       sections: ["navigation", "hero-stage", "interactive-simulator", "feature-atelier", "story-proof-band", "editorial-footer"],
       whyItWorks: [
-        "Replaces generic top-tab chrome with a quiet corner monogram + full-stage curtain menu so the 5/7 asymmetric story owns the screen.",
-        "Pairs expressive serif display sculpture with warm split-complementary stone and terracotta on a 60-30-10 budget."
+        "Tucks the menu into a quiet top corner so your opening story and calculator get the whole page.",
+        "Pairs warm serif headings with cream-stone backgrounds and a clear terracotta action button."
       ]
     },
     {
       id: "opt-2",
-      label: "Spatial Canvas + Floating Dock",
+      label: "Open Canvas & Bottom Bar",
       navPreset: "floating-dock",
       gridPreset: "spatial-canvas",
       typoPreset: "kinetic-condensed",
@@ -29718,13 +30011,13 @@ function synthesizeThreeOptionsFromBrief({
       brandPreset: "tactile-human-craft",
       sections: ["navigation", "hero-stage", "filter-command-bar", "data-workbench", "comparison-matrix", "editorial-footer"],
       whyItWorks: [
-        "Anchors navigation in a bottom magnetic floating dock, freeing the upper canvas for hands-on filtering, x-ray inspection, and comparison.",
-        "Uses calm analogous botanical-stone harmony and tactile tonal elevation instead of noisy box borders."
+        "Places navigation in a floating bottom bar, leaving the top completely open for browsing and side-by-side comparisons.",
+        "Uses soft sage-tinted cards without heavy borders so dense details feel calm and friendly."
       ]
     },
     {
       id: "opt-3",
-      label: "Architectural Spine + Workbench",
+      label: "Dark Sidebar & Crisp Grid",
       navPreset: "editorial-spine",
       gridPreset: "swiss-12-col",
       typoPreset: "architectural-grotesque",
@@ -29732,8 +30025,8 @@ function synthesizeThreeOptionsFromBrief({
       brandPreset: "precision-instrument",
       sections: ["navigation", "signal-ribbon", "hero-stage", "data-workbench", "guided-form", "editorial-footer"],
       whyItWorks: [
-        "Runs a vertical numbered chapter spine along the left margin paired with crisp 1px architectural drafting cells and zero drop shadows.",
-        "Keeps 92% of the dark obsidian surface monochrome so live tabular metrics and one electric signal guide the eye immediately."
+        "Runs numbered section links down the left margin beside crisp 1px bordered rows with zero drop shadows.",
+        "Keeps 92% of the dark charcoal screen neutral so key numbers and one bright button stand out immediately."
       ]
     }
   ];
@@ -29782,7 +30075,7 @@ function synthesizeThreeOptionsFromBrief({
       brief,
       projectType: ctx.domain,
       topology: grid.pattern,
-      signatureHook: `${ctx.simLabel.toLowerCase()} + live interactive section selection`,
+      signatureHook: `${ctx.simLabel.toLowerCase()} + clickable page sections`,
       whyItWorks: r2.whyItWorks,
       system,
       initialSnapshot,
@@ -29811,7 +30104,7 @@ function syncCurrentPageIntoPagesList(opt) {
   if (idx >= 0) opt.pages[idx] = JSON.parse(JSON.stringify(opt.page));
   else opt.pages.push(JSON.parse(JSON.stringify(opt.page)));
 }
-function composeCompanionPage(option, { route = "/explore", title = "Discovery Canvas" } = {}) {
+function composeCompanionPage(option, { route = "/explore", title = "Browse All" } = {}) {
   const next = JSON.parse(JSON.stringify(option));
   syncCurrentPageIntoPagesList(next);
   const existingCount = next.pages.length;
@@ -29847,7 +30140,7 @@ function composeCompanionPage(option, { route = "/explore", title = "Discovery C
     sections: pick2.sections.map(
       (kind, i) => createSectionInstance(
         kind,
-        { ...ctx, headline: `${title}: ${ctx.headline}` },
+        { ...ctx, headline: `${title} - ${ctx.brandMark}` },
         kind === "navigation" ? next.system.navigation.style : void 0,
         i + 1
       )
@@ -29950,7 +30243,7 @@ function mutateOptionBlueprint(option, action, payload = {}) {
     const preset = payload.presetId ? BRAND_STORY_PRESETS.find((b) => b.id === payload.presetId) : null;
     next.system.brandStory = {
       ...next.system.brandStory,
-      ...preset ? { ...preset, presetId: preset.id } : { presetId: "custom", name: "Custom Posture" },
+      ...preset ? { ...preset, presetId: preset.id } : { presetId: "custom", name: "Custom Voice & Surface" },
       ...payload
     };
   } else if (action === "add-section") {
@@ -30018,22 +30311,22 @@ function applyOfflinePromptIntent({ option, sectionId, prompt = "" }) {
   const p2 = String(prompt || "").toLowerCase();
   let next = JSON.parse(JSON.stringify(option));
   let structuralActionTaken = false;
-  if (/floating dock|bottom dock|magnetic dock/.test(p2)) {
+  if (/floating dock|bottom dock|bottom bar|magnetic dock/.test(p2)) {
     next = mutateOptionBlueprint(next, "set-navigation", { presetId: "floating-dock" });
     structuralActionTaken = true;
-  } else if (/curtain|monogram|full-screen menu/.test(p2)) {
+  } else if (/curtain|monogram|corner menu|full-screen menu/.test(p2)) {
     next = mutateOptionBlueprint(next, "set-navigation", { presetId: "curtain-monogram" });
     structuralActionTaken = true;
-  } else if (/editorial spine|vertical chapter|margin nav/.test(p2)) {
+  } else if (/editorial spine|chapter list|vertical chapter|margin nav/.test(p2)) {
     next = mutateOptionBlueprint(next, "set-navigation", { presetId: "editorial-spine" });
     structuralActionTaken = true;
-  } else if (/split rail|collapsible rail|sidebar rail/.test(p2)) {
+  } else if (/split rail|sidebar|left rail/.test(p2)) {
     next = mutateOptionBlueprint(next, "set-navigation", { presetId: "split-rail" });
     structuralActionTaken = true;
-  } else if (/capsule morph|asymmetric capsule/.test(p2)) {
+  } else if (/pill menu|floating pill/.test(p2)) {
     next = mutateOptionBlueprint(next, "set-navigation", { presetId: "contextual-morph" });
     structuralActionTaken = true;
-  } else if (/command|ctrl\+k|search lens/.test(p2)) {
+  } else if (/command|ctrl\+k|quick search/.test(p2)) {
     next = mutateOptionBlueprint(next, "set-navigation", { presetId: "command-portal" });
     structuralActionTaken = true;
   }
@@ -30044,19 +30337,19 @@ function applyOfflinePromptIntent({ option, sectionId, prompt = "" }) {
   }
   if (/serif|editorial font|literary/.test(p2)) {
     next = mutateOptionBlueprint(next, "set-typography", { presetId: "editorial-contrast" });
-  } else if (/poster|avant-garde|huge type|artistic/.test(p2)) {
+  } else if (/poster|magazine|huge type|big type/.test(p2)) {
     next = mutateOptionBlueprint(next, "set-typography", { presetId: "poster-expressive" });
     next = mutateOptionBlueprint(next, "set-brand", { presetId: "avant-garde-stage" });
   }
-  if (/add.*comparison|compare matrix/.test(p2)) {
+  if (/add.*comparison|compare/.test(p2)) {
     next = mutateOptionBlueprint(next, "add-section", { kind: "comparison-matrix", afterSectionId: sectionId });
   } else if (/add.*filter|search bar/.test(p2)) {
     next = mutateOptionBlueprint(next, "add-section", { kind: "filter-command-bar", afterSectionId: sectionId });
-  } else if (/add.*table|workbench|ledger/.test(p2)) {
+  } else if (/add.*table|list|items/.test(p2)) {
     next = mutateOptionBlueprint(next, "add-section", { kind: "data-workbench", afterSectionId: sectionId });
-  } else if (/add.*simulator|slider|calculator/.test(p2)) {
+  } else if (/add.*calculator|simulator|slider/.test(p2)) {
     next = mutateOptionBlueprint(next, "add-section", { kind: "interactive-simulator", afterSectionId: sectionId });
-  } else if (/add.*form|input|booking/.test(p2)) {
+  } else if (/add.*form|input|booking|order/.test(p2)) {
     next = mutateOptionBlueprint(next, "add-section", { kind: "guided-form", afterSectionId: sectionId });
   } else if (/add.*onboarding|empty state|starter/.test(p2)) {
     next = mutateOptionBlueprint(next, "add-section", { kind: "empty-onboarding", afterSectionId: sectionId });
@@ -30076,123 +30369,84 @@ function applyOfflinePromptIntent({ option, sectionId, prompt = "" }) {
 }
 function renderPromptNoteBanner(p2) {
   if (!p2?.promptNote) return "";
-  return `<div class="dc-prompt-note"><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent);font-weight:600;">DIRECTIVE:</span> <span>${esc2(p2.promptNote)}</span></div>`;
-}
-function resolveVoiceOverlay(p2, brandStory = {}) {
-  const tone = brandStory.voiceTone || "candid-crafted";
-  if (tone === "bold-poetic") {
-    return {
-      kicker: "EDITION 01 // SENSORY MANIFESTO",
-      subcopy: `${p2.subcopy || ""} Composed with unhurried rhythm, dramatic stillness, and tactile presence.`.trim(),
-      ctaPrimary: `${p2.ctaPrimary || "Enter Stage"} \u2192`,
-      ctaSecondary: "Read the Monograph",
-      quote: '"Great interfaces feel less like software forms and more like walking into a thoughtfully lit room."'
-    };
-  }
-  if (tone === "warm-human") {
-    return {
-      kicker: "WELCOME // GUIDED WALKTHROUGH",
-      subcopy: `Everything here is laid out in plain language so you can explore comfortably at your own pace.`,
-      ctaPrimary: `Start Together`,
-      ctaSecondary: "See How It Works",
-      quote: '"Clarity is kindness: show people what matters right now and tuck the complexity away until they ask."'
-    };
-  }
-  if (tone === "technical-exact") {
-    return {
-      kicker: "SYS.01 // DETERMINISTIC TELEMETRY",
-      subcopy: `Zero-ambiguity state inspection, sub-16ms feedback loops, and strict constraint verification.`,
-      ctaPrimary: `Run Live Sandbox [Enter]`,
-      ctaSecondary: "Inspect Raw Spec",
-      quote: '"Precision earns trust: align every figure to a tabular baseline and verify every claim against live state."'
-    };
-  }
-  return {
-    kicker: "01 // VERIFIED PRODUCT THESIS",
-    subcopy: p2.subcopy || "Crafted around one unforgettable interactive moment and purposeful negative space.",
-    ctaPrimary: p2.ctaPrimary || "Experience It Live",
-    ctaSecondary: p2.ctaSecondary || "Explore the Craft",
-    quote: '"Every element on the screen earns its space by clarifying a real truth rather than decorating an empty box."'
-  };
+  return `<div class="dc-prompt-note"><strong style="color:var(--dc-accent);">Requested update:</strong> <span>${esc2(p2.promptNote)}</span></div>`;
 }
 function renderSectionInner(sec, option) {
   if (sec.customHtml) return sec.customHtml;
   const p2 = sec.props || {};
-  const voice = resolveVoiceOverlay(p2, option.system?.brandStory);
+  const voice = resolveHumanVoice(p2, option.system?.brandStory);
   const noteBanner = renderPromptNoteBanner(p2);
+  const unitPrice = Number(p2.simPricePerUnit || 19);
+  const unitLabel = p2.simUnitLabel || "items";
   switch (sec.kind) {
     case "navigation": {
-      const items = (p2.navItems || ["Story", "Canvas", "Compare", "Journal"]).slice(0, 4);
+      const items = (p2.navItems || ["Overview", "Browse", "Stories", "Pricing"]).slice(0, 4);
       if (sec.variant === "floating-dock") {
-        return `<div class="dc-floating-dock" role="navigation" aria-label="Floating Dock">
+        return `<div class="dc-floating-dock" role="navigation" aria-label="Bottom menu">
           <span class="dc-dock-brand">${esc2(p2.brandMark)}</span>
           ${items.map((it, i) => `<button class="dc-dock-pill" data-active="${i === 0}" onclick="this.parentElement.querySelectorAll('.dc-dock-pill').forEach(function(b){b.setAttribute('data-active','false');});this.setAttribute('data-active','true');">${esc2(it)}</button>`).join("")}
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:var(--dc-space-2);">
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);letter-spacing:0.08em;">${esc2(p2.brandMark)} // OPEN HORIZON</span>
-          <span class="dc-tag">Floating Magnetic Dock Active (Bottom)</span>
+          <strong style="font-size:var(--dc-text-base);">${esc2(p2.brandMark)}</strong>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(voice.kicker)}</span>
         </div>${noteBanner}`;
       }
       if (sec.variant === "curtain-monogram") {
         return `<div style="display:flex;justify-content:space-between;align-items:center;">
-          <strong class="dc-display" style="font-size:var(--dc-text-lg);letter-spacing:0.04em;">${esc2(p2.brandMark)}</strong>
-          <button class="dc-btn-ghost dc-mono" onclick="const c=this.parentElement.nextElementSibling;c.hidden=!c.hidden;this.textContent=c.hidden?'INDEX [ + ]':'CLOSE [ x ]';">INDEX [ + ]</button>
+          <strong class="dc-display" style="font-size:var(--dc-text-xl);">${esc2(p2.brandMark)}</strong>
+          <button class="dc-btn-ghost" style="min-height:34px;padding:6px 14px;" onclick="const c=this.parentElement.nextElementSibling;c.hidden=!c.hidden;this.textContent=c.hidden?'Menu':'Close menu';">Menu</button>
         </div>
         <div hidden class="dc-surface" style="margin-top:var(--dc-space-3);padding:var(--dc-space-6);">
-          <div class="dc-muted dc-mono" style="margin-bottom:var(--dc-space-3);">FULL-STAGE CURTAIN CHAPTERS</div>
+          <div class="dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-3);">Pages</div>
           <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:var(--dc-space-3);">
-            ${items.map((it, i) => `<div class="dc-display" style="font-size:var(--dc-text-2xl);cursor:pointer;">0${i + 1} / ${esc2(it)}</div>`).join("")}
+            ${items.map((it, i) => `<div class="dc-display" style="font-size:var(--dc-text-2xl);cursor:pointer;">${i + 1}. ${esc2(it)}</div>`).join("")}
           </div>
         </div>${noteBanner}`;
       }
       if (sec.variant === "editorial-spine") {
         return `<aside class="dc-left-spine-nav">
-          <div class="dc-mono" style="font-size:var(--dc-text-xs);letter-spacing:0.1em;color:var(--dc-accent);font-weight:600;">${esc2(p2.brandMark)}</div>
-          <div class="dc-spine-chapters dc-mono">
-            ${items.map((it, i) => `<div class="dc-spine-item" data-active="${i === 0}" onclick="this.parentElement.querySelectorAll('.dc-spine-item').forEach(function(x){x.setAttribute('data-active','false');});this.setAttribute('data-active','true');"><span>0${i + 1}</span><span>${esc2(it)}</span></div>`).join("")}
+          <strong style="font-size:var(--dc-text-sm);color:var(--dc-ink);">${esc2(p2.brandMark)}</strong>
+          <div class="dc-spine-chapters">
+            ${items.map((it, i) => `<div class="dc-spine-item" data-active="${i === 0}" onclick="this.parentElement.querySelectorAll('.dc-spine-item').forEach(function(x){x.setAttribute('data-active','false');});this.setAttribute('data-active','true');"><span class="dc-mono">${i + 1}.</span><span>${esc2(it)}</span></div>`).join("")}
           </div>
-          <div class="dc-mono dc-muted" style="font-size:10px;margin-top:auto;">VERTICAL SPINE</div>
+          <div class="dc-muted" style="font-size:11px;margin-top:auto;">${esc2(voice.ctaSecondary)}</div>
         </aside>${noteBanner}`;
       }
       if (sec.variant === "command-portal") {
         return `<div style="max-width:680px;margin:0 auto;">
           <div class="dc-surface-elev" style="border-radius:999px;display:flex;justify-content:space-between;align-items:center;padding:10px 18px;cursor:pointer;border-color:var(--dc-accent);" onclick="const p=this.nextElementSibling;p.hidden=!p.hidden;">
-            <span class="dc-muted">Search or jump in <strong style="color:var(--dc-ink);">${esc2(p2.brandMark)}</strong>...</span>
-            <span class="dc-tag dc-mono" style="border-radius:999px;">Ctrl + K</span>
+            <span class="dc-muted">Search <strong style="color:var(--dc-ink);">${esc2(p2.brandMark)}</strong> or jump to a page...</span>
+            <span class="dc-tag dc-mono" style="border-radius:999px;">Ctrl+K</span>
           </div>
           <div hidden class="dc-surface-elev" style="margin-top:8px;display:grid;gap:6px;">
-            ${items.map((it, i) => `<div class="dc-row-item" data-active="${i === 0}"><span>Jump to ${esc2(it)}</span><span class="dc-mono dc-muted">0${i + 1}</span></div>`).join("")}
+            ${items.map((it, i) => `<div class="dc-row-item" data-active="${i === 0}"><span>${esc2(it)}</span><span class="dc-muted" style="font-size:var(--dc-text-xs);">Open</span></div>`).join("")}
           </div>
         </div>${noteBanner}`;
       }
       if (sec.variant === "contextual-morph") {
-        return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:16px;padding:4px 0;">
-          <div>
-            <div class="dc-display" style="font-size:var(--dc-text-2xl);line-height:0.95;">${esc2(p2.brandMark)}</div>
-            <span class="dc-mono dc-muted" style="font-size:10px;letter-spacing:0.12em;">OFF-GRID CAPSULE MORPH</span>
-          </div>
-          <div style="display:inline-flex;flex-wrap:wrap;gap:6px;padding:6px;border-radius:999px;background:var(--dc-surface-2);border:1px solid var(--dc-hairline);box-shadow:var(--dc-shadow-md);">
+        return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding:4px 0;">
+          <strong class="dc-display" style="font-size:var(--dc-text-2xl);line-height:1;">${esc2(p2.brandMark)}</strong>
+          <div style="display:inline-flex;flex-wrap:wrap;gap:6px;padding:5px;border-radius:999px;background:var(--dc-surface-2);border:1px solid var(--dc-hairline);box-shadow:var(--dc-shadow-md);">
             ${items.map((it, i) => `<button class="dc-tag" style="border-radius:999px;cursor:pointer;${i === 0 ? "background:var(--dc-accent);color:var(--dc-accent-fg);border-color:transparent;" : ""}" onclick="this.parentElement.querySelectorAll('button').forEach(function(b){b.style.background='';b.style.color='';});this.style.background='var(--dc-accent)';this.style.color='var(--dc-accent-fg)';">${esc2(it)}</button>`).join("")}
           </div>
         </div>${noteBanner}`;
       }
       if (sec.variant === "split-rail") {
         return `<aside class="dc-left-rail-nav dc-surface">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--dc-space-3);">
-            <strong style="font-size:var(--dc-text-sm);">${esc2(p2.brandMark)}</strong>
-            <span class="dc-tag dc-mono" style="font-size:10px;">RAIL</span>
+          <div style="margin-bottom:var(--dc-space-3);">
+            <strong style="font-size:var(--dc-text-base);">${esc2(p2.brandMark)}</strong>
           </div>
           <div style="display:flex;flex-direction:column;gap:4px;">
-            ${items.map((it, i) => `<div class="dc-row-item" data-active="${i === 0}" onclick="this.parentElement.querySelectorAll('.dc-row-item').forEach(function(x){x.setAttribute('data-active','false');});this.setAttribute('data-active','true');"><span>${esc2(it)}</span><span class="dc-mono dc-muted" style="font-size:10px;">0${i + 1}</span></div>`).join("")}
+            ${items.map((it, i) => `<div class="dc-row-item" data-active="${i === 0}" onclick="this.parentElement.querySelectorAll('.dc-row-item').forEach(function(x){x.setAttribute('data-active','false');});this.setAttribute('data-active','true');"><span>${esc2(it)}</span></div>`).join("")}
           </div>
           <div style="margin-top:auto;padding-top:var(--dc-space-3);border-top:1px solid var(--dc-hairline);">
-            <button class="dc-btn-primary" style="width:100%;padding:8px 12px;min-height:34px;">${esc2(voice.ctaPrimary)}</button>
+            <button class="dc-btn-primary" style="width:100%;padding:8px 12px;min-height:36px;">${esc2(voice.ctaPrimary)}</button>
           </div>
         </aside>${noteBanner}`;
       }
       return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--dc-hairline);padding-bottom:var(--dc-space-3);">
         <strong>${esc2(p2.brandMark)}</strong>
-        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+        <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
           ${items.map((it) => `<span class="dc-muted" style="cursor:pointer;">${esc2(it)}</span>`).join("")}
           <button class="dc-btn-primary">${esc2(voice.ctaPrimary)}</button>
         </div>
@@ -30201,13 +30455,13 @@ function renderSectionInner(sec, option) {
     case "hero-stage": {
       if (sec.variant === "poster-manifesto") {
         return `<div class="dc-hero-block" style="padding:var(--dc-space-6) 0;position:relative;">
-          <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:var(--dc-space-3);">${esc2(voice.kicker)}</div>
-          <h1 class="dc-display dc-hero-title" style="font-size:var(--dc-text-4xl);max-width:16ch;">${esc2(p2.headline)}</h1>
+          <div class="dc-muted" style="font-size:var(--dc-text-sm);margin-bottom:var(--dc-space-2);">${esc2(voice.kicker)}</div>
+          <h1 class="dc-display dc-hero-title" style="font-size:var(--dc-text-4xl);max-width:18ch;">${esc2(p2.headline)}</h1>
           <div style="display:grid;grid-template-columns:7fr 5fr;gap:var(--dc-space-6);margin-top:var(--dc-space-6);align-items:end;">
             <p class="dc-prose">${esc2(voice.subcopy)}</p>
             <div class="dc-surface dc-focal-offset" style="border-left:3px solid var(--dc-accent);">
-              <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">LIVE FOCAL PROOF</div>
-              <div class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);margin:6px 0;">${esc2(p2.metrics?.[0]?.value || "99.4%")}</div>
+              <div class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(p2.metrics?.[0]?.label || "At a glance")}</div>
+              <div class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);margin:6px 0;">${esc2(p2.metrics?.[0]?.value || "Ready today")}</div>
               <div style="display:flex;gap:8px;margin-top:var(--dc-space-3);">
                 <button class="dc-btn-primary">${esc2(voice.ctaPrimary)}</button>
               </div>
@@ -30218,12 +30472,12 @@ function renderSectionInner(sec, option) {
       }
       if (sec.variant === "compact-operational") {
         return `<div class="dc-hero-block dc-surface" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;">
-          <div>
-            <span class="dc-tag dc-mono">${esc2(voice.kicker)}</span>
+          <div style="max-width:56ch;">
+            <span class="dc-tag">${esc2(voice.kicker)}</span>
             <h1 class="dc-display dc-hero-title" style="font-size:var(--dc-text-2xl);margin-top:8px;">${esc2(p2.headline)}</h1>
-            <p class="dc-muted" style="font-size:var(--dc-text-sm);margin-top:4px;">${esc2(voice.subcopy)}</p>
+            <p class="dc-muted" style="font-size:var(--dc-text-sm);margin-top:6px;">${esc2(voice.subcopy)}</p>
           </div>
-          <div style="display:flex;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button class="dc-btn-ghost">${esc2(voice.ctaSecondary)}</button>
             <button class="dc-btn-primary">${esc2(voice.ctaPrimary)}</button>
           </div>
@@ -30240,7 +30494,7 @@ function renderSectionInner(sec, option) {
           </div>
         </div>
         <div class="dc-surface-elev dc-focal-offset" style="padding:var(--dc-space-6);">
-          <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-3);">SIGNATURE SNAPSHOT</div>
+          <div class="dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-3);">Quick facts</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--dc-space-3);">
             ${(p2.metrics || []).map((m2) => `<div><div class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(m2.label)}</div><div class="dc-display dc-mono" style="font-size:var(--dc-text-xl);margin-top:4px;">${esc2(m2.value)}</div><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent);">${esc2(m2.delta)}</span></div>`).join("")}
           </div>
@@ -30248,18 +30502,20 @@ function renderSectionInner(sec, option) {
       </div>${noteBanner}`;
     }
     case "interactive-simulator": {
+      const startQty = 2;
+      const startTotal = (startQty * unitPrice).toLocaleString();
       if (sec.variant === "dual-dial-sandbox") {
         return `<div class="dc-surface">
           <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--dc-space-3);">
-            <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">DUAL-PARAMETER SANDBOX // ${esc2(p2.simLabel)}</span>
-            <strong class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);" data-dual-out>$24,150</strong>
+            <strong style="font-size:var(--dc-text-base);">${esc2(p2.simLabel || "Estimate your total")}</strong>
+            <strong class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);" data-dual-out>$${esc2((startQty * unitPrice * 2).toLocaleString())} / mo</strong>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-4);">
-            <label><span class="dc-muted" style="font-size:var(--dc-text-xs);">Scale Volume</span>
-              <input type="range" min="10" max="250" value="115" data-dial-a style="width:100%;accent-color:var(--dc-accent);" oninput="const box=this.closest('.dc-surface');const a=Number(box.querySelector('[data-dial-a]').value);const b=Number(box.querySelector('[data-dial-b]').value);box.querySelector('[data-dual-out]').textContent='$'+(a*b).toLocaleString();" />
+            <label><span class="dc-muted" style="font-size:var(--dc-text-xs);">Quantity (${esc2(unitLabel)})</span>
+              <input type="range" min="1" max="12" value="${startQty}" data-dial-a data-price="${unitPrice}" style="width:100%;accent-color:var(--dc-accent);" oninput="const box=this.closest('.dc-surface');const a=Number(box.querySelector('[data-dial-a]').value);const b=Number(box.querySelector('[data-dial-b]').value);const pr=Number(this.getAttribute('data-price'));box.querySelector('[data-dual-out]').textContent='$'+(a*b*pr).toLocaleString()+' / mo';" />
             </label>
-            <label><span class="dc-muted" style="font-size:var(--dc-text-xs);">Intensity Factor</span>
-              <input type="range" min="80" max="320" value="210" data-dial-b style="width:100%;accent-color:var(--dc-accent-2);" oninput="const box=this.closest('.dc-surface');const a=Number(box.querySelector('[data-dial-a]').value);const b=Number(box.querySelector('[data-dial-b]').value);box.querySelector('[data-dual-out]').textContent='$'+(a*b).toLocaleString();" />
+            <label><span class="dc-muted" style="font-size:var(--dc-text-xs);">Deliveries per month</span>
+              <input type="range" min="1" max="4" value="2" data-dial-b style="width:100%;accent-color:var(--dc-accent-2);" oninput="const box=this.closest('.dc-surface');const a=Number(box.querySelector('[data-dial-a]').value);const b=Number(box.querySelector('[data-dial-b]').value);const pr=Number(box.querySelector('[data-dial-a]').getAttribute('data-price'));box.querySelector('[data-dual-out]').textContent='$'+(a*b*pr).toLocaleString()+' / mo';" />
             </label>
           </div>
           ${noteBanner}
@@ -30268,26 +30524,26 @@ function renderSectionInner(sec, option) {
       if (sec.variant === "regime-scrubber") {
         return `<div class="dc-surface">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:var(--dc-space-3);">
-            <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">SCENARIO REGIME SCRUBBER</span>
+            <strong style="font-size:var(--dc-text-base);">${esc2(p2.simLabel || "Pick a size")}</strong>
             <div style="display:flex;gap:6px;">
-              <button class="dc-tag" data-val="$11,200" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Conservative</button>
-              <button class="dc-tag" data-val="$18,400" style="border-color:var(--dc-accent);color:var(--dc-ink);" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Balanced</button>
-              <button class="dc-tag" data-val="$29,800" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Expressive</button>
+              <button class="dc-tag" data-val="$${esc2(unitPrice.toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Starter (1)</button>
+              <button class="dc-tag" data-val="$${esc2((unitPrice * 2).toLocaleString())}" style="border-color:var(--dc-accent);color:var(--dc-ink);" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Regular (2)</button>
+              <button class="dc-tag" data-val="$${esc2((unitPrice * 4).toLocaleString())}" onclick="this.closest('.dc-surface').querySelector('[data-reg-out]').textContent=this.getAttribute('data-val');">Household / Team (4)</button>
             </div>
           </div>
-          <div class="dc-display dc-mono" data-reg-out style="font-size:var(--dc-text-3xl);">$18,400</div>
+          <div class="dc-display dc-mono" data-reg-out style="font-size:var(--dc-text-3xl);">$${esc2(startTotal)}</div>
           ${noteBanner}
         </div>`;
       }
       return `<div class="dc-surface">
         <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:var(--dc-space-3);">
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">${esc2(p2.simLabel)}</span>
-          <strong class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);" data-sim-out>$18,400</strong>
+          <strong style="font-size:var(--dc-text-base);">${esc2(p2.simLabel || "Estimate your cost")}</strong>
+          <strong class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);" data-sim-out>$${esc2(startTotal)}</strong>
         </div>
-        <input type="range" min="20" max="300" value="115" style="width:100%;accent-color:var(--dc-accent);cursor:pointer;"
-          oninput="const v=Number(this.value);const box=this.closest('.dc-surface');box.querySelector('[data-sim-out]').textContent='$'+(v*160).toLocaleString();box.querySelector('[data-sim-sub]').textContent=v+' units active';" />
-        <div style="display:flex;justify-content:space-between;margin-top:8px;" class="dc-mono dc-muted">
-          <span>Floor: 20</span><span data-sim-sub>115 units active</span><span>Peak: 300</span>
+        <input type="range" min="1" max="12" value="${startQty}" data-price="${unitPrice}" data-unit="${esc2(unitLabel)}" style="width:100%;accent-color:var(--dc-accent);cursor:pointer;"
+          oninput="const v=Number(this.value);const pr=Number(this.getAttribute('data-price'));const un=this.getAttribute('data-unit');const box=this.closest('.dc-surface');box.querySelector('[data-sim-out]').textContent='$'+(v*pr).toLocaleString();box.querySelector('[data-sim-sub]').textContent=v+' '+un;" />
+        <div style="display:flex;justify-content:space-between;margin-top:8px;" class="dc-muted">
+          <span>1</span><span data-sim-sub class="dc-mono">${startQty} ${esc2(unitLabel)}</span><span>12</span>
         </div>
         ${noteBanner}
       </div>`;
@@ -30295,17 +30551,17 @@ function renderSectionInner(sec, option) {
     case "signal-ribbon": {
       const metrics = p2.metrics || [];
       if (sec.variant === "asymmetric-callouts") {
-        const lead = metrics[0] || { label: "Primary Signal", value: "99.2%", delta: "Live" };
+        const lead = metrics[0] || { label: "Turnaround", value: "Under 48 hrs", delta: "Verified" };
         const rest = metrics.slice(1);
         return `<div>
           <div class="dc-grid-5-7">
             <div class="dc-surface-elev">
-              <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">${esc2(lead.label)}</span>
+              <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(lead.label)}</span>
               <div class="dc-display dc-mono" style="font-size:var(--dc-text-3xl);margin-top:4px;">${esc2(lead.value)}</div>
-              <span class="dc-tag dc-mono" style="margin-top:8px;">${esc2(lead.delta)}</span>
+              <span class="dc-tag" style="margin-top:8px;">${esc2(lead.delta)}</span>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-3);">
-              ${rest.map((m2) => `<div class="dc-surface"><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(m2.label)}</span><div class="dc-mono" style="font-size:var(--dc-text-xl);margin-top:6px;font-weight:600;">${esc2(m2.value)}</div><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent);">${esc2(m2.delta)}</span></div>`).join("")}
+              ${rest.map((m2) => `<div class="dc-surface"><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(m2.label)}</span><div class="dc-mono" style="font-size:var(--dc-text-xl);margin-top:6px;font-weight:600;">${esc2(m2.value)}</div><span style="font-size:var(--dc-text-xs);color:var(--dc-accent);">${esc2(m2.delta)}</span></div>`).join("")}
             </div>
           </div>
           ${noteBanner}
@@ -30313,40 +30569,39 @@ function renderSectionInner(sec, option) {
       }
       if (sec.variant === "ticker-capsule") {
         return `<div class="dc-surface" style="border-radius:999px;padding:10px 18px;display:flex;flex-wrap:wrap;justify-content:space-around;gap:14px;align-items:center;">
-          ${metrics.map((m2) => `<div style="display:inline-flex;align-items:baseline;gap:8px;"><span style="width:7px;height:7px;border-radius:999px;background:var(--dc-success);display:inline-block;"></span><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(m2.label)}:</span><strong class="dc-mono">${esc2(m2.value)}</strong><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent);">${esc2(m2.delta)}</span></div>`).join("")}
+          ${metrics.map((m2) => `<div style="display:inline-flex;align-items:baseline;gap:8px;"><span style="width:7px;height:7px;border-radius:999px;background:var(--dc-success);display:inline-block;"></span><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(m2.label)}:</span><strong class="dc-mono">${esc2(m2.value)}</strong><span style="font-size:var(--dc-text-xs);color:var(--dc-accent);">(${esc2(m2.delta)})</span></div>`).join("")}
         </div>${noteBanner}`;
       }
       return `<div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--dc-hairline);border-bottom:1px solid var(--dc-hairline);">
-          ${metrics.map((m2, i) => `<div style="padding:var(--dc-space-3);${i > 0 ? "border-left:1px solid var(--dc-hairline);" : ""}"><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(m2.label)}</span><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;"><strong class="dc-mono" style="font-size:var(--dc-text-xl);">${esc2(m2.value)}</strong><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent-2);">${esc2(m2.delta)}</span></div></div>`).join("")}
+          ${metrics.map((m2, i) => `<div style="padding:var(--dc-space-3);${i > 0 ? "border-left:1px solid var(--dc-hairline);" : ""}"><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(m2.label)}</span><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;"><strong class="dc-mono" style="font-size:var(--dc-text-xl);">${esc2(m2.value)}</strong><span style="font-size:var(--dc-text-xs);color:var(--dc-accent-2);">${esc2(m2.delta)}</span></div></div>`).join("")}
         </div>
         ${noteBanner}
       </div>`;
     }
     case "filter-command-bar": {
+      const chips = p2.filterChips || ["In stock", "Popular"];
       if (sec.variant === "command-filter") {
         return `<div class="dc-surface" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 12px;">
-          <input type="search" placeholder="Filter ${esc2(p2.brandMark)} records by signal, tag, or threshold..." style="width:100%;padding:8px 10px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font:inherit;" />
-          <span class="dc-tag dc-mono">Sort: Highest Signal</span>
+          <input type="search" placeholder="Search ${esc2(p2.brandMark)}..." style="width:100%;padding:8px 10px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font:inherit;" />
+          <span class="dc-tag">Sort: Recommended</span>
         </div>${noteBanner}`;
       }
       if (sec.variant === "facet-strip") {
         return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:var(--dc-space-2) 0;border-bottom:1px solid var(--dc-hairline);">
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <span class="dc-tag">Scope: All Verified</span>
-            <span class="dc-tag">Readiness: Live</span>
-            <span class="dc-tag">Confidence: >= 95%</span>
+            ${chips.map((c) => `<span class="dc-tag">${esc2(c)}</span>`).join("")}
+            <span class="dc-tag">Available this week</span>
           </div>
-          <button class="dc-btn-ghost" style="min-height:30px;padding:4px 10px;">Reset Facets</button>
+          <button class="dc-btn-ghost" style="min-height:30px;padding:4px 10px;">Clear filters</button>
         </div>${noteBanner}`;
       }
       return `<div class="dc-surface" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:var(--dc-space-3);">
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);margin-right:4px;">ACTIVE LENS:</span>
-          <button class="dc-tag" data-chip-on="true" style="cursor:pointer;border-color:var(--dc-accent);" onclick="const on=this.getAttribute('data-chip-on')==='true';this.setAttribute('data-chip-on',String(!on));this.style.opacity=on?'0.5':'1';">Verified Truth</button>
-          <button class="dc-tag" data-chip-on="true" style="cursor:pointer;border-color:var(--dc-accent);" onclick="const on=this.getAttribute('data-chip-on')==='true';this.setAttribute('data-chip-on',String(!on));this.style.opacity=on?'0.5':'1';">High Signal</button>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);margin-right:4px;">Filter:</span>
+          ${chips.map((c) => `<button class="dc-tag" data-chip-on="true" style="cursor:pointer;border-color:var(--dc-accent);" onclick="const on=this.getAttribute('data-chip-on')==='true';this.setAttribute('data-chip-on',String(!on));this.style.opacity=on?'0.5':'1';">${esc2(c)}</button>`).join("")}
         </div>
-        <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">3 curated matches</span>
+        <span class="dc-muted" style="font-size:var(--dc-text-xs);">${(p2.rows || []).length} options shown</span>
         ${noteBanner}
       </div>`;
     }
@@ -30354,8 +30609,8 @@ function renderSectionInner(sec, option) {
       const rows = p2.rows || [];
       if (sec.variant === "dense-ledger") {
         return `<div class="dc-surface" style="padding:0;overflow:hidden;">
-          <div style="display:grid;grid-template-columns:2fr 1fr 1fr;padding:10px 14px;border-bottom:1px solid var(--dc-hairline);font-size:var(--dc-text-xs);" class="dc-mono dc-muted">
-            <span>EDITION / RECORD</span><span>STATUS</span><span style="text-align:right;">SIGNAL</span>
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr;padding:10px 14px;border-bottom:1px solid var(--dc-hairline);font-size:var(--dc-text-xs);" class="dc-muted">
+            <span>${esc2(p2.listHeading || "Available now")}</span><span>Details</span><span style="text-align:right;">Price / Stat</span>
           </div>
           ${rows.map((r2, i) => `<div class="dc-row-item" data-active="${i === 0}" data-row-name="${esc2(r2.name)}" data-row-stat="${esc2(r2.stat)}" data-row-detail="${esc2(r2.detail)}" style="display:grid;grid-template-columns:2fr 1fr 1fr;border-radius:0;" onclick="const box=this.parentElement;box.querySelectorAll('.dc-row-item').forEach(function(el){el.setAttribute('data-active','false');});this.setAttribute('data-active','true');box.querySelector('[data-ledger-foot]').textContent=this.getAttribute('data-row-detail');">
             <strong>${esc2(r2.name)}</strong><span class="dc-muted">${esc2(r2.tag)}</span><span class="dc-mono" style="text-align:right;color:var(--dc-accent);font-weight:600;">${esc2(r2.stat)}</span>
@@ -30367,7 +30622,7 @@ function renderSectionInner(sec, option) {
       if (sec.variant === "card-mosaic") {
         return `<div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--dc-space-3);">
-            ${rows.map((r2, i) => `<div class="dc-surface" data-row-name="${esc2(r2.name)}" style="cursor:pointer;${i === 0 ? "border-color:var(--dc-accent);" : ""}" onclick="this.parentElement.querySelectorAll('.dc-surface').forEach(function(c){c.style.borderColor='';});this.style.borderColor='var(--dc-accent)';"><span class="dc-tag dc-mono">${esc2(r2.tag)}</span><h3 class="dc-display" style="font-size:var(--dc-text-lg);margin-top:8px;">${esc2(r2.name)}</h3><div class="dc-mono" style="color:var(--dc-accent);margin:6px 0;font-weight:600;">${esc2(r2.stat)}</div><p class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(r2.detail)}</p></div>`).join("")}
+            ${rows.map((r2, i) => `<div class="dc-surface" data-row-name="${esc2(r2.name)}" style="cursor:pointer;${i === 0 ? "border-color:var(--dc-accent);" : ""}" onclick="this.parentElement.querySelectorAll('.dc-surface').forEach(function(c){c.style.borderColor='';});this.style.borderColor='var(--dc-accent)';"><span class="dc-tag">${esc2(r2.tag)}</span><h3 class="dc-display" style="font-size:var(--dc-text-lg);margin-top:8px;">${esc2(r2.name)}</h3><div class="dc-mono" style="color:var(--dc-accent);margin:6px 0;font-weight:600;">${esc2(r2.stat)}</div><p class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(r2.detail)}</p></div>`).join("")}
           </div>
           ${noteBanner}
         </div>`;
@@ -30375,7 +30630,7 @@ function renderSectionInner(sec, option) {
       return `<div>
         <div class="dc-grid-5-7">
           <div class="dc-surface" style="display:flex;flex-direction:column;gap:6px;">
-            <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">SELECT ITEM TO X-RAY</div>
+            <div class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(p2.listHeading || "Pick an item to read more")}</div>
             ${rows.map((r2, i) => `<div class="dc-row-item" data-active="${i === 0}" data-row-name="${esc2(r2.name)}" data-row-stat="${esc2(r2.stat)}" data-row-detail="${esc2(r2.detail)}" onclick="const root=this.closest('.dc-grid-5-7');root.querySelectorAll('.dc-row-item').forEach(function(el){el.setAttribute('data-active','false');});this.setAttribute('data-active','true');root.querySelector('[data-xray-title]').textContent=this.getAttribute('data-row-name');root.querySelector('[data-xray-stat]').textContent=this.getAttribute('data-row-stat');root.querySelector('[data-xray-detail]').textContent=this.getAttribute('data-row-detail');">
               <div><strong>${esc2(r2.name)}</strong><div class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(r2.tag)}</div></div>
               <span class="dc-mono" style="color:var(--dc-accent);font-weight:600;">${esc2(r2.stat)}</span>
@@ -30383,14 +30638,14 @@ function renderSectionInner(sec, option) {
           </div>
           <div class="dc-surface-elev" style="display:flex;flex-direction:column;justify-content:space-between;">
             <div>
-              <span class="dc-tag dc-mono">INLINE X-RAY STAGE</span>
-              <h3 class="dc-display" data-xray-title style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">${esc2(rows[0]?.name || "Primary Item")}</h3>
+              <span class="dc-tag">${esc2(p2.detailHeading || "Notes & details")}</span>
+              <h3 class="dc-display" data-xray-title style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">${esc2(rows[0]?.name || "Featured selection")}</h3>
               <div class="dc-mono" data-xray-stat style="font-size:var(--dc-text-xl);color:var(--dc-accent);margin-top:4px;">${esc2(rows[0]?.stat || "")}</div>
               <p class="dc-prose" data-xray-detail style="margin-top:var(--dc-space-3);">${esc2(rows[0]?.detail || "")}</p>
             </div>
             <div style="margin-top:var(--dc-space-4);padding-top:var(--dc-space-3);border-top:1px solid var(--dc-hairline);display:flex;justify-content:space-between;align-items:center;">
-              <span class="dc-muted" style="font-size:var(--dc-text-xs);">Provenance verified</span>
-              <button class="dc-btn-ghost">Open Detail Sheet</button>
+              <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(rows[0]?.tag || "In stock")}</span>
+              <button class="dc-btn-ghost">${esc2(voice.ctaPrimary)}</button>
             </div>
           </div>
         </div>
@@ -30401,7 +30656,7 @@ function renderSectionInner(sec, option) {
       const rows = p2.rows || [];
       if (sec.variant === "numbered-monograph") {
         return `<div style="display:flex;flex-direction:column;gap:var(--dc-space-3);">
-          ${rows.map((r2, i) => `<div style="display:grid;grid-template-columns:64px 1fr auto;align-items:baseline;gap:14px;padding:var(--dc-space-3) 0;border-bottom:1px solid var(--dc-hairline);"><span class="dc-mono dc-muted">0${i + 1} //</span><div><strong class="dc-display" style="font-size:var(--dc-text-xl);">${esc2(r2.name)}</strong><p class="dc-prose" style="margin-top:4px;">${esc2(r2.detail)}</p></div><span class="dc-tag dc-mono">${esc2(r2.stat)}</span></div>`).join("")}
+          ${rows.map((r2, i) => `<div style="display:grid;grid-template-columns:44px 1fr auto;align-items:baseline;gap:14px;padding:var(--dc-space-3) 0;border-bottom:1px solid var(--dc-hairline);"><span class="dc-mono dc-muted">${i + 1}.</span><div><strong class="dc-display" style="font-size:var(--dc-text-xl);">${esc2(r2.name)}</strong><p class="dc-prose" style="margin-top:4px;">${esc2(r2.detail)}</p></div><span class="dc-tag dc-mono">${esc2(r2.stat)}</span></div>`).join("")}
           ${noteBanner}
         </div>`;
       }
@@ -30410,7 +30665,7 @@ function renderSectionInner(sec, option) {
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:var(--dc-space-3);">
             ${rows.map((r2, i) => `<button class="dc-tag" data-tab-title="${esc2(r2.name)}" data-tab-body="${esc2(r2.detail)}" style="cursor:pointer;${i === 0 ? "border-color:var(--dc-accent);color:var(--dc-ink);" : ""}" onclick="const box=this.closest('.dc-surface');box.querySelector('[data-at-title]').textContent=this.getAttribute('data-tab-title');box.querySelector('[data-at-body]').textContent=this.getAttribute('data-tab-body');">${esc2(r2.name)}</button>`).join("")}
           </div>
-          <h3 class="dc-display" data-at-title style="font-size:var(--dc-text-2xl);">${esc2(rows[0]?.name || "Primary Pillar")}</h3>
+          <h3 class="dc-display" data-at-title style="font-size:var(--dc-text-2xl);">${esc2(rows[0]?.name || "Featured item")}</h3>
           <p class="dc-prose" data-at-body style="margin-top:var(--dc-space-2);">${esc2(rows[0]?.detail || "")}</p>
           ${noteBanner}
         </div>`;
@@ -30418,13 +30673,13 @@ function renderSectionInner(sec, option) {
       return `<div>
         <div style="display:grid;grid-template-columns:7fr 5fr;gap:var(--dc-gutter);">
           <div class="dc-surface" style="padding:var(--dc-space-6);">
-            <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">01 // SIGNATURE ARCHITECTURE</span>
-            <h2 class="dc-display" style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">${esc2(rows[0]?.name || "Primary Pillar")}</h2>
+            <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(rows[0]?.tag || "Most popular")}</span>
+            <h2 class="dc-display" style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">${esc2(rows[0]?.name || "Featured option")}</h2>
             <p class="dc-prose" style="margin-top:var(--dc-space-2);">${esc2(rows[0]?.detail || "")}</p>
           </div>
           <div class="dc-surface-alt" style="padding:var(--dc-space-6);border-top:3px solid var(--dc-accent-2);">
-            <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">02 // COUNTERPOINT</span>
-            <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-top:var(--dc-space-2);">${esc2(rows[1]?.name || "Secondary Craft")}</h3>
+            <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(rows[1]?.tag || "Also available")}</span>
+            <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-top:var(--dc-space-2);">${esc2(rows[1]?.name || "Second option")}</h3>
             <p class="dc-prose" style="margin-top:var(--dc-space-2);">${esc2(rows[1]?.detail || "")}</p>
           </div>
         </div>
@@ -30436,26 +30691,26 @@ function renderSectionInner(sec, option) {
       if (sec.variant === "basis-toggle") {
         return `<div class="dc-surface">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:var(--dc-space-3);">
-            <strong class="dc-display" style="font-size:var(--dc-text-lg);">Verified Basis Comparison</strong>
-            <button class="dc-btn-ghost dc-mono" style="min-height:30px;padding:4px 10px;" onclick="const m=this.getAttribute('data-alt')==='1';this.setAttribute('data-alt',m?'0':'1');this.textContent=m?'Basis: Verified Net':'Basis: Raw Gross';">Basis: Verified Net</button>
+            <strong class="dc-display" style="font-size:var(--dc-text-lg);">Compare options side by side</strong>
+            <button class="dc-btn-ghost" style="min-height:30px;padding:4px 10px;" onclick="const m=this.getAttribute('data-alt')==='1';this.setAttribute('data-alt',m?'0':'1');this.textContent=m?'Showing: All-in price':'Showing: Base price';">Showing: All-in price</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-3);">
-            ${rows.map((r2) => `<div class="dc-surface-elev"><span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">${esc2(r2.tag)}</span><div style="font-weight:600;margin-top:4px;">${esc2(r2.name)}</div><div class="dc-mono" style="color:var(--dc-accent);margin-top:4px;">${esc2(r2.stat)}</div></div>`).join("")}
+            ${rows.map((r2) => `<div class="dc-surface-elev"><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(r2.tag)}</span><div style="font-weight:600;margin-top:4px;">${esc2(r2.name)}</div><div class="dc-mono" style="color:var(--dc-accent);margin-top:4px;">${esc2(r2.stat)}</div></div>`).join("")}
           </div>
           ${noteBanner}
         </div>`;
       }
       if (sec.variant === "compact-spec") {
         return `<div class="dc-surface">
-          <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-2);">ALIGNED SPECIFICATION DIFF</div>
+          <div class="dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-2);">Quick side-by-side comparison</div>
           ${rows.map((r2) => `<div style="display:grid;grid-template-columns:1.4fr 1fr 2fr;gap:10px;padding:8px 0;border-top:1px solid var(--dc-hairline);align-items:baseline;"><strong>${esc2(r2.name)}</strong><span class="dc-mono" style="color:var(--dc-accent);">${esc2(r2.stat)}</span><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(r2.detail)}</span></div>`).join("")}
           ${noteBanner}
         </div>`;
       }
       return `<div class="dc-surface">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--dc-space-3);">
-          <strong class="dc-display" style="font-size:var(--dc-text-lg);">Side-by-Side Decision Spine</strong>
-          <span class="dc-tag dc-mono">Differences Highlighted</span>
+          <strong class="dc-display" style="font-size:var(--dc-text-lg);">Compare your top two choices</strong>
+          <span class="dc-tag">Key differences</span>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-3);">
           ${rows.map((r2) => `<div class="dc-surface-alt"><strong>${esc2(r2.name)}</strong><div class="dc-mono" style="font-size:var(--dc-text-lg);margin:6px 0;color:var(--dc-accent);">${esc2(r2.stat)}</div><p class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(r2.detail)}</p></div>`).join("")}
@@ -30466,92 +30721,95 @@ function renderSectionInner(sec, option) {
     case "story-proof-band": {
       if (sec.variant === "provenance-timeline") {
         return `<div class="dc-surface">
-          <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-3);">PROVENANCE &amp; VERIFICATION SEQUENCE</div>
+          <div class="dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-3);">How it goes from order to your door</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--dc-space-3);">
-            <div style="border-top:2px solid var(--dc-accent);padding-top:8px;"><span class="dc-mono" style="font-size:var(--dc-text-xs);">01. SOURCE</span><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">Primary measurement captured without middleman edits.</p></div>
-            <div style="border-top:2px solid var(--dc-accent-2);padding-top:8px;"><span class="dc-mono" style="font-size:var(--dc-text-xs);">02. AUDIT</span><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">Every trade-off surfaced side by side in plain language.</p></div>
-            <div style="border-top:2px solid var(--dc-hairline);padding-top:8px;"><span class="dc-mono" style="font-size:var(--dc-text-xs);">03. COMMIT</span><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">Reversible sandbox preview before final commitment.</p></div>
+            <div style="border-top:2px solid var(--dc-accent);padding-top:8px;"><strong>1. Prepared fresh</strong><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">We start only after your order comes in, never from old warehouse stock.</p></div>
+            <div style="border-top:2px solid var(--dc-accent-2);padding-top:8px;"><strong>2. Checked by hand</strong><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">Every batch gets logged with the date, batch notes, and exact measurements.</p></div>
+            <div style="border-top:2px solid var(--dc-hairline);padding-top:8px;"><strong>3. Easy changes</strong><p class="dc-muted" style="margin-top:4px;font-size:var(--dc-text-sm);">Pause, swap, or adjust anytime from your account without calling support.</p></div>
           </div>
           ${noteBanner}
         </div>`;
       }
       if (sec.variant === "before-after-stage") {
         return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-4);">
-          <div class="dc-surface" style="opacity:0.78;"><span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">WITHOUT METHODOLOGY</span><p class="dc-prose" style="margin-top:6px;">Noisy badge walls, competing CTAs, and hidden fine-print assumptions.</p></div>
-          <div class="dc-surface-elev" style="border-left:3px solid var(--dc-accent);"><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent);">CRAFTED CLARITY</span><p class="dc-prose" style="margin-top:6px;">One calm focal anchor, verified numbers, and progressive disclosure on demand.</p></div>
+          <div class="dc-surface" style="opacity:0.8;"><strong style="font-size:var(--dc-text-sm);">The usual headache</strong><p class="dc-prose" style="margin-top:6px;">Vague pricing, stale inventory, and hidden fees that only show up on the final checkout screen.</p></div>
+          <div class="dc-surface-elev" style="border-left:3px solid var(--dc-accent);"><strong style="font-size:var(--dc-text-sm);color:var(--dc-accent);">How we do it at ${esc2(p2.brandMark)}</strong><p class="dc-prose" style="margin-top:6px;">${esc2(voice.subcopy)}</p></div>
           ${noteBanner}
         </div>`;
       }
       return `<div style="padding:var(--dc-space-6);border-top:1px solid var(--dc-hairline);border-bottom:1px solid var(--dc-hairline);display:grid;grid-template-columns:4fr 8fr;gap:var(--dc-space-6);align-items:start;">
-        <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);letter-spacing:0.08em;">STORY &amp; PROVENANCE</div>
+        <div class="dc-muted" style="font-size:var(--dc-text-sm);">Word from a regular</div>
         <div>
           <blockquote class="dc-display" style="font-size:var(--dc-text-2xl);">${esc2(voice.quote)}</blockquote>
-          <p class="dc-muted" style="margin-top:var(--dc-space-3);">${esc2(p2.promptNote || "Progressive disclosure keeps secondary specifications tucked away until requested.")}</p>
+          <p class="dc-muted" style="margin-top:var(--dc-space-3);">${esc2(p2.promptNote || voice.quoteAuthor)}</p>
         </div>
       </div>`;
     }
     case "guided-form": {
+      const formTitle = p2.formHeading || "Get started in a minute";
+      const fieldLbl = p2.formFieldLabel || "Your selection";
+      const receiptNote = p2.formReceiptNote || "No commitment today. Change or cancel anytime.";
       if (sec.variant === "progressive-fieldgroup") {
         return `<div class="dc-surface">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--dc-space-3);">
-            <strong class="dc-display" style="font-size:var(--dc-text-xl);">Guided 2-Step Configuration</strong>
-            <span class="dc-tag dc-mono">Step 1 of 2</span>
+            <strong class="dc-display" style="font-size:var(--dc-text-xl);">${esc2(formTitle)}</strong>
+            <span class="dc-tag">Step 1 of 2</span>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-3);margin-bottom:var(--dc-space-3);">
-            <input type="text" value="${esc2(p2.rows?.[0]?.name || "Primary Edition")}" aria-label="Edition" style="padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
-            <input type="text" value="${esc2(p2.rows?.[0]?.tag || "Standard Cadence")}" aria-label="Cadence" style="padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
+            <input type="text" value="${esc2(p2.rows?.[0]?.name || "")}" aria-label="${esc2(fieldLbl)}" style="padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
+            <input type="text" value="${esc2(p2.rows?.[0]?.tag || "")}" aria-label="Schedule" style="padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
           </div>
-          <button class="dc-btn-primary">${esc2(p2.ctaPrimary)}</button>
+          <button class="dc-btn-primary">${esc2(voice.ctaPrimary)}</button>
           ${noteBanner}
         </div>`;
       }
       if (sec.variant === "inline-configurator") {
         return `<div class="dc-surface-elev" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
-          <strong class="dc-display" style="font-size:var(--dc-text-lg);">Quick Launch</strong>
-          <input type="text" value="${esc2(p2.rows?.[0]?.name || "Primary Edition")}" aria-label="Quick Scope" style="flex:1;min-width:180px;padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-canvas);color:var(--dc-ink);font-size:16px;" />
-          <button class="dc-btn-primary">${esc2(p2.ctaPrimary)}</button>
+          <strong class="dc-display" style="font-size:var(--dc-text-lg);">${esc2(formTitle)}</strong>
+          <input type="text" value="${esc2(p2.rows?.[0]?.name || "")}" aria-label="${esc2(fieldLbl)}" style="flex:1;min-width:180px;padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-canvas);color:var(--dc-ink);font-size:16px;" />
+          <button class="dc-btn-primary">${esc2(voice.ctaPrimary)}</button>
           ${noteBanner}
         </div>`;
       }
       return `<div class="dc-grid-5-7">
         <div class="dc-surface">
-          <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-bottom:var(--dc-space-3);">Configure Parameters</h3>
+          <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-bottom:var(--dc-space-3);">${esc2(formTitle)}</h3>
           <label style="display:block;margin-bottom:var(--dc-space-3);">
-            <span class="dc-muted" style="font-size:var(--dc-text-xs);display:block;margin-bottom:4px;">Target Scope</span>
-            <input type="text" value="${esc2(p2.rows?.[0]?.name || "Primary Edition")}" style="width:100%;padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
+            <span class="dc-muted" style="font-size:var(--dc-text-xs);display:block;margin-bottom:4px;">${esc2(fieldLbl)}</span>
+            <input type="text" value="${esc2(p2.rows?.[0]?.name || "")}" style="width:100%;padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
           </label>
-          <button class="dc-btn-primary" style="width:100%;">${esc2(p2.ctaPrimary)}</button>
+          <button class="dc-btn-primary" style="width:100%;">${esc2(voice.ctaPrimary)}</button>
           ${noteBanner}
         </div>
         <div class="dc-surface-alt" style="display:flex;flex-direction:column;justify-content:center;">
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">LIVE OUTCOME RECEIPT</span>
-          <div class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);margin-top:6px;">Ready in 1 step</div>
-          <p class="dc-muted" style="margin-top:6px;">Inline validation and clear focus states keep form completion effortless.</p>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);">Summary</span>
+          <div class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);margin-top:6px;">${esc2(p2.rows?.[0]?.stat || "Ready this week")}</div>
+          <p class="dc-muted" style="margin-top:6px;">${esc2(receiptNote)}</p>
         </div>
       </div>`;
     }
     case "empty-onboarding": {
       if (sec.variant === "sample-data-loader") {
         return `<div class="dc-surface" style="text-align:center;padding:var(--dc-space-6);">
-          <span class="dc-tag dc-mono">ZERO-FRICTION SANDBOX</span>
-          <h3 class="dc-display" style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">Explore with Verified Sample Data First</h3>
-          <p class="dc-prose" style="margin:var(--dc-space-2) auto var(--dc-space-4) auto;">Preview realistic telemetry and comparison states immediately before connecting your own records.</p>
-          <button class="dc-btn-primary" onclick="this.textContent='Sample Workspace Loaded (3 Records)';">Load Sample Dataset</button>
+          <span class="dc-tag">Try it first</span>
+          <h3 class="dc-display" style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">Take a quick look with sample items</h3>
+          <p class="dc-prose" style="margin:var(--dc-space-2) auto var(--dc-space-4) auto;">Explore real prices and options right away before entering any details of your own.</p>
+          <button class="dc-btn-primary" onclick="this.textContent='Loaded 3 sample items';">Load sample items</button>
           ${noteBanner}
         </div>`;
       }
       return `<div class="dc-surface-elev" style="display:grid;grid-template-columns:7fr 5fr;gap:var(--dc-space-4);align-items:center;">
         <div>
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">FIRST-RUN ORIENTATION</span>
-          <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-top:4px;">Start Your First ${esc2(p2.brandMark)} Session</h3>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);">New to ${esc2(p2.brandMark)}?</span>
+          <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-top:4px;">Three quick steps to get started</h3>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--dc-space-3);">
-            <span class="dc-tag">1. Pick Scope</span>
-            <span class="dc-tag">2. Inspect Proof</span>
-            <span class="dc-tag">3. Commit Cleanly</span>
+            <span class="dc-tag">1. Pick what fits</span>
+            <span class="dc-tag">2. Check total upfront</span>
+            <span class="dc-tag">3. Change anytime</span>
           </div>
         </div>
         <div style="display:flex;justify-content:flex-end;">
-          <button class="dc-btn-primary">${esc2(p2.ctaPrimary)}</button>
+          <button class="dc-btn-primary">${esc2(voice.ctaPrimary)}</button>
         </div>
         ${noteBanner}
       </div>`;
@@ -30560,18 +30818,18 @@ function renderSectionInner(sec, option) {
       const nextRoute = option.inferredSiteMap?.[1];
       if (sec.variant === "minimal-colophon") {
         return `<footer style="padding-top:var(--dc-space-4);border-top:1px solid var(--dc-hairline);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
-          <span class="dc-mono" style="font-size:var(--dc-text-xs);">${esc2(p2.brandMark)} // ARCHITECTURAL COLOPHON</span>
-          <div style="display:flex;gap:12px;" class="dc-mono dc-muted">
-            ${(option.inferredSiteMap || []).slice(0, 4).map((r2) => `<span style="font-size:var(--dc-text-xs);">${esc2(r2.route)}</span>`).join("")}
+          <strong style="font-size:var(--dc-text-sm);">${esc2(p2.brandMark)}</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;" class="dc-muted">
+            ${(option.inferredSiteMap || []).slice(0, 4).map((r2) => `<span style="font-size:var(--dc-text-xs);">${esc2(r2.title)}</span>`).join("")}
           </div>
         </footer>${noteBanner}`;
       }
       return `<footer style="padding-top:var(--dc-space-6);border-top:1px solid var(--dc-hairline);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;">
         <div>
-          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">NEXT COMPANION PAGE IN SITE ARCHITECTURE</span>
-          <div class="dc-display" style="font-size:var(--dc-text-xl);margin-top:4px;">${esc2(nextRoute ? `${nextRoute.title} (${nextRoute.route})` : "/explore")} \u2192</div>
+          <span class="dc-muted" style="font-size:var(--dc-text-xs);">Up next</span>
+          <div class="dc-display" style="font-size:var(--dc-text-xl);margin-top:4px;">${esc2(nextRoute ? `${nextRoute.title} (${nextRoute.route})` : "Browse all")} \u2192</div>
         </div>
-        <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">${esc2(p2.brandMark)} \xB7 Multi-Page Methodology</span>
+        <span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(p2.brandMark)}</span>
         ${noteBanner}
       </footer>`;
     }
@@ -30587,13 +30845,11 @@ function renderBlueprintHtml(option) {
   const navStyle = option.system?.navigation?.style || "minimal-horizon";
   const latitude = option.system?.brandStory?.artisticLatitude || "expressive-asymmetric";
   const material = option.system?.brandStory?.surfaceMaterial || "hairline-ink";
-  const hasSpine = navStyle === "editorial-spine";
-  const hasRail = navStyle === "split-rail";
   const hasFloatingDock = navStyle === "floating-dock";
   const sectionsHtml = (option.page?.sections || []).map(
     (sec, idx) => `
-      <section class="dc-sec" data-dc-section-id="${esc2(sec.id)}" data-dc-section-kind="${esc2(sec.kind)}" data-dc-section-label="${esc2(sec.label)}" data-sec-idx="0${idx + 1}">
-        <div class="dc-sec-badge">${esc2(sec.label)} \xB7 ${esc2(sec.variant)}</div>
+      <section class="dc-sec" data-dc-section-id="${esc2(sec.id)}" data-dc-section-kind="${esc2(sec.kind)}" data-dc-section-label="${esc2(sec.label)}" data-sec-idx="Section ${idx + 1}">
+        <div class="dc-sec-badge">${esc2(sec.label)}</div>
         ${renderSectionInner(sec, option)}
       </section>`
   ).join("\n");
@@ -30619,7 +30875,6 @@ function renderBlueprintHtml(option) {
       padding-bottom: ${hasFloatingDock ? "96px" : "var(--dc-space-6)"};
       transition: background-color 180ms ease-out, color 180ms ease-out;
     }
-    /* Surface Materiality Physics */
     body[data-material="paper-grain"] {
       background-image:
         radial-gradient(rgba(120, 95, 70, 0.07) 1px, transparent 0),
@@ -30642,7 +30897,6 @@ function renderBlueprintHtml(option) {
       box-shadow: 0 14px 34px rgba(15, 23, 42, 0.11), 0 2px 6px rgba(15, 23, 42, 0.06);
     }
 
-    /* Artistic Latitude Choreography */
     .dc-hero-title {
       overflow-wrap: break-word;
       word-break: break-word;
@@ -30671,12 +30925,10 @@ function renderBlueprintHtml(option) {
       flex-direction: column;
       gap: var(--dc-space-6);
     }
-
     body[data-has-dock="true"] {
       padding-bottom: 96px;
     }
 
-    /* True Left Sidebar Rail & Left Vertical Editorial Spine Choreographies */
     @media (min-width: 520px) {
       .dc-page-frame[data-nav-style="split-rail"] {
         margin-left: 178px;
@@ -30722,7 +30974,7 @@ function renderBlueprintHtml(option) {
     }
     .dc-spine-item {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       color: var(--dc-ink-muted);
       cursor: pointer;
     }
@@ -30733,7 +30985,6 @@ function renderBlueprintHtml(option) {
       padding-left: 6px;
     }
 
-    /* 6 Distinct Spatial Page Grids */
     .dc-page-frame[data-grid-pattern="manuscript-spine"] {
       max-width: 680px;
       padding: var(--dc-space-4) var(--dc-space-6);
@@ -30754,11 +31005,11 @@ function renderBlueprintHtml(option) {
       border-radius: 0;
     }
     .dc-page-frame[data-grid-pattern="swiss-12-col"] > .dc-sec::before {
-      content: "CELL // " attr(data-sec-idx);
+      content: attr(data-sec-idx);
       display: block;
       font-family: var(--dc-font-mono);
       font-size: 10px;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.06em;
       color: var(--dc-ink-muted);
       margin-bottom: 8px;
     }
@@ -30936,10 +31187,10 @@ function renderBlueprintHtml(option) {
       box-shadow: 0 10px 28px rgba(0,0,0,0.22);
     }
     .dc-dock-brand {
-      font-family: var(--dc-font-mono);
-      font-size: 11px;
+      font-size: 12px;
+      font-weight: 600;
       padding: 0 8px;
-      opacity: 0.75;
+      opacity: 0.85;
     }
     .dc-dock-pill {
       border: 0;
@@ -30950,7 +31201,7 @@ function renderBlueprintHtml(option) {
       cursor: pointer;
       background: transparent;
       color: inherit;
-      opacity: 0.75;
+      opacity: 0.78;
     }
     .dc-dock-pill[data-active="true"] {
       background: var(--dc-accent);
@@ -30980,9 +31231,9 @@ function renderBlueprintHtml(option) {
       z-index: 10;
       background: var(--dc-accent);
       color: var(--dc-accent-fg);
-      font-family: var(--dc-font-mono);
-      font-size: 10px;
-      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
       border-radius: 4px;
     }
     body[data-wireframe="true"] .dc-sec-badge,
@@ -31208,9 +31459,13 @@ function renderCreativeMethodologyMd({ option, colorSys, typoSys, hardVetoes = [
     `- 60% Dominant Canvas (\`${pal.canvas}\`) / 30% Structural Surfaces (\`${pal.surface1}\`, \`${pal.surface2}\`) / ${pal.accentWeightPct}% Focal Accent (\`${pal.accent}\` paired with \`${pal.accentForeground}\`).`,
     `- Verified Contrast: Body ink \`${colorSys.contrast.bodyRatio}:1\`, Primary CTA \`${colorSys.contrast.ctaRatio}:1\` (${colorSys.contrast.grade}).`,
     "",
-    "## 5. Brand Voice and Storytelling Pacing",
+    "## 5. Brand Voice, Copywriting, Naming, and Microcopy Rules",
     "",
-    `- Narrative Arc: \`${cleanDashes(brand.narrativeArc)}\` \xB7 Voice Tone: \`${cleanDashes(brand.voiceTone)}\` \xB7 CTA Framing: \`${cleanDashes(brand.ctaFraming)}\`.`,
+    `- Voice Tone: \`${cleanDashes(brand.voiceTone)}\` \xB7 Narrative Arc: \`${cleanDashes(brand.narrativeArc)}\` \xB7 CTA Framing: \`${cleanDashes(brand.ctaFraming)}\`.`,
+    "- **Write like a person, never a brochure:** Use sentence case for headings and buttons (do not Title Case Every Word). Vary sentence length naturally.",
+    "- **Plain human naming:** Name navigation links with 1-2 everyday words visitors actually scan for (`Roasts`, `Pricing`, `Floorplans`, `Trade Log`), never internal or sci-fi labels (`01 // TELEMETRY`, `Sensory Story Stage`, `Touchpoint`).",
+    "- **Concrete specifics over adjectives:** Replace vague claims (`seamless`, `modern`, `elevate`, `empower`, `curated`, `bespoke`, `next-gen`) with real facts, numbers, times, materials, and outcomes.",
+    "- **Action-specific buttons and helpful microcopy:** Start every button with a clear verb + object (`Pick your first bag`, `Compare two homes`, `Download CSV`) rather than `Submit`, `Click Here`, or `Learn More`. Write empty states and form errors that state plainly what happened and how to fix it.",
     `- Signature Standout Slot: \`${cleanDashes(brand.standoutMoment)}\` (at most one standout animated or interactive showpiece per viewport so surrounding content stays calm).`,
     "",
     "## 6. Locked Page Blueprints from Studio",
@@ -31510,6 +31765,37 @@ function checkSlop({ targetPath, designMdPath, hardVetoes = [] } = {}) {
           line: lineNo,
           message: "Placeholder Lorem Ipsum text detected; use real domain content."
         });
+      }
+      if (!isTokenFile && !/^\s*(\/\/|\/\*|\*)/.test(line)) {
+        if (/\b(empowering|seamlessly|seamless\s+digital|elevate\s+your|unleash\s+the|revolutionize|next-gen|next-generation|cutting-edge|delve\s+into|rich\s+tapestry|stands\s+as\s+a\s+testament)\b/i.test(
+          line
+        )) {
+          findings.push({
+            ruleId: "ai-copy-buzzwords",
+            severity: "P1",
+            file: filePath,
+            line: lineNo,
+            message: "AI marketing buzzwords detected; rewrite with concrete domain facts and plain human verbs."
+          });
+        }
+        if (/>[\s]*(Click\s+Here|Learn\s+More|Submit)[\s]*<\//i.test(line)) {
+          findings.push({
+            ruleId: "vague-cta-label",
+            severity: "P1",
+            file: filePath,
+            line: lineNo,
+            message: 'Vague button/link label detected; name the concrete action (e.g. "Save changes", "Book Tuesday slot").'
+          });
+        }
+        if (/>[\s]*(0[1-9]|SYS\.0\d)\s*\/\/\s*[A-Z]/.test(line)) {
+          findings.push({
+            ruleId: "robotic-slash-kicker",
+            severity: "P2",
+            file: filePath,
+            line: lineNo,
+            message: 'Robotic "01 //" slash-kicker detected; use plain sentence-case labels instead.'
+          });
+        }
       }
       if (/from-(purple|violet|indigo|fuchsia)-\d+.*to-(blue|cyan|pink|purple|indigo)-\d+/i.test(line) || /linear-gradient\([^)]*(#8b5cf6|#7c3aed|#6366f1|purple|violet)[^)]*(#3b82f6|#06b6d4|blue|cyan)/i.test(line)) {
         findings.push({

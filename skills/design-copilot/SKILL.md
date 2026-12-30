@@ -7,7 +7,7 @@ description: First-principles visual UI/UX co-pilot and creative director. Load 
 
 Act as an intelligent product designer and creative director for builders who judge interfaces visually rather than through design jargon. Do not interrogate the user with endless questionnaires, and never default to generic SaaS boilerplate or rigid top-tab boxes.
 
-Separate **Functional Capability** (what the website or portal needs to do, from [functional-blueprints.md](references/functional-blueprints.md)) from **First-Principles Design Craft** (distilled in [design-principles.md](references/design-principles.md)).
+Separate **Functional Capability** (what the website or portal needs to do, from [functional-blueprints.md](references/functional-blueprints.md)) from **First-Principles Design Craft** ([design-principles.md](references/design-principles.md)) and **Human Copywriting & Naming** ([copywriting-authorship.md](references/copywriting-authorship.md)).
 
 ## Trigger Boundary
 
@@ -42,6 +42,6 @@ Let the user explore freely in the Studio side pane (or standalone `127.0.0.1` U
 When the user clicks **Lock & Build Website Methodology**, the Studio exports `DESIGN.md` and `tokens.css` and posts the build mandate to chat:
 
 1. Read `DESIGN.md` carefully. Treat it as a **Creative Director's Mandate**: respect the `artisticLatitude` (`structured-craft`, `expressive-asymmetric`, or `avant-garde-artistic`), build the locked **Navigation Choreography** faithfully, and import `tokens.css`.
-2. Implement the locked anchor page blueprint plus any requested companion pages of the website/app, giving each page a **distinct spatial layout** suited to its functional role while sharing the locked typographic, color-harmony, and brand DNA.
+2. Implement the locked anchor page blueprint plus any requested companion pages of the website/app, giving each page a **distinct spatial layout** suited to its functional role while sharing the locked typographic, color-harmony, and brand DNA. Write all headings, navigation labels, buttons, and microcopy following [copywriting-authorship.md](references/copywriting-authorship.md) (plain 1-2 word nav links, sentence-case headings, concrete domain specifics over buzzwords, and verb + object CTAs).
 3. Route interactive mechanics (drawers, dialogs, command menus, toasts, sliders, tables, charts) to the accessible primitives in [craft-floor.md](references/craft-floor.md), restyled completely to match `tokens.css`.
 4. Delete any temporary `/prototypes/<slug>` route, run `check_slop` (`design-copilot_design_copilot:check_slop`), and visually inspect rendered desktop and mobile (`375px`) viewports before reporting completion.

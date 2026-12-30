@@ -1,19 +1,19 @@
 // First-Principles Modular Typography Scale and Typeset Rhythm Engine
 
 export const DISPLAY_FONTS = Object.freeze([
-  { id: 'instrument-serif', label: 'Instrument Serif (Editorial)', stack: "'Instrument Serif', 'Playfair Display', 'Constantia', 'Bodoni MT', Georgia, serif" },
-  { id: 'newsreader', label: 'Newsreader (Literary Serif)', stack: "'Newsreader', 'Palatino Linotype', 'Book Antiqua', Palatino, Cambria, serif" },
-  { id: 'geist', label: 'Geist (Architectural Sans)', stack: "'Geist', 'Inter', 'Segoe UI Variable Display', 'Helvetica Neue', Arial, sans-serif" },
-  { id: 'plus-jakarta', label: 'Plus Jakarta Sans (Humanist)', stack: "'Plus Jakarta Sans', 'Candara', 'Optima', 'Segoe UI', sans-serif" },
-  { id: 'space-grotesk', label: 'Space Grotesk (Kinetic Tech)', stack: "'Space Grotesk', 'Bahnschrift', 'Trebuchet MS', system-ui, sans-serif" },
-  { id: 'syne', label: 'Syne (Artistic Poster Display)', stack: "'Syne', 'Arial Black', 'Franklin Gothic Heavy', system-ui, sans-serif" },
+  { id: 'instrument-serif', label: 'Instrument Serif (Classic Editorial)', stack: "'Instrument Serif', 'Playfair Display', 'Constantia', 'Bodoni MT', Georgia, serif" },
+  { id: 'newsreader', label: 'Newsreader (Book Serif)', stack: "'Newsreader', 'Palatino Linotype', 'Book Antiqua', Palatino, Cambria, serif" },
+  { id: 'geist', label: 'Geist (Clean Modern Sans)', stack: "'Geist', 'Inter', 'Segoe UI Variable Display', 'Helvetica Neue', Arial, sans-serif" },
+  { id: 'plus-jakarta', label: 'Plus Jakarta Sans (Warm Friendly Sans)', stack: "'Plus Jakarta Sans', 'Candara', 'Optima', 'Segoe UI', sans-serif" },
+  { id: 'space-grotesk', label: 'Space Grotesk (Sharp Technical Sans)', stack: "'Space Grotesk', 'Bahnschrift', 'Trebuchet MS', system-ui, sans-serif" },
+  { id: 'syne', label: 'Syne (Bold Magazine Display)', stack: "'Syne', 'Arial Black', 'Franklin Gothic Heavy', system-ui, sans-serif" },
 ]);
 
 export const BODY_FONTS = Object.freeze([
-  { id: 'inter', label: 'Inter (Neutral UI)', stack: "'Inter', 'Segoe UI', system-ui, sans-serif" },
+  { id: 'inter', label: 'Inter (Clean Everyday Sans)', stack: "'Inter', 'Segoe UI', system-ui, sans-serif" },
   { id: 'plus-jakarta-body', label: 'Plus Jakarta Sans (Warm Sans)', stack: "'Plus Jakarta Sans', 'Candara', 'Segoe UI', sans-serif" },
-  { id: 'ibm-plex-sans', label: 'IBM Plex Sans (Engineered)', stack: "'IBM Plex Sans', 'Bahnschrift', 'Arial', sans-serif" },
-  { id: 'source-sans', label: 'Source Sans 3 (Long-Form)', stack: "'Source Sans 3', 'Calibri', 'Verdana', sans-serif" },
+  { id: 'ibm-plex-sans', label: 'IBM Plex Sans (Crisp Technical)', stack: "'IBM Plex Sans', 'Bahnschrift', 'Arial', sans-serif" },
+  { id: 'source-sans', label: 'Source Sans 3 (Comfortable Long-Read)', stack: "'Source Sans 3', 'Calibri', 'Verdana', sans-serif" },
 ]);
 
 export const MONO_FONTS = Object.freeze([
@@ -22,17 +22,17 @@ export const MONO_FONTS = Object.freeze([
 ]);
 
 export const SCALE_RATIOS = Object.freeze([
-  { ratio: 1.125, label: '1.125 Major Second (Dense UI)' },
-  { ratio: 1.2, label: '1.200 Minor Third (Balanced Web)' },
-  { ratio: 1.25, label: '1.250 Major Third (Editorial)' },
-  { ratio: 1.333, label: '1.333 Perfect Fourth (Expressive)' },
-  { ratio: 1.414, label: '1.414 Augmented Fourth (Poster Art)' },
+  { ratio: 1.125, label: 'Compact (1.125x - dense apps)' },
+  { ratio: 1.2, label: 'Balanced (1.20x - everyday web)' },
+  { ratio: 1.25, label: 'Editorial (1.25x - clear contrast)' },
+  { ratio: 1.333, label: 'Bold (1.33x - strong headlines)' },
+  { ratio: 1.414, label: 'Magazine (1.41x - oversized titles)' },
 ]);
 
 export const TYPOGRAPHY_PRESETS = Object.freeze([
   {
     id: 'editorial-contrast',
-    name: 'Editorial Serif & Sans',
+    name: 'Classic Serif & Clean Sans',
     fontDisplay: "'Instrument Serif', 'Playfair Display', 'Constantia', 'Bodoni MT', Georgia, serif",
     fontBody: "'Inter', 'Segoe UI', system-ui, sans-serif",
     fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
@@ -43,11 +43,11 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 1.06,
     leadingBody: 1.58,
     measureCh: 64,
-    whyItWorks: 'Contrasts expressive, tightly-led serif display headlines against neutral sans body copy capped at 64ch for effortless scanning.',
+    whyItWorks: 'Warm serif headlines paired with a clean sans-serif body font capped at an easy reading width.',
   },
   {
     id: 'architectural-grotesque',
-    name: 'Architectural Grotesque',
+    name: 'Clean Modern Sans',
     fontDisplay: "'Geist', 'Inter', 'Segoe UI Variable Display', 'Helvetica Neue', Arial, sans-serif",
     fontBody: "'Inter', 'Segoe UI', system-ui, sans-serif",
     fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
@@ -58,11 +58,11 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 1.1,
     leadingBody: 1.5,
     measureCh: 66,
-    whyItWorks: 'Creates crisp modern hierarchy through negative display letter-spacing, medium-bold weight contrast, and aligned tabular figures.',
+    whyItWorks: 'Crisp sans-serif headings with tight letter spacing and aligned numbers for everyday software.',
   },
   {
     id: 'poster-expressive',
-    name: 'Avant-Garde Poster Scale',
+    name: 'Bold Magazine Display',
     fontDisplay: "'Syne', 'Arial Black', 'Franklin Gothic Heavy', system-ui, sans-serif",
     fontBody: "'Plus Jakarta Sans', 'Candara', 'Segoe UI', sans-serif",
     fontMono: "'IBM Plex Mono', 'Courier New', monospace",
@@ -73,11 +73,11 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 0.98,
     leadingBody: 1.55,
     measureCh: 60,
-    whyItWorks: 'Treats oversized display type as visual sculpture with a steep 1.36 modular jump while keeping supporting paragraphs calm and narrow.',
+    whyItWorks: 'Big, unmistakable headlines paired with calm, narrow paragraphs below.',
   },
   {
     id: 'precision-mono-accent',
-    name: 'Technical Instrument',
+    name: 'Compact Data & Mono',
     fontDisplay: "'Space Grotesk', 'Bahnschrift', 'Trebuchet MS', system-ui, sans-serif",
     fontBody: "'IBM Plex Sans', 'Bahnschrift', 'Arial', sans-serif",
     fontMono: "'IBM Plex Mono', 'Courier New', monospace",
@@ -88,11 +88,11 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 1.15,
     leadingBody: 1.45,
     measureCh: 70,
-    whyItWorks: 'Uses a compact 1.15 scale and crisp monospaced kickers/metrics so high-density operational screens stay razor-sharp.',
+    whyItWorks: 'Smaller type jumps and clear monospaced numbers so busy tables and tools stay easy to scan.',
   },
   {
     id: 'warm-literary',
-    name: 'Warm Literary Journal',
+    name: 'Long-Read Book Serif',
     fontDisplay: "'Newsreader', 'Palatino Linotype', 'Book Antiqua', Palatino, Cambria, serif",
     fontBody: "'Source Sans 3', 'Calibri', 'Verdana', sans-serif",
     fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
@@ -103,11 +103,11 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 1.14,
     leadingBody: 1.65,
     measureCh: 62,
-    whyItWorks: 'Pairs generous 17px body size and 1.65 line-height with old-style serif headings for long-form storytelling and trust.',
+    whyItWorks: 'Roomy 17px body copy and relaxed line spacing built for articles, guides, and stories.',
   },
   {
     id: 'kinetic-condensed',
-    name: 'Humanist Studio',
+    name: 'Friendly Everyday Sans',
     fontDisplay: "'Plus Jakarta Sans', 'Candara', 'Optima', 'Segoe UI', sans-serif",
     fontBody: "'Plus Jakarta Sans', 'Candara', 'Segoe UI', sans-serif",
     fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
@@ -118,7 +118,7 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
     leadingDisplay: 1.08,
     leadingBody: 1.55,
     measureCh: 65,
-    whyItWorks: 'Combines friendly geometric curves in large headings with clean open counters at small sizes for approachable consumer products.',
+    whyItWorks: 'Open, welcoming letterforms that feel warm on consumer sites without looking childish.',
   },
 ]);
 
