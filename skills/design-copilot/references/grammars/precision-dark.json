@@ -1,0 +1,59 @@
+{
+  "id": "precision-dark",
+  "name": "Precision Dark",
+  "surfaceContext": "app_ui",
+  "provenance": "Clean-room MIT distillation of high-craft developer issue-tracker proportions with open Geist + Inter + JetBrains Mono stack.",
+  "summary": "Deep obsidian canvas with a 4-step charcoal surface ladder, 1px 8%-opacity hairlines, tight display tracking, and a single chromatic signal.",
+  "whyItWorks": [
+    "Uses 1px translucent hairlines and subtle charcoal steps instead of drop shadows so dense lists and panels feel weightless.",
+    "Keeps 95% of the interface quiet monochrome so a single accent color immediately guides the eye to active state and primary actions."
+  ],
+  "affinities": [
+    "developer_tool",
+    "ai_tool",
+    "dashboard",
+    "productivity"
+  ],
+  "tokens": {
+    "polarity": "dark",
+    "canvas": "#0a0b0d",
+    "surface1": "#111317",
+    "surface2": "#17191e",
+    "surface3": "#1f2229",
+    "ink": "#f4f5f8",
+    "inkSecondary": "#c7ccd6",
+    "inkMuted": "#868d9b",
+    "hairline": "rgba(255, 255, 255, 0.08)",
+    "accent": "#5e6ad2",
+    "accentForeground": "#ffffff",
+    "success": "#22c55e",
+    "warning": "#eab308",
+    "danger": "#ef4444",
+    "fontDisplay": "'Geist', 'Inter', system-ui, sans-serif",
+    "fontBody": "'Inter', system-ui, sans-serif",
+    "fontMono": "'JetBrains Mono', monospace",
+    "displayTracking": "-0.03em",
+    "displayWeight": "600",
+    "radiusSm": "4px",
+    "radiusMd": "6px",
+    "radiusLg": "10px",
+    "spacingUnit": "8px",
+    "spacingMultiplier": 1,
+    "elevationStyle": "flat-hairlines",
+    "shadowSm": "none",
+    "shadowMd": "none",
+    "whitespaceFloorPct": 36
+  },
+  "dialsDefault": {
+    "breathingRoom": "balanced",
+    "cornerFeel": "crisp",
+    "surfaceDepth": "flat-hairlines",
+    "typePersonality": "precision-tech",
+    "accentRestraint": "strict-signal"
+  },
+  "banned": [
+    "No heavy drop shadows on dark panels; rely on 1px translucent hairlines",
+    "No decorative multi-stop purple or neon background glows inside operational views",
+    "Maximum 1 filled accent CTA button per screen region"
+  ]
+}

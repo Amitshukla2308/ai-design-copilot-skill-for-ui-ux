@@ -1,0 +1,59 @@
+{
+  "id": "high-density-ops",
+  "name": "High-Density Ops",
+  "surfaceContext": "app_ui",
+  "provenance": "Clean-room MIT synthesis of modern treasury and operational banking consoles using tight 4px/8px grid discipline.",
+  "summary": "High-signal bone and slate operational cockpit with compact 32px controls, crisp hairline grids, and color reserved strictly for status.",
+  "whyItWorks": [
+    "Packs 30% more actionable rows into a single viewport without feeling cramped by aligning every label and number to a strict 4px/8px baseline.",
+    "Strips away decorative icons and colored card headers so anomalies, warnings, and live deltas stand out in under a second."
+  ],
+  "affinities": [
+    "dashboard",
+    "internal_tool",
+    "trading_analytics",
+    "fintech"
+  ],
+  "tokens": {
+    "polarity": "light",
+    "canvas": "#f7f7f5",
+    "surface1": "#ffffff",
+    "surface2": "#f0f0ed",
+    "surface3": "#e4e4e0",
+    "ink": "#111315",
+    "inkSecondary": "#373a40",
+    "inkMuted": "#63676e",
+    "hairline": "rgba(17, 19, 21, 0.11)",
+    "accent": "#0f766e",
+    "accentForeground": "#ffffff",
+    "success": "#15803d",
+    "warning": "#b45309",
+    "danger": "#dc2626",
+    "fontDisplay": "'Space Grotesk', 'Inter', system-ui, sans-serif",
+    "fontBody": "'IBM Plex Sans', 'Inter', system-ui, sans-serif",
+    "fontMono": "'IBM Plex Mono', 'JetBrains Mono', monospace",
+    "displayTracking": "-0.022em",
+    "displayWeight": "600",
+    "radiusSm": "3px",
+    "radiusMd": "5px",
+    "radiusLg": "8px",
+    "spacingUnit": "8px",
+    "spacingMultiplier": 0.85,
+    "elevationStyle": "flat-hairlines",
+    "shadowSm": "none",
+    "shadowMd": "none",
+    "whitespaceFloorPct": 32
+  },
+  "dialsDefault": {
+    "breathingRoom": "dense",
+    "cornerFeel": "sharp",
+    "surfaceDepth": "flat-hairlines",
+    "typePersonality": "mono-engineered",
+    "accentRestraint": "strict-signal"
+  },
+  "banned": [
+    "No pill-shaped buttons or oversized >12px card corners in operational tables",
+    "No decorative illustrations or hero banners pushing live data below the fold",
+    "No drop shadows; separate panes strictly with 1px rules"
+  ]
+}

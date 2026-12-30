@@ -1,0 +1,9 @@
+id,name,polarity,canvas,surface1,surface2,ink,inkMuted,hairline,accent,accentForeground
+obsidian-indigo,Obsidian Indigo,dark,#0a0b0d,#111317,#181b20,#f4f5f8,#8b92a0,rgba(255,255,255,0.08),#5e6ad2,#ffffff
+slate-navy,Slate Navy,light,#ffffff,#f6f9fc,#eef3f8,#0d253d,#64748d,rgba(13,37,61,0.10),#4338ca,#ffffff
+warm-stone-cream,Warm Stone & Cream,light,#f4f3ef,#fbfaf6,#ffffff,#1c1b18,#6a675e,rgba(28,27,24,0.10),#1f5f4a,#ffffff
+bone-charcoal,Bone & Charcoal,light,#f7f7f5,#ffffff,#efefec,#111315,#63676e,rgba(17,19,21,0.10),#0f766e,#ffffff
+paper-monochrome,Paper Monochrome,light,#ffffff,#fafafa,#f2f2f2,#111111,#666666,rgba(0,0,0,0.10),#111111,#ffffff
+carbon-command,Carbon Command,dark,#0c0d10,#14161b,#1d2028,#f3f4f6,#9ca3af,rgba(255,255,255,0.09),#e5e7eb,#0c0d10
+ivory-ink,Ivory & Ink,light,#faf9f5,#f2f0e8,#ffffff,#141413,#66645e,rgba(20,20,19,0.11),#9a3412,#ffffff
+cinema-night,Cinema Night,dark,#090a0c,#121418,#f8f9fa,#f3f4f6,#8e95a2,rgba(255,255,255,0.10),#ffffff,#090a0c

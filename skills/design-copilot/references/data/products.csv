@@ -1,0 +1,11 @@
+projectType,defaultSurfaceContext,primaryGrammars,recommendedTopologies,signatureHookIdeas
+dashboard,app_ui,"clean-fintech|high-density-ops|precision-dark","split-workbench|dense-ledger|canvas-command","Inline row cost x-ray|Live time-window scrubber|Instant anomaly diff drawer"
+fintech,app_ui,"clean-fintech|high-density-ops|stark-monochrome","dense-ledger|guided-flow|split-workbench","Live fee & net-payout slider|Row-level settlement x-ray|Tabular variance comparison"
+marketplace,app_ui,"warm-marketplace|clean-fintech|tactile-consumer","split-workbench|comparative-matrix|canvas-command","All-in true price calculator|Pin-two instant comparison tray|Live map-to-card sync"
+real_estate,app_ui,"warm-marketplace|editorial-paper|clean-fintech","split-workbench|comparative-matrix|guided-flow","Carpet-vs-super-area basis toggle|All-in EMI & closing cost slider|Two-home side-by-side diff tray"
+ai_tool,app_ui,"precision-dark|keyboard-launcher|editorial-paper","canvas-command|split-workbench|guided-flow","Live diff & confidence x-ray|Keyboard command palette preview|Side-by-side source provenance highlight"
+developer_tool,app_ui,"precision-dark|stark-monochrome|keyboard-launcher","split-workbench|dense-ledger|canvas-command","Interactive payload/latency inspector|1-click config diff preview|Keyboard-first filter bar"
+saas_landing,marketing_landing,"editorial-paper|tactile-consumer|stark-monochrome","editorial-narrative|guided-flow|comparative-matrix","Interactive product sandbox in hero|Live ROI/pricing slider|Before-and-after toggle stage"
+consumer_web,marketing_landing,"tactile-consumer|warm-marketplace|cinematic-stage","editorial-narrative|guided-flow|canvas-command","Interactive configurator preview|Instant visual filter strip|Tactile card comparison"
+productivity,app_ui,"calm-workspace|keyboard-launcher|precision-dark","split-workbench|canvas-command|guided-flow","Inline slash/command quick-action|Focus-mode density toggle|Instant backlink preview drawer"
+creative_tool,marketing_landing,"cinematic-stage|tactile-consumer|stark-monochrome","canvas-command|editorial-narrative|split-workbench","Full-bleed live scrub stage|A/B render wipe slider|Preset comparison strip"

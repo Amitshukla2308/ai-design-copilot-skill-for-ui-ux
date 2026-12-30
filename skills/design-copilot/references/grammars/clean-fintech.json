@@ -1,0 +1,58 @@
+{
+  "id": "clean-fintech",
+  "name": "Clean Fintech",
+  "surfaceContext": "app_ui",
+  "provenance": "Clean-room MIT distillation of financial infrastructure consoles using open Plus Jakarta Sans + Inter + tabular numeric rules.",
+  "summary": "Crisp paper-white and cool-slate surfaces with deep navy ink, hairline rules, and strict tabular numerals that keep metric-heavy screens calm.",
+  "whyItWorks": [
+    "Replaces fuzzy gray box shadows with 1px cool-slate borders and subtle tint steps so multi-column tables and KPIs stay sharp.",
+    "Aligns every currency and percentage column with tabular numerals while reserving strong indigo strictly for the primary action."
+  ],
+  "affinities": [
+    "fintech",
+    "dashboard",
+    "saas_landing"
+  ],
+  "tokens": {
+    "polarity": "light",
+    "canvas": "#ffffff",
+    "surface1": "#f6f9fc",
+    "surface2": "#eef3f8",
+    "surface3": "#e3e8ee",
+    "ink": "#0d253d",
+    "inkSecondary": "#33475b",
+    "inkMuted": "#64748d",
+    "hairline": "rgba(13, 37, 61, 0.10)",
+    "accent": "#4338ca",
+    "accentForeground": "#ffffff",
+    "success": "#15803d",
+    "warning": "#b45309",
+    "danger": "#be123c",
+    "fontDisplay": "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
+    "fontBody": "'Inter', system-ui, sans-serif",
+    "fontMono": "'JetBrains Mono', monospace",
+    "displayTracking": "-0.025em",
+    "displayWeight": "600",
+    "radiusSm": "6px",
+    "radiusMd": "8px",
+    "radiusLg": "12px",
+    "spacingUnit": "8px",
+    "spacingMultiplier": 1,
+    "elevationStyle": "flat-hairlines",
+    "shadowSm": "none",
+    "shadowMd": "0 1px 2px rgba(13, 37, 61, 0.05)",
+    "whitespaceFloorPct": 38
+  },
+  "dialsDefault": {
+    "breathingRoom": "balanced",
+    "cornerFeel": "crisp",
+    "surfaceDepth": "flat-hairlines",
+    "typePersonality": "precision-tech",
+    "accentRestraint": "strict-signal"
+  },
+  "banned": [
+    "No marketing hero gradient meshes inside app_ui dashboards or tables",
+    "No nested cards with stacked drop shadows",
+    "Never render financial figures or counters without font-variant-numeric: tabular-nums"
+  ]
+}

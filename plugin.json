@@ -1,0 +1,12 @@
+{
+  "name": "design-copilot",
+  "displayName": "Design Copilot",
+  "version": "0.1.0",
+  "description": "Visual UI/UX co-pilot: pitch 3 distinct layout topologies with plain-English mentor notes, tune live dials in the side pane, and learn your taste over time.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Design a new analytics dashboard screen with 3 visual layout options in Design Copilot",
+    "Open Design Copilot Studio to compare layout topologies and tune spacing and surface depth",
+    "Run a Design Copilot anti-slop audit on our frontend components against DESIGN.md"
+  ]
+}

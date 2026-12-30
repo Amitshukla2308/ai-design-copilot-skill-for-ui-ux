@@ -1,0 +1,57 @@
+{
+  "id": "keyboard-launcher",
+  "name": "Keyboard Launcher",
+  "surfaceContext": "app_ui",
+  "provenance": "Clean-room MIT distillation of command-first desktop productivity launchers with fast ease-out transitions.",
+  "summary": "Inky dark workspace built around a central command bar, crisp keyboard-shortcut chips, and sub-180ms responsive state changes.",
+  "whyItWorks": [
+    "Puts the primary search or action bar front and center while tucking secondary settings behind instant keyboard-accessible drawers.",
+    "Uses high-contrast white pill CTAs and subtle keycap hints so power users discover shortcuts naturally while clicking."
+  ],
+  "affinities": [
+    "ai_tool",
+    "developer_tool",
+    "productivity"
+  ],
+  "tokens": {
+    "polarity": "dark",
+    "canvas": "#0c0d10",
+    "surface1": "#14161b",
+    "surface2": "#1c1f26",
+    "surface3": "#262a33",
+    "ink": "#f4f4f6",
+    "inkSecondary": "#c9cdd6",
+    "inkMuted": "#858b99",
+    "hairline": "rgba(255, 255, 255, 0.09)",
+    "accent": "#f4f4f6",
+    "accentForeground": "#0c0d10",
+    "success": "#34d399",
+    "warning": "#fbbf24",
+    "danger": "#f87171",
+    "fontDisplay": "'Inter', system-ui, sans-serif",
+    "fontBody": "'Inter', system-ui, sans-serif",
+    "fontMono": "'JetBrains Mono', monospace",
+    "displayTracking": "-0.025em",
+    "displayWeight": "600",
+    "radiusSm": "6px",
+    "radiusMd": "10px",
+    "radiusLg": "14px",
+    "spacingUnit": "8px",
+    "spacingMultiplier": 1,
+    "elevationStyle": "subtle-contrast",
+    "shadowSm": "none",
+    "shadowMd": "0 12px 32px rgba(0, 0, 0, 0.36)",
+    "whitespaceFloorPct": 38
+  },
+  "dialsDefault": {
+    "breathingRoom": "balanced",
+    "cornerFeel": "crisp",
+    "surfaceDepth": "subtle-contrast",
+    "typePersonality": "precision-tech",
+    "accentRestraint": "strict-signal"
+  },
+  "banned": [
+    "No sluggish >250ms UI transitions or ease-in entrance curves",
+    "No multi-level nested sidebars competing with the primary command stage"
+  ]
+}
