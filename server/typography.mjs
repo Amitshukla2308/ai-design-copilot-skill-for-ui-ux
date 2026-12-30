@@ -1,24 +1,24 @@
 // First-Principles Modular Typography Scale and Typeset Rhythm Engine
 
 export const DISPLAY_FONTS = Object.freeze([
-  { id: 'instrument-serif', label: 'Instrument Serif (Editorial)', stack: "'Instrument Serif', 'Newsreader', Georgia, serif" },
-  { id: 'newsreader', label: 'Newsreader (Literary Serif)', stack: "'Newsreader', Georgia, serif" },
-  { id: 'geist', label: 'Geist (Architectural Sans)', stack: "'Geist', 'Inter', system-ui, sans-serif" },
-  { id: 'plus-jakarta', label: 'Plus Jakarta Sans (Humanist)', stack: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" },
-  { id: 'space-grotesk', label: 'Space Grotesk (Kinetic Tech)', stack: "'Space Grotesk', system-ui, sans-serif" },
-  { id: 'syne', label: 'Syne (Artistic Poster Display)', stack: "'Syne', 'Space Grotesk', system-ui, sans-serif" },
+  { id: 'instrument-serif', label: 'Instrument Serif (Editorial)', stack: "'Instrument Serif', 'Playfair Display', 'Constantia', 'Bodoni MT', Georgia, serif" },
+  { id: 'newsreader', label: 'Newsreader (Literary Serif)', stack: "'Newsreader', 'Palatino Linotype', 'Book Antiqua', Palatino, Cambria, serif" },
+  { id: 'geist', label: 'Geist (Architectural Sans)', stack: "'Geist', 'Inter', 'Segoe UI Variable Display', 'Helvetica Neue', Arial, sans-serif" },
+  { id: 'plus-jakarta', label: 'Plus Jakarta Sans (Humanist)', stack: "'Plus Jakarta Sans', 'Candara', 'Optima', 'Segoe UI', sans-serif" },
+  { id: 'space-grotesk', label: 'Space Grotesk (Kinetic Tech)', stack: "'Space Grotesk', 'Bahnschrift', 'Trebuchet MS', system-ui, sans-serif" },
+  { id: 'syne', label: 'Syne (Artistic Poster Display)', stack: "'Syne', 'Arial Black', 'Franklin Gothic Heavy', system-ui, sans-serif" },
 ]);
 
 export const BODY_FONTS = Object.freeze([
-  { id: 'inter', label: 'Inter (Neutral UI)', stack: "'Inter', system-ui, sans-serif" },
-  { id: 'plus-jakarta-body', label: 'Plus Jakarta Sans (Warm Sans)', stack: "'Plus Jakarta Sans', system-ui, sans-serif" },
-  { id: 'ibm-plex-sans', label: 'IBM Plex Sans (Engineered)', stack: "'IBM Plex Sans', system-ui, sans-serif" },
-  { id: 'source-sans', label: 'Source Sans 3 (Long-Form)', stack: "'Source Sans 3', system-ui, sans-serif" },
+  { id: 'inter', label: 'Inter (Neutral UI)', stack: "'Inter', 'Segoe UI', system-ui, sans-serif" },
+  { id: 'plus-jakarta-body', label: 'Plus Jakarta Sans (Warm Sans)', stack: "'Plus Jakarta Sans', 'Candara', 'Segoe UI', sans-serif" },
+  { id: 'ibm-plex-sans', label: 'IBM Plex Sans (Engineered)', stack: "'IBM Plex Sans', 'Bahnschrift', 'Arial', sans-serif" },
+  { id: 'source-sans', label: 'Source Sans 3 (Long-Form)', stack: "'Source Sans 3', 'Calibri', 'Verdana', sans-serif" },
 ]);
 
 export const MONO_FONTS = Object.freeze([
-  { id: 'jetbrains-mono', label: 'JetBrains Mono', stack: "'JetBrains Mono', monospace" },
-  { id: 'ibm-plex-mono', label: 'IBM Plex Mono', stack: "'IBM Plex Mono', monospace" },
+  { id: 'jetbrains-mono', label: 'JetBrains Mono', stack: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace" },
+  { id: 'ibm-plex-mono', label: 'IBM Plex Mono', stack: "'IBM Plex Mono', 'Courier New', monospace" },
 ]);
 
 export const SCALE_RATIOS = Object.freeze([
@@ -33,9 +33,9 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
   {
     id: 'editorial-contrast',
     name: 'Editorial Serif & Sans',
-    fontDisplay: "'Instrument Serif', 'Newsreader', Georgia, serif",
-    fontBody: "'Inter', system-ui, sans-serif",
-    fontMono: "'JetBrains Mono', monospace",
+    fontDisplay: "'Instrument Serif', 'Playfair Display', 'Constantia', 'Bodoni MT', Georgia, serif",
+    fontBody: "'Inter', 'Segoe UI', system-ui, sans-serif",
+    fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
     scaleRatio: 1.28,
     baseSizePx: 16,
     headingWeight: '400',
@@ -48,9 +48,9 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
   {
     id: 'architectural-grotesque',
     name: 'Architectural Grotesque',
-    fontDisplay: "'Geist', 'Inter', system-ui, sans-serif",
-    fontBody: "'Inter', system-ui, sans-serif",
-    fontMono: "'JetBrains Mono', monospace",
+    fontDisplay: "'Geist', 'Inter', 'Segoe UI Variable Display', 'Helvetica Neue', Arial, sans-serif",
+    fontBody: "'Inter', 'Segoe UI', system-ui, sans-serif",
+    fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
     scaleRatio: 1.22,
     baseSizePx: 15,
     headingWeight: '600',
@@ -63,14 +63,14 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
   {
     id: 'poster-expressive',
     name: 'Avant-Garde Poster Scale',
-    fontDisplay: "'Syne', 'Space Grotesk', system-ui, sans-serif",
-    fontBody: "'Plus Jakarta Sans', system-ui, sans-serif",
-    fontMono: "'IBM Plex Mono', monospace",
+    fontDisplay: "'Syne', 'Arial Black', 'Franklin Gothic Heavy', system-ui, sans-serif",
+    fontBody: "'Plus Jakarta Sans', 'Candara', 'Segoe UI', sans-serif",
+    fontMono: "'IBM Plex Mono', 'Courier New', monospace",
     scaleRatio: 1.36,
     baseSizePx: 16,
-    headingWeight: '700',
+    headingWeight: '800',
     trackingDisplay: '-0.035em',
-    leadingDisplay: 1.0,
+    leadingDisplay: 0.98,
     leadingBody: 1.55,
     measureCh: 60,
     whyItWorks: 'Treats oversized display type as visual sculpture with a steep 1.36 modular jump while keeping supporting paragraphs calm and narrow.',
@@ -78,9 +78,9 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
   {
     id: 'precision-mono-accent',
     name: 'Technical Instrument',
-    fontDisplay: "'Space Grotesk', system-ui, sans-serif",
-    fontBody: "'IBM Plex Sans', system-ui, sans-serif",
-    fontMono: "'IBM Plex Mono', 'JetBrains Mono', monospace",
+    fontDisplay: "'Space Grotesk', 'Bahnschrift', 'Trebuchet MS', system-ui, sans-serif",
+    fontBody: "'IBM Plex Sans', 'Bahnschrift', 'Arial', sans-serif",
+    fontMono: "'IBM Plex Mono', 'Courier New', monospace",
     scaleRatio: 1.15,
     baseSizePx: 14,
     headingWeight: '600',
@@ -93,9 +93,9 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
   {
     id: 'warm-literary',
     name: 'Warm Literary Journal',
-    fontDisplay: "'Newsreader', Georgia, serif",
-    fontBody: "'Source Sans 3', 'Inter', system-ui, sans-serif",
-    fontMono: "'JetBrains Mono', monospace",
+    fontDisplay: "'Newsreader', 'Palatino Linotype', 'Book Antiqua', Palatino, Cambria, serif",
+    fontBody: "'Source Sans 3', 'Calibri', 'Verdana', sans-serif",
+    fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
     scaleRatio: 1.25,
     baseSizePx: 17,
     headingWeight: '500',
@@ -108,9 +108,9 @@ export const TYPOGRAPHY_PRESETS = Object.freeze([
   {
     id: 'kinetic-condensed',
     name: 'Humanist Studio',
-    fontDisplay: "'Plus Jakarta Sans', system-ui, sans-serif",
-    fontBody: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
-    fontMono: "'JetBrains Mono', monospace",
+    fontDisplay: "'Plus Jakarta Sans', 'Candara', 'Optima', 'Segoe UI', sans-serif",
+    fontBody: "'Plus Jakarta Sans', 'Candara', 'Segoe UI', sans-serif",
+    fontMono: "'JetBrains Mono', 'Cascadia Mono', Consolas, monospace",
     scaleRatio: 1.25,
     baseSizePx: 16,
     headingWeight: '700',
@@ -127,8 +127,8 @@ export function computeTypographySystem(input = {}) {
     TYPOGRAPHY_PRESETS.find((p) => p.id === input.presetId) || TYPOGRAPHY_PRESETS[0];
 
   const resolved = {
-    presetId: preset.id,
-    name: preset.name,
+    presetId: input.presetId || preset.id,
+    name: input.name || preset.name,
     fontDisplay: input.fontDisplay || preset.fontDisplay,
     fontBody: input.fontBody || preset.fontBody,
     fontMono: input.fontMono || preset.fontMono,

@@ -207,13 +207,13 @@ export function computeColorSystem(input = {}) {
   const polarity = input.polarity || preset.polarity || 'light';
   const primaryHue = wrapHue(input.primaryHue ?? preset.primaryHue ?? 220);
   const rawChroma = Number(input.primaryChroma ?? preset.primaryChroma ?? 0.15);
-  const primaryChroma = harmonyRule === 'monochromatic' ? Math.min(rawChroma, 0.045) : clamp(rawChroma, 0.02, 0.26);
+  const primaryChroma = clamp(rawChroma, 0.02, 0.26);
   const neutralKey = input.neutralTint || preset.neutralTint || 'warm-stone';
   const neutral = NEUTRAL_TINTS[neutralKey] || NEUTRAL_TINTS['warm-stone'];
   const accentWeightPct = clamp(Number(input.accentWeightPct ?? preset.accentWeightPct ?? 10), 4, 22);
 
-  const nChroma = harmonyRule === 'achromatic-signal' ? 0.003 : neutral.chroma;
-  const nHue = neutral.hue || primaryHue;
+  const nChroma = neutral.chroma;
+  const nHue = neutral.chroma === 0 ? 0 : neutral.hue || primaryHue;
 
   const harmonySpec = HARMONY_RULES.find((r) => r.id === harmonyRule) || HARMONY_RULES[0];
   const secondaryHue = wrapHue(primaryHue + harmonySpec.offsets[0]);
@@ -223,17 +223,17 @@ export function computeColorSystem(input = {}) {
 
   // 60% Dominant Canvas & 30% Structural Surfaces
   const canvas = isDark
-    ? oklchToHex(0.155, nChroma * 0.9, nHue)
-    : oklchToHex(0.982, nChroma * 0.7, nHue);
+    ? oklchToHex(0.17, nChroma * 1.9, nHue)
+    : oklchToHex(0.982, nChroma * 0.75, nHue);
   const surface1 = isDark
-    ? oklchToHex(0.205, nChroma, nHue)
-    : oklchToHex(0.956, nChroma * 0.95, nHue);
+    ? oklchToHex(0.222, nChroma * 2.0, nHue)
+    : oklchToHex(0.954, nChroma * 1.0, nHue);
   const surface2 = isDark
-    ? oklchToHex(0.255, nChroma * 1.05, nHue)
+    ? oklchToHex(0.27, nChroma * 1.9, nHue)
     : '#ffffff';
   const surface3 = isDark
-    ? oklchToHex(0.305, nChroma * 1.1, nHue)
-    : oklchToHex(0.915, nChroma * 1.1, nHue);
+    ? oklchToHex(0.32, nChroma * 1.8, nHue)
+    : oklchToHex(0.912, nChroma * 1.15, nHue);
 
   const ink = isDark
     ? oklchToHex(0.96, nChroma * 0.4, nHue)
@@ -249,9 +249,10 @@ export function computeColorSystem(input = {}) {
 
   // 10% Focal Accent + Harmony Companions
   const targetAccentL = isDark ? 0.68 : 0.50;
+  const lowChromaInk = oklchToHex(0.21, primaryChroma, primaryHue);
   const primaryPair =
-    harmonyRule === 'monochromatic' && !isDark
-      ? { accent: oklchToHex(0.21, 0.02, primaryHue), fg: '#fafaf9', ratio: contrastRatio(oklchToHex(0.21, 0.02, primaryHue), '#fafaf9') }
+    harmonyRule === 'monochromatic' && !isDark && primaryChroma <= 0.045
+      ? { accent: lowChromaInk, fg: '#fafaf9', ratio: contrastRatio(lowChromaInk, '#fafaf9') }
       : pickAccessiblePair(targetAccentL, primaryChroma, primaryHue);
 
   const accentSecondary = oklchToHex(

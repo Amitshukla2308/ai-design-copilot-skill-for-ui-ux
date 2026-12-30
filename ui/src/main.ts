@@ -17,6 +17,14 @@ function applyHostContext(ctx: any) {
   }
 }
 
+async function parseJsonOrThrow(res: Response) {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Studio request failed (HTTP ${res.status})`);
+  }
+  return data;
+}
+
 async function bootHttpFallback(root: HTMLElement) {
   const params = new URLSearchParams(window.location.search);
   const key = params.get('key') || '';
@@ -28,7 +36,7 @@ async function bootHttpFallback(root: HTMLElement) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    return res.json();
+    return parseJsonOrThrow(res);
   };
 
   const transport: StudioTransport = {
@@ -38,13 +46,13 @@ async function bootHttpFallback(root: HTMLElement) {
       const sep = q ? '&' : '?';
       const sidParam = sessionId ? `${sep}sessionId=${encodeURIComponent(sessionId)}` : '';
       const res = await fetch(`/api/session${q}${sidParam}`);
-      return res.json();
+      return parseJsonOrThrow(res);
     },
     mutateBlueprint: (payload) => postJson('/api/mutate', payload),
     submitPrompt: (payload) => postJson('/api/prompt', payload),
     lockDesign: (sessionId) => postJson('/api/lock', { sessionId }),
     confirmVeto: (ruleId, accept) => postJson('/api/veto', { ruleId, accept }),
-    removeVeto: (ruleId) => postJson('/api/veto', { ruleId, accept: false }),
+    removeVeto: (ruleId) => postJson('/api/veto/remove', { ruleId }),
     async sendChatMessage() {
       return false;
     },
@@ -55,6 +63,19 @@ async function bootHttpFallback(root: HTMLElement) {
 
   const controller = createStudioController(root, transport);
   await controller.load();
+
+  // Live SSE sync when external MCP agent calls open_studio or update_studio_section
+  if (typeof EventSource !== 'undefined') {
+    const es = new EventSource(`/api/events${q}`);
+    es.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data || '{}');
+        if (msg?.type === 'state' && msg?.source === 'agent') {
+          controller.load(msg.sessionId);
+        }
+      } catch {}
+    };
+  }
 }
 
 async function boot() {

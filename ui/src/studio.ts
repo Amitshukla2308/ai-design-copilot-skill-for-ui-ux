@@ -14,9 +14,35 @@ export interface StudioTransport {
 type PillarKey = 'layout' | 'typography' | 'color' | 'brand';
 type SubMode = 'preset' | 'customise';
 
+// Fast client-side OKLCH preview helper for <16ms 60fps Hue/Chroma slider dragging
+function clientOklchToHex(L: number, C: number, H: number): string {
+  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+  const l = clamp(L, 0, 1);
+  const c = Math.max(0, C);
+  const modH = ((H % 360) + 360) % 360;
+  const rad = (modH * Math.PI) / 180;
+  const a = c * Math.cos(rad);
+  const b = c * Math.sin(rad);
+  const l_ = l + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = l - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = l - 0.0894841775 * a - 1.291485548 * b;
+  const l3 = l_ * l_ * l_;
+  const m3 = m_ * m_ * m_;
+  const s3 = s_ * s_ * s_;
+  const lin = (x: number) => {
+    const v = clamp(x, 0, 1);
+    return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+  };
+  const r = Math.round(lin(+4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3) * 255);
+  const g = Math.round(lin(-1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3) * 255);
+  const bl = Math.round(lin(-0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3) * 255);
+  const hex = (n: number) => clamp(n, 0, 255).toString(16).padStart(2, '0');
+  return `#${hex(r)}${hex(g)}${hex(bl)}`;
+}
+
 export function createStudioController(root: HTMLElement, transport: StudioTransport) {
   let state: any = {
-    viewMode: 'compare', // starts on Compare 3 from raw input; clicking any card enters Focus Stage!
+    viewMode: 'compare',
     drawerOpen: true,
     activePillar: 'layout' as PillarKey,
     pillarModes: {
@@ -27,6 +53,11 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     },
     selectedSectionId: null as string | null,
     addSectionKind: 'interactive-simulator',
+    draftBrief: null as string | null,
+    draftSectionPrompt: '',
+    previewScrollY: 0,
+    pendingScrollToSection: false,
+    liveToast: '',
     session: null,
     catalogs: null,
     hardVetoes: [],
@@ -57,58 +88,111 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     return opt.page.sections.find((s: any) => s.id === state.selectedSectionId);
   }
 
+  function postToPreviewIframe(message: Record<string, any>) {
+    const ifr = root.querySelector<HTMLIFrameElement>('.preview-iframe');
+    if (ifr?.contentWindow) {
+      ifr.contentWindow.postMessage({ source: 'dc-studio', ...message }, '*');
+    }
+  }
+
   window.addEventListener('message', (ev) => {
     if (!ev.data || ev.data.source !== 'dc-preview') return;
     if (ev.data.type === 'select-section' && ev.data.sectionId) {
       state.selectedSectionId = ev.data.sectionId;
+      state.liveToast = `Selected section: ${ev.data.label || ev.data.sectionId}`;
       renderDrawerOnly();
+    } else if (ev.data.type === 'scroll' && typeof ev.data.scrollY === 'number') {
+      state.previewScrollY = ev.data.scrollY;
     }
   });
 
-  async function applyMutation(action: string, payload: any = {}, keepView = true) {
+  async function applyMutation(
+    action: string,
+    payload: any = {},
+    opts: { keepCompareView?: boolean; toast?: string; scrollToSection?: boolean } = {}
+  ) {
     if (!state.session) return;
     const opt = activeOption();
     const targetOptionId =
       action === 'select-option' && payload?.optionId ? payload.optionId : opt?.id;
+
     if (action === 'select-option' && payload?.optionId) {
       state.session.selectedOptionId = payload.optionId;
       state.selectedSectionId = null;
+      state.previewScrollY = 0;
     }
-    const res = await transport.mutateBlueprint({
-      sessionId: state.session.sessionId,
-      optionId: targetOptionId,
-      action,
-      payload,
-    });
-    if (res?.session) {
-      state.session = res.session;
-      state.cssVars = res.cssVars || state.cssVars;
-      state.contrast = res.contrast || state.contrast;
-      state.scalePx = res.scalePx || state.scalePx;
+    if (action === 'switch-page' || action === 'add-page') {
+      state.selectedSectionId = null;
+      state.previewScrollY = 0;
     }
-    if (!keepView) state.viewMode = 'focus';
-    render();
+
+    try {
+      const res = await transport.mutateBlueprint({
+        sessionId: state.session.sessionId,
+        optionId: targetOptionId,
+        action,
+        payload,
+      });
+      if (res?.session) {
+        state.session = res.session;
+        state.cssVars = res.cssVars || state.cssVars;
+        state.contrast = res.contrast || state.contrast;
+        state.scalePx = res.scalePx || state.scalePx;
+        if (res.addedSectionId) {
+          state.selectedSectionId = res.addedSectionId;
+          state.pendingScrollToSection = true;
+        }
+      }
+      if (opts.scrollToSection) {
+        state.pendingScrollToSection = true;
+      }
+      if (!opts.keepCompareView && action !== 'toggle-wireframe') {
+        state.viewMode = 'focus';
+        state.drawerOpen = true;
+      }
+      if (opts.toast) {
+        state.liveToast = opts.toast;
+      }
+      render();
+    } catch (err: any) {
+      state.statusNote = `Update failed: ${err?.message || String(err)}`;
+      renderDrawerOnly();
+    }
   }
 
   async function submitRawBrief(briefText: string) {
     if (!state.session || !briefText.trim()) return;
     state.busy = true;
-    state.statusNote = 'Synthesizing 3 wireframe, navigation, typography & color directions...';
+    state.statusNote = 'Synthesizing 3 tailored directions...';
     renderDrawerOnly();
-    const res = await transport.submitPrompt({
-      sessionId: state.session.sessionId,
-      scope: 'raw-brief',
-      prompt: briefText.trim(),
-    });
-    state.busy = false;
-    if (res?.session) {
-      state.session = res.session;
-      state.cssVars = res.cssVars || state.cssVars;
-      state.contrast = res.contrast || state.contrast;
-      state.viewMode = 'compare';
-      state.statusNote = 'Generated 3 fresh full-styled directions.';
+    try {
+      const res = await transport.submitPrompt({
+        sessionId: state.session.sessionId,
+        scope: 'raw-brief',
+        prompt: briefText.trim(),
+      });
+      if (res?.session) {
+        state.session = res.session;
+        state.cssVars = res.cssVars || state.cssVars;
+        state.contrast = res.contrast || state.contrast;
+        state.draftBrief = null;
+        state.selectedSectionId = null;
+        state.previewScrollY = 0;
+        state.pendingVeto = null;
+        state.pendingLockChatText = '';
+        state.viewMode = 'compare';
+        state.liveToast = 'Generated 3 fresh directions. Click any card to customize it.';
+        state.statusNote = '';
+      }
+      if (res?.agentPrompt && transport.canSendMessage) {
+        await transport.sendChatMessage(res.agentPrompt);
+      }
+    } catch (err: any) {
+      state.statusNote = `Brief error: ${err?.message || String(err)}`;
+    } finally {
+      state.busy = false;
+      render();
     }
-    render();
   }
 
   async function submitSectionPrompt(promptText: string) {
@@ -116,35 +200,44 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     const sec = ensureSelectedSection();
     if (!state.session || !opt || !sec || !promptText.trim()) return;
     state.busy = true;
-    state.statusNote = `Reshaping "${sec.label}"...`;
+    state.statusNote = `Updating "${sec.label}"...`;
     renderDrawerOnly();
 
-    const res = await transport.submitPrompt({
-      sessionId: state.session.sessionId,
-      optionId: opt.id,
-      scope: 'section',
-      sectionId: sec.id,
-      prompt: promptText.trim(),
-    });
-    state.busy = false;
-    if (res?.session) {
-      state.session = res.session;
-      state.cssVars = res.cssVars || state.cssVars;
-      state.contrast = res.contrast || state.contrast;
+    try {
+      const res = await transport.submitPrompt({
+        sessionId: state.session.sessionId,
+        optionId: opt.id,
+        scope: 'section',
+        sectionId: sec.id,
+        prompt: promptText.trim(),
+      });
+      if (res?.session) {
+        state.session = res.session;
+        state.cssVars = res.cssVars || state.cssVars;
+        state.contrast = res.contrast || state.contrast;
+      }
+      state.draftSectionPrompt = '';
+      state.viewMode = 'focus';
+      state.pendingScrollToSection = true;
+      if (!res?.handledByLocalLlm && res?.agentPrompt && transport.canSendMessage) {
+        await transport.sendChatMessage(res.agentPrompt);
+        state.liveToast = `Updated "${sec.label}" & notified coding agent`;
+      } else {
+        state.liveToast = `Updated "${sec.label}"`;
+      }
+      state.statusNote = '';
+    } catch (err: any) {
+      state.statusNote = `Prompt error: ${err?.message || String(err)}`;
+    } finally {
+      state.busy = false;
+      render();
     }
-    if (!res?.handledByLocalLlm && res?.agentPrompt && transport.canSendMessage) {
-      await transport.sendChatMessage(res.agentPrompt);
-      state.statusNote = `Applied instant update & sent section prompt to coding agent.`;
-    } else {
-      state.statusNote = `Updated section "${sec.label}".`;
-    }
-    render();
   }
 
   async function handleLock() {
     if (!state.session || state.busy) return;
     state.busy = true;
-    state.statusNote = 'Exporting creative methodology DESIGN.md and tokens.css...';
+    state.statusNote = 'Exporting DESIGN.md and tokens.css...';
     renderDrawerOnly();
 
     try {
@@ -168,13 +261,44 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
 
   async function finalizeLockHandoff(chatInstruction: string, designMdPath?: string) {
     const sent = await transport.sendChatMessage(chatInstruction);
+    state.liveToast = 'Methodology locked & exported';
     if (sent) {
       state.statusNote = 'Locked methodology & sent multi-page build mandate to chat.';
     } else {
       state.pendingLockChatText = chatInstruction;
-      state.statusNote = `Locked to ${designMdPath || 'DESIGN.md'}. Copy prompt below to build.`;
+      state.statusNote = `Saved ${designMdPath || 'DESIGN.md'} & tokens.css. Copy build prompt below.`;
     }
     renderDrawerOnly();
+  }
+
+  function extractFrameInner(fullHtml: string): string | null {
+    const startTag = '<!--DC_FRAME_START-->';
+    const endTag = '<!--DC_FRAME_END-->';
+    const s = fullHtml.indexOf(startTag);
+    const e = fullHtml.indexOf(endTag);
+    if (s < 0 || e <= s) return null;
+    return fullHtml.slice(s + startTag.length, e);
+  }
+
+  function ensureShellMounted() {
+    let shell = root.querySelector<HTMLElement>('.studio-shell');
+    if (!shell) {
+      root.innerHTML = '';
+      shell = document.createElement('div');
+      shell.className = 'studio-shell';
+      shell.innerHTML = `
+        <header class="studio-topbar" id="dc-topbar"></header>
+        <div class="studio-workspace" id="dc-workspace">
+          <div class="studio-stage-col">
+            <div id="dc-focus-bar-slot"></div>
+            <div class="stage-viewport" id="dc-stage-vp"></div>
+          </div>
+          <aside class="studio-drawer" id="dc-drawer"></aside>
+        </div>
+      `;
+      root.appendChild(shell);
+    }
+    return shell;
   }
 
   function render() {
@@ -183,76 +307,118 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
       return;
     }
 
+    const shell = ensureShellMounted();
+    const prevDrawer = shell.querySelector<HTMLElement>('#dc-drawer');
+    const savedDrawerScroll = prevDrawer ? prevDrawer.scrollTop : 0;
+
     const opt = activeOption();
     ensureSelectedSection();
+    const isCompare = state.viewMode === 'compare';
+    const effectiveDrawerOpen = !isCompare && state.drawerOpen;
     const pages = opt.pages || [opt.page];
     const existingRoutes = new Set(pages.map((p: any) => p.route));
-    const suggestedNextPages = (opt.inferredSiteMap || []).filter((r: any) => !existingRoutes.has(r.route));
+    const suggestedNextPages = (opt.inferredSiteMap || []).filter(
+      (r: any) => !existingRoutes.has(r.route)
+    );
+    const briefVal = state.draftBrief !== null ? state.draftBrief : state.session.brief;
 
-    const shell = document.createElement('div');
-    shell.className = 'studio-shell';
-    shell.innerHTML = `
-      <header class="studio-topbar">
-        <form class="brief-form" id="dc-brief-form">
-          <input class="text-input" id="dc-brief-input" type="text" value="${esc(state.session.brief)}" placeholder="Enter raw product or page idea..." aria-label="Raw product brief" />
-          <button class="btn" type="submit">Generate 3</button>
-        </form>
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-          <button class="btn" id="btn-compare" data-active="${state.viewMode === 'compare'}">Compare 3</button>
-          <button class="btn" id="btn-focus" data-active="${state.viewMode === 'focus'}">Focus Stage</button>
-          <button class="btn" id="btn-wireframe" data-active="${Boolean(opt.page.grid.showWireframeOverlay)}">Wireframe Grid</button>
-          ${state.previewUrl ? `<button class="btn" id="btn-popout">Pop Out</button>` : ''}
-          <button class="btn" id="btn-drawer" data-active="${state.drawerOpen}">Studio</button>
-        </div>
-      </header>
-      <div class="page-subbar">
-        <div class="page-tabs">
-          <span class="studio-badge">Site Pages (Shared Methodology, Distinct Layouts):</span>
-          ${pages
-            .map(
-              (pg: any) => `<button class="btn" data-switch-page="${esc(pg.pageId)}" data-active="${pg.pageId === opt.page.pageId}">${esc(pg.route)} · ${esc(pg.title)}</button>`
-            )
-            .join('')}
-          ${suggestedNextPages
-            .slice(0, 2)
-            .map(
-              (sp: any) => `<button class="btn" data-add-page-route="${esc(sp.route)}" data-add-page-title="${esc(sp.title || sp.role)}" title="${esc(sp.compositionNote)}">+ ${esc(sp.route)}</button>`
-            )
-            .join('')}
-        </div>
+    const topbar = shell.querySelector<HTMLElement>('#dc-topbar')!;
+    topbar.innerHTML = `
+      <form class="brief-form" id="dc-brief-form">
+        <input class="text-input" id="dc-brief-input" type="text" value="${esc(briefVal)}" placeholder="Describe your app or website idea..." aria-label="Raw product brief" />
+        <button class="btn btn-accent" type="submit">Generate 3</button>
+      </form>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         ${
-          state.contrast
-            ? `<span class="studio-badge">Contrast ${state.contrast.bodyRatio}:1 · CTA ${state.contrast.ctaRatio}:1 (${esc(state.contrast.grade)})</span>`
+          state.liveToast
+            ? `<span class="live-toast-pill" title="${esc(state.liveToast)}">${esc(state.liveToast)}</span>`
+            : ''
+        }
+        ${
+          isCompare
+            ? `<button class="btn" id="btn-focus">Customize Selected →</button>`
+            : `<button class="btn" id="btn-compare">← Compare All 3</button>`
+        }
+        <button class="btn" id="btn-wireframe" data-active="${Boolean(opt.page.grid.showWireframeOverlay)}">Wireframe Grid</button>
+        ${
+          transport.isMcpApp && state.previewUrl
+            ? `<button class="btn" id="btn-popout">Pop Out</button>`
+            : ''
+        }
+        ${
+          !isCompare
+            ? `<button class="btn" id="btn-drawer" data-active="${state.drawerOpen}">${state.drawerOpen ? 'Hide Panel' : 'Customize'}</button>`
             : ''
         }
       </div>
-      <div class="studio-workspace" data-drawer="${state.drawerOpen ? 'open' : 'closed'}">
-        <div class="studio-stage-col">
-          <div class="stage-viewport" id="dc-stage-vp"></div>
-          <div class="mentor-bar" id="dc-mentor-bar"></div>
-        </div>
-        <aside class="studio-drawer" id="dc-drawer"></aside>
-      </div>
     `;
 
-    root.innerHTML = '';
-    root.appendChild(shell);
+    const workspace = shell.querySelector<HTMLElement>('#dc-workspace')!;
+    workspace.setAttribute('data-drawer', effectiveDrawerOpen ? 'open' : 'closed');
 
+    const focusSlot = shell.querySelector<HTMLElement>('#dc-focus-bar-slot')!;
+    focusSlot.innerHTML = !isCompare
+      ? `<div class="focus-canvas-bar">
+          <nav class="proto-picker" aria-label="Switch direction">
+            ${state.session.options
+              .map(
+                (o: any, idx: number) =>
+                  `<button class="proto-picker-item" data-pick-opt="${esc(o.id)}" data-active="${o.id === opt.id}">${idx + 1}. ${esc(o.label)}</button>`
+              )
+              .join('')}
+          </nav>
+          <div class="page-tabs">
+            ${pages
+              .map(
+                (pg: any) =>
+                  `<button class="btn" style="height:26px;font-size:11.5px;" data-switch-page="${esc(pg.pageId)}" data-switch-route="${esc(pg.route)}" data-active="${pg.pageId === opt.page.pageId}">${esc(pg.route)} · ${esc(pg.title)}</button>`
+              )
+              .join('')}
+            ${suggestedNextPages
+              .slice(0, 2)
+              .map(
+                (sp: any) =>
+                  `<button class="btn" style="height:26px;font-size:11.5px;" data-add-page-route="${esc(sp.route)}" data-add-page-title="${esc(sp.title || sp.role)}" title="${esc(sp.compositionNote)}">+ ${esc(sp.route)}</button>`
+              )
+              .join('')}
+            ${
+              state.contrast
+                ? `<span class="studio-badge" title="Live WCAG Contrast">Contrast ${state.contrast.bodyRatio}:1 (${esc(state.contrast.grade)})</span>`
+                : ''
+            }
+          </div>
+        </div>`
+      : '';
+
+    const briefInput = shell.querySelector<HTMLInputElement>('#dc-brief-input');
+    briefInput?.addEventListener('input', () => {
+      state.draftBrief = briefInput.value;
+    });
     shell.querySelector('#dc-brief-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const val = (shell.querySelector('#dc-brief-input') as HTMLInputElement).value;
-      submitRawBrief(val);
+      submitRawBrief(briefInput?.value || '');
     });
     shell.querySelector('#btn-compare')?.addEventListener('click', () => {
       state.viewMode = 'compare';
+      state.liveToast = 'Comparing all 3 directions';
       render();
     });
     shell.querySelector('#btn-focus')?.addEventListener('click', () => {
       state.viewMode = 'focus';
+      state.drawerOpen = true;
+      state.liveToast = `Customizing ${opt.label}`;
       render();
     });
     shell.querySelector('#btn-wireframe')?.addEventListener('click', () => {
-      applyMutation('set-grid', { showWireframeOverlay: !opt.page.grid.showWireframeOverlay });
+      const nextWf = !opt.page.grid.showWireframeOverlay;
+      applyMutation(
+        'toggle-wireframe',
+        { showWireframeOverlay: nextWf },
+        {
+          keepCompareView: isCompare,
+          toast: nextWf ? 'Wireframe column guides ON' : 'Wireframe column guides OFF',
+        }
+      );
     });
     shell.querySelector('#btn-popout')?.addEventListener('click', () => {
       if (state.previewUrl) transport.openExternalPreview(state.previewUrl);
@@ -261,24 +427,40 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
       state.drawerOpen = !state.drawerOpen;
       render();
     });
+
+    shell.querySelectorAll<HTMLElement>('[data-pick-opt]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const oid = b.getAttribute('data-pick-opt');
+        const picked = state.session.options.find((x: any) => x.id === oid);
+        applyMutation(
+          'select-option',
+          { optionId: oid },
+          { toast: `Switched to ${picked?.label || oid}` }
+        );
+      });
+    });
     shell.querySelectorAll<HTMLElement>('[data-switch-page]').forEach((b) => {
       b.addEventListener('click', () =>
-        applyMutation('switch-page', { pageId: b.getAttribute('data-switch-page') })
+        applyMutation(
+          'switch-page',
+          { pageId: b.getAttribute('data-switch-page') },
+          { toast: `Page: ${b.getAttribute('data-switch-route') || b.textContent?.trim()}` }
+        )
       );
     });
     shell.querySelectorAll<HTMLElement>('[data-add-page-route]').forEach((b) => {
       b.addEventListener('click', () => {
-        state.viewMode = 'focus';
-        applyMutation('add-page', {
-          route: b.getAttribute('data-add-page-route'),
-          title: b.getAttribute('data-add-page-title'),
-        });
+        const route = b.getAttribute('data-add-page-route');
+        applyMutation(
+          'add-page',
+          { route, title: b.getAttribute('data-add-page-title') },
+          { toast: `Composed companion page ${route} with distinct layout` }
+        );
       });
     });
 
     renderStage();
-    renderMentor();
-    renderDrawerOnly();
+    renderDrawerOnly(savedDrawerScroll);
   }
 
   function renderStage() {
@@ -287,91 +469,129 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     const opt = activeOption();
 
     if (state.viewMode === 'compare') {
+      const intro = document.createElement('div');
+      intro.className = 'compare-intro';
+      intro.innerHTML = `
+        <div>
+          <strong style="font-size:14px;">Step 1: Choose a starting direction that feels right</strong>
+          <span style="color:var(--dc-host-fg-2);margin-left:8px;">Each direction combines a distinct navigation layout, page grid, font pairing, and color palette.</span>
+        </div>
+        <span class="studio-badge">Click any card to customize everything in Step 2</span>
+      `;
+
       const grid = document.createElement('div');
       grid.className = 'compare-grid';
       state.session.options.forEach((o: any, idx: number) => {
         const card = document.createElement('div');
         card.className = 'compare-card';
+        card.tabIndex = 0;
+        card.setAttribute('role', 'button');
         card.setAttribute('data-selected', String(o.id === opt.id));
         card.innerHTML = `
           <div class="compare-card-head">
-            <strong style="font-size:12px;">${idx + 1}. ${esc(o.label)}</strong>
-            <span class="studio-badge">Nav: ${esc(o.system.navigation.style)}</span>
+            <div>
+              <span class="kicker-label">Direction ${idx + 1}</span>
+              <div style="font-weight:600;font-size:13px;">${esc(o.label)}</div>
+            </div>
+            <span class="btn btn-accent" style="height:26px;font-size:11.5px;pointer-events:none;">Customize →</span>
           </div>
-          <div class="compare-iframe-box"><iframe sandbox="allow-scripts"></iframe></div>
+          <div class="compare-iframe-box"><iframe sandbox="allow-scripts" title="Preview ${idx + 1}"></iframe></div>
           <div class="compare-card-foot">
-            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <span class="studio-badge">Nav: ${esc(o.system.navigation.name)}</span>
               <span class="studio-badge">Grid: ${esc(o.page.grid.pattern)}</span>
               <span class="studio-badge">${esc(o.system.typography.name)}</span>
-              <span class="studio-badge">${esc(o.system.color.harmonyRule)}</span>
             </div>
             <div>${esc(o.whyItWorks?.[0] || '')}</div>
           </div>
         `;
         card.querySelector('iframe')!.srcdoc = o.html;
-        card.addEventListener('click', () => {
+        const choose = () => {
           state.viewMode = 'focus';
-          applyMutation('select-option', { optionId: o.id }, false);
+          state.drawerOpen = true;
+          applyMutation(
+            'select-option',
+            { optionId: o.id },
+            { toast: `Opened Direction ${idx + 1}: ${o.label}` }
+          );
+        };
+        card.addEventListener('click', choose);
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            choose();
+          }
         });
         grid.appendChild(card);
       });
+
       vp.innerHTML = '';
+      vp.appendChild(intro);
       vp.appendChild(grid);
+      return;
+    }
+
+    const shouldScrollSec = state.pendingScrollToSection;
+    state.pendingScrollToSection = false;
+
+    const alreadyMountedIframe = vp.querySelector<HTMLIFrameElement>('.preview-iframe');
+    const frameInnerHtml = extractFrameInner(opt.html);
+    if (alreadyMountedIframe?.contentWindow && frameInnerHtml !== null) {
+      alreadyMountedIframe.contentWindow.postMessage(
+        {
+          source: 'dc-studio',
+          cssVars: state.cssVars,
+          wireframe: Boolean(opt.page.grid.showWireframeOverlay),
+          material: opt.system.brandStory.surfaceMaterial,
+          hasDock: opt.system.navigation.style === 'floating-dock',
+          gridPattern: opt.page.grid.pattern,
+          navStyle: opt.system.navigation.style,
+          latitude: opt.system.brandStory.artisticLatitude,
+          bleed: opt.page.grid.bleed,
+          frameInnerHtml,
+          selectedSectionId: state.selectedSectionId,
+          scrollIntoView: shouldScrollSec,
+        },
+        '*'
+      );
       return;
     }
 
     const wrap = document.createElement('div');
     wrap.className = 'preview-frame-wrap';
+    wrap.style.background = state.cssVars['--dc-canvas'] || 'var(--dc-host-bg)';
     const ifr = document.createElement('iframe');
     ifr.className = 'preview-iframe';
     ifr.setAttribute('sandbox', 'allow-scripts');
+    ifr.title = 'Live Interactive Design Canvas';
+    const scrollTarget = state.previewScrollY;
+
     ifr.srcdoc = opt.html;
     ifr.addEventListener('load', () => {
-      if (state.selectedSectionId && ifr.contentWindow) {
+      if (ifr.contentWindow) {
         ifr.contentWindow.postMessage(
-          { source: 'dc-studio', selectedSectionId: state.selectedSectionId },
+          {
+            source: 'dc-studio',
+            scrollY: shouldScrollSec ? 0 : scrollTarget,
+            selectedSectionId: state.selectedSectionId,
+            scrollIntoView: shouldScrollSec,
+          },
           '*'
         );
       }
     });
     wrap.appendChild(ifr);
 
-    const picker = document.createElement('nav');
-    picker.className = 'proto-picker';
-    state.session.options.forEach((o: any, idx: number) => {
-      const b = document.createElement('button');
-      b.className = 'proto-picker-item';
-      b.setAttribute('data-active', String(o.id === opt.id));
-      b.textContent = `${idx + 1}. ${o.label}`;
-      b.addEventListener('click', () => applyMutation('select-option', { optionId: o.id }));
-      picker.appendChild(b);
-    });
-    wrap.appendChild(picker);
-
     vp.innerHTML = '';
     vp.appendChild(wrap);
   }
 
-  function renderMentor() {
-    const bar = root.querySelector<HTMLElement>('#dc-mentor-bar');
-    if (!bar) return;
-    const opt = activeOption();
-    bar.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-        <strong style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:var(--dc-host-fg-3);">
-          Methodology · Nav: ${esc(opt.system.navigation.name)} · Grid: ${esc(opt.page.grid.pattern)} · Latitude: ${esc(opt.system.brandStory.artisticLatitude)}
-        </strong>
-        <span class="studio-badge">Click any section on the canvas to edit or prompt it</span>
-      </div>
-      <div style="color:var(--dc-host-fg-2);font-size:12px;">
-        ${(opt.whyItWorks || []).map((l: string) => `<div>• ${esc(l)}</div>`).join('')}
-      </div>
-    `;
-  }
-
-  function renderDrawerOnly() {
+  function renderDrawerOnly(restoreScrollTop?: number) {
     const drawer = root.querySelector<HTMLElement>('#dc-drawer');
-    if (!drawer || !state.session || !state.catalogs) return;
+    if (!drawer || !state.session || !state.catalogs || state.viewMode === 'compare') return;
+
+    const scrollToRestore =
+      typeof restoreScrollTop === 'number' ? restoreScrollTop : drawer.scrollTop;
 
     const opt = activeOption();
     const sec = ensureSelectedSection();
@@ -381,64 +601,82 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
 
     let html = '';
 
-    // Always-available Selected Section + Prompt Inspector
+    // 1. Selected Section Contextual Editor (Click any block on the canvas!)
     if (sec) {
+      const sections = opt.page.sections || [];
+      const secIdx = sections.findIndex((s: any) => s.id === sec.id);
+      const spec = cats.sectionCatalog.find((c: any) => c.kind === sec.kind);
+      const variants: string[] = spec?.variants || [sec.variant];
+      const varPos = Math.max(0, variants.indexOf(sec.variant)) + 1;
+
       html += `
         <div class="section-inspector-box">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong style="font-size:11.5px;">Section: ${esc(sec.label)}</strong>
-            <span class="studio-badge">${esc(sec.variant)}</span>
+            <div>
+              <div class="kicker-label">Selected Block on Canvas (${secIdx + 1} of ${sections.length})</div>
+              <strong style="font-size:12.5px;">${esc(sec.label)}</strong>
+            </div>
+            <span class="studio-badge">Style ${varPos}/${variants.length}: ${esc(sec.variant)}</span>
           </div>
-          <div style="display:flex;gap:4px;flex-wrap:wrap;">
-            <button class="btn" id="sec-variant">Swap Variant</button>
-            <button class="btn" id="sec-up" title="Move section up">↑</button>
-            <button class="btn" id="sec-down" title="Move section down">↓</button>
-            <button class="btn" id="sec-del" title="Remove section">Delete</button>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn btn-accent" id="sec-variant" style="flex:1;" title="Cycle through curated layouts for this block">Next Block Layout (${varPos}/${variants.length}) ↻</button>
+            <button class="btn" id="sec-up" title="Move block up" ${secIdx <= 0 ? 'disabled' : ''}>↑</button>
+            <button class="btn" id="sec-down" title="Move block down" ${secIdx >= sections.length - 1 ? 'disabled' : ''}>↓</button>
+            <button class="btn" id="sec-del" title="Remove block" ${sections.length <= 1 ? 'disabled' : ''}>Delete</button>
           </div>
           <form id="sec-prompt-form" style="display:flex;gap:5px;">
-            <input class="text-input" id="sec-prompt-input" type="text" placeholder="Prompt this section (e.g. floating dock, add comparison)..." aria-label="Prompt this section" />
-            <button class="btn" type="submit">Prompt</button>
+            <input class="text-input" id="sec-prompt-input" type="text" value="${esc(state.draftSectionPrompt)}" placeholder="Ask to change this block (e.g. add comparison, dark mode)..." aria-label="Prompt this section" />
+            <button class="btn" type="submit">Apply</button>
           </form>
         </div>
       `;
     }
 
-    // 4 Discipline Pillars
+    // 2. Four Progressive Design Steps + Presets / Customise Switch
     html += `
-      <div class="pillar-tabs" role="tablist">
-        <button class="seg-btn" data-pillar="layout" data-selected="${pKey === 'layout'}">1. Wireframe</button>
-        <button class="seg-btn" data-pillar="typography" data-selected="${pKey === 'typography'}">2. Typography</button>
-        <button class="seg-btn" data-pillar="color" data-selected="${pKey === 'color'}">3. Color Theory</button>
-        <button class="seg-btn" data-pillar="brand" data-selected="${pKey === 'brand'}">4. Brand & Story</button>
+      <div>
+        <div class="kicker-label" style="margin-bottom:5px;">Step 2: Refine Design System</div>
+        <div class="pillar-tabs" role="tablist">
+          <button class="seg-btn" data-pillar="layout" data-selected="${pKey === 'layout'}">1. Layout</button>
+          <button class="seg-btn" data-pillar="typography" data-selected="${pKey === 'typography'}">2. Type</button>
+          <button class="seg-btn" data-pillar="color" data-selected="${pKey === 'color'}">3. Color</button>
+          <button class="seg-btn" data-pillar="brand" data-selected="${pKey === 'brand'}">4. Brand</button>
+        </div>
       </div>
       <div class="mode-switch">
-        <button class="seg-btn" data-submode="preset" data-selected="${subMode === 'preset'}">Preset</button>
-        <button class="seg-btn" data-submode="customise" data-selected="${subMode === 'customise'}">Customise</button>
+        <button class="seg-btn" data-submode="preset" data-selected="${subMode === 'preset'}">Curated Presets</button>
+        <button class="seg-btn" data-submode="customise" data-selected="${subMode === 'customise'}">Customise Dials</button>
       </div>
     `;
 
     if (pKey === 'layout') {
       if (subMode === 'preset') {
         html += `
-          <div class="field-label"><span>Navigation Choreography (No Static Top-Tab Rut)</span></div>
-          <div class="preset-scroll" style="max-height:150px;">
+          <div class="field-label"><span>Navigation Choreography</span><span class="kicker-label">7 Styles</span></div>
+          <div class="preset-list">
             ${cats.navigationPresets
               .map(
                 (n: any) => `
-              <button class="preset-card" data-nav-preset="${esc(n.id)}" data-selected="${opt.system.navigation.style === n.style}">
-                <div style="display:flex;justify-content:space-between;"><strong>${esc(n.name)}</strong><span class="studio-badge">${esc(n.placement)}</span></div>
+              <button class="preset-card" data-nav-preset="${esc(n.id)}" data-nav-name="${esc(n.name)}" data-selected="${opt.system.navigation.style === n.style}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong>${esc(n.name)}</strong>
+                  <span class="studio-badge">${esc(n.placement)}</span>
+                </div>
                 <div class="preset-note">${esc(n.whyItWorks)}</div>
               </button>`
               )
               .join('')}
           </div>
-          <div class="field-label"><span>Page Grid & Spatial Wireframe</span></div>
-          <div class="preset-scroll" style="max-height:145px;">
+          <div class="field-label" style="margin-top:4px;"><span>Page Grid & Spatial Wireframe</span><span class="kicker-label">6 Grids</span></div>
+          <div class="preset-list">
             ${cats.gridPresets
               .map(
                 (g: any) => `
-              <button class="preset-card" data-grid-preset="${esc(g.id)}" data-selected="${opt.page.grid.pattern === g.pattern}">
-                <div style="display:flex;justify-content:space-between;"><strong>${esc(g.name)}</strong><span class="studio-badge">${esc(g.spacingRhythm)}</span></div>
+              <button class="preset-card" data-grid-preset="${esc(g.id)}" data-grid-name="${esc(g.name)}" data-selected="${opt.page.grid.presetId === g.id || (opt.page.grid.presetId !== 'custom' && opt.page.grid.pattern === g.pattern)}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong>${esc(g.name)}</strong>
+                  <span class="studio-badge">${esc(g.spacingRhythm)}</span>
+                </div>
                 <div class="preset-note">${esc(g.whyItWorks)}</div>
               </button>`
               )
@@ -448,8 +686,8 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
       } else {
         html += `
           <div class="field-row">
-            <div class="field-label"><span>Page Sections (Click to Focus)</span><span>${opt.page.sections.length} blocks</span></div>
-            <div class="preset-scroll" style="max-height:155px;">
+            <div class="field-label"><span>Page Outline (Click to Jump & Edit)</span><span>${opt.page.sections.length} blocks</span></div>
+            <div class="preset-list">
               ${opt.page.sections
                 .map(
                   (s: any, i: number) => `
@@ -462,47 +700,53 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
             </div>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Add Functional Section After Selected</span></div>
-            <div style="display:flex;gap:5px;">
+            <div class="field-label"><span>Insert New Functional Block After Selected</span></div>
+            <div style="display:flex;gap:6px;">
               <select class="select-input" id="sel-add-sec">
                 ${cats.sectionCatalog
                   .filter((c: any) => c.kind !== 'navigation')
                   .map(
-                    (c: any) => `<option value="${esc(c.kind)}" ${c.kind === state.addSectionKind ? 'selected' : ''}>${esc(c.label)}</option>`
+                    (c: any) =>
+                      `<option value="${esc(c.kind)}" ${c.kind === state.addSectionKind ? 'selected' : ''}>${esc(c.label)}</option>`
                   )
                   .join('')}
               </select>
-              <button class="btn" id="btn-add-sec">+ Add</button>
+              <button class="btn btn-accent" id="btn-add-sec">+ Add</button>
             </div>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Spacing Rhythm</span><span>${esc(opt.page.grid.spacingRhythm)}</span></div>
+            <div class="field-label"><span>Breathing Room (Whitespace)</span><span>${esc(opt.page.grid.spacingRhythm)}</span></div>
             <div class="pillar-tabs">
               ${['compact', 'balanced', 'airy', 'gallery']
                 .map(
-                  (r) => `<button class="seg-btn" data-grid-rhythm="${r}" data-selected="${opt.page.grid.spacingRhythm === r}">${r}</button>`
+                  (r) =>
+                    `<button class="seg-btn" data-grid-rhythm="${r}" data-selected="${opt.page.grid.spacingRhythm === r}">${r}</button>`
                 )
                 .join('')}
             </div>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Gutter Width</span><span>${opt.page.grid.gutterPx}px</span></div>
-            <input type="range" min="0" max="40" step="4" value="${opt.page.grid.gutterPx}" id="rng-gutter" />
+            <div class="field-label"><span>Column Gutter Spacing</span><span id="lbl-gutter">${opt.page.grid.gutterPx}px</span></div>
+            <input type="range" min="0" max="44" step="4" value="${opt.page.grid.gutterPx}" id="rng-gutter" />
           </div>
         `;
       }
     } else if (pKey === 'typography') {
       const t = opt.system.typography;
+      html += `<div class="field-label"><span>Typography & Reading Scale</span><span>${esc(t.name)}</span></div>`;
       if (subMode === 'preset') {
         html += `
-          <div class="preset-scroll">
+          <div class="preset-list">
             ${cats.typographyPresets
               .map(
                 (tp: any) => `
-              <button class="preset-card" data-typo-preset="${esc(tp.id)}" data-selected="${t.presetId === tp.id}">
-                <div style="display:flex;justify-content:space-between;align-items:baseline;">
-                  <strong style="font-family:${esc(tp.fontDisplay)};font-size:15px;">${esc(tp.name)}</strong>
-                  <span class="studio-badge">×${tp.scaleRatio} · ${tp.measureCh}ch</span>
+              <button class="preset-card" data-typo-preset="${esc(tp.id)}" data-typo-name="${esc(tp.name)}" data-selected="${t.presetId === tp.id}">
+                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+                  <div style="display:flex;align-items:baseline;gap:8px;">
+                    <span style="font-family:${esc(tp.fontDisplay)};font-size:20px;font-weight:${esc(tp.headingWeight)};line-height:1;">Aa</span>
+                    <strong style="font-family:${esc(tp.fontDisplay)};font-size:14.5px;">${esc(tp.name)}</strong>
+                  </div>
+                  <span class="studio-badge">×${tp.scaleRatio}</span>
                 </div>
                 <div class="preset-note">${esc(tp.whyItWorks)}</div>
               </button>`
@@ -511,59 +755,75 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
           </div>
         `;
       } else {
+        const closestScale = cats.scaleRatios.reduce((best: any, cur: any) =>
+          Math.abs(cur.ratio - Number(t.scaleRatio)) < Math.abs(best.ratio - Number(t.scaleRatio))
+            ? cur
+            : best
+        );
         html += `
           <div class="field-row">
-            <div class="field-label"><span>Display / Heading Font</span></div>
+            <div class="field-label"><span>Heading / Display Font</span></div>
             <select class="select-input" id="sel-font-display">
               ${cats.displayFonts
                 .map(
-                  (f: any) => `<option value="${esc(f.stack)}" ${t.fontDisplay === f.stack ? 'selected' : ''}>${esc(f.label)}</option>`
+                  (f: any) =>
+                    `<option value="${esc(f.stack)}" ${t.fontDisplay === f.stack ? 'selected' : ''}>${esc(f.label)}</option>`
                 )
                 .join('')}
             </select>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Body Font</span></div>
+            <div class="field-label"><span>Body Reading Font</span></div>
             <select class="select-input" id="sel-font-body">
               ${cats.bodyFonts
                 .map(
-                  (f: any) => `<option value="${esc(f.stack)}" ${t.fontBody === f.stack ? 'selected' : ''}>${esc(f.label)}</option>`
+                  (f: any) =>
+                    `<option value="${esc(f.stack)}" ${t.fontBody === f.stack ? 'selected' : ''}>${esc(f.label)}</option>`
                 )
                 .join('')}
             </select>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Modular Scale Ratio</span><span>×${t.scaleRatio}</span></div>
+            <div class="field-label"><span>Headline Size Jump (Scale Ratio)</span><span>×${t.scaleRatio}</span></div>
             <select class="select-input" id="sel-scale-ratio">
               ${cats.scaleRatios
                 .map(
-                  (sr: any) => `<option value="${sr.ratio}" ${Math.abs(Number(t.scaleRatio) - sr.ratio) < 0.03 ? 'selected' : ''}>${esc(sr.label)}</option>`
+                  (sr: any) =>
+                    `<option value="${sr.ratio}" ${sr.ratio === closestScale.ratio ? 'selected' : ''}>${esc(sr.label)}</option>`
                 )
                 .join('')}
             </select>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Body Line-Height (Leading)</span><span>${t.leadingBody}</span></div>
-            <input type="range" min="1.35" max="1.75" step="0.05" value="${t.leadingBody}" id="rng-leading" />
+            <div class="field-label"><span>Paragraph Line Spacing</span><span id="lbl-leading">${t.leadingBody}</span></div>
+            <input type="range" min="1.35" max="1.8" step="0.05" value="${t.leadingBody}" id="rng-leading" />
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Reading Measure</span><span>${t.measureCh}ch</span></div>
-            <input type="range" min="48" max="76" step="2" value="${t.measureCh}" id="rng-measure" />
+            <div class="field-label"><span>Paragraph Width (Measure)</span><span id="lbl-measure">${t.measureCh}ch</span></div>
+            <input type="range" min="46" max="78" step="2" value="${t.measureCh}" id="rng-measure" />
           </div>
         `;
       }
     } else if (pKey === 'color') {
       const c = opt.system.color;
+      html += `<div class="field-label"><span>Color Theory & 60-30-10 Balance</span><span>${esc(c.harmonyRule)}</span></div>`;
       if (subMode === 'preset') {
         html += `
-          <div class="preset-scroll">
+          <div class="preset-list">
             ${cats.colorPresets
               .map(
                 (cp: any) => `
-              <button class="preset-card" data-color-preset="${esc(cp.id)}" data-selected="${c.presetId === cp.id}">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <strong>${esc(cp.name)}</strong>
-                  <span class="studio-badge">${esc(cp.polarity)} · ${esc(cp.harmonyRule)}</span>
+              <button class="preset-card" data-color-preset="${esc(cp.id)}" data-color-name="${esc(cp.name)}" data-selected="${c.presetId === cp.id}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="swatch-strip">
+                      ${(cp.swatches || [])
+                        .map((hex: string) => `<span class="swatch-chip" style="background:${esc(hex)};"></span>`)
+                        .join('')}
+                    </span>
+                    <strong>${esc(cp.name)}</strong>
+                  </div>
+                  <span class="studio-badge">${esc(cp.polarity)}</span>
                 </div>
                 <div class="preset-note">${esc(cp.whyItWorks)}</div>
               </button>`
@@ -572,61 +832,71 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
           </div>
         `;
       } else {
+        const accentPct = Number(c.accentWeightPct ?? 10);
         html += `
-          <div class="swatch-strip">
-            <span class="swatch-chip" style="background:${esc(state.cssVars['--dc-canvas'])}" title="60% Dominant Canvas"></span>
-            <span class="swatch-chip" style="background:${esc(state.cssVars['--dc-surface-1'])}" title="30% Secondary Surface"></span>
-            <span class="swatch-chip" style="background:${esc(state.cssVars['--dc-accent'])}" title="10% Primary Accent"></span>
-            <span class="swatch-chip" style="background:${esc(state.cssVars['--dc-accent-2'])}" title="Harmony Secondary"></span>
-            <span class="studio-badge">${state.contrast ? `${state.contrast.bodyRatio}:1 Body · ${state.contrast.ctaRatio}:1 CTA` : 'WCAG AA'}</span>
+          <div class="color-budget-bar" title="60-30-10 Perceptual Color Balance">
+            <div style="flex:6;background:${esc(state.cssVars['--dc-canvas'])};color:${esc(state.cssVars['--dc-ink'])};display:flex;align-items:center;padding-left:8px;">60% Canvas</div>
+            <div style="flex:3;background:${esc(state.cssVars['--dc-surface-1'])};color:${esc(state.cssVars['--dc-ink'])};display:flex;align-items:center;padding-left:6px;">30% Card</div>
+            <div style="flex:1.4;background:${esc(state.cssVars['--dc-accent'])};color:${esc(state.cssVars['--dc-accent-fg'])};display:flex;align-items:center;justify-content:center;">${accentPct}%</div>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Polarity</span></div>
+            <div class="field-label"><span>Surface Mode</span><span>${state.contrast ? `${state.contrast.bodyRatio}:1 · CTA ${state.contrast.ctaRatio}:1` : ''}</span></div>
             <div class="mode-switch">
-              <button class="seg-btn" data-polarity="light" data-selected="${c.polarity === 'light'}">Light Surface</button>
-              <button class="seg-btn" data-polarity="dark" data-selected="${c.polarity === 'dark'}">Dark Surface</button>
+              <button class="seg-btn" data-polarity="light" data-selected="${c.polarity === 'light'}">Light Mode</button>
+              <button class="seg-btn" data-polarity="dark" data-selected="${c.polarity === 'dark'}">Dark Mode</button>
             </div>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Color Harmony Rule</span></div>
+            <div class="field-label"><span>Color Wheel Harmony</span></div>
             <select class="select-input" id="sel-harmony">
               ${cats.harmonyRules
                 .map(
-                  (hr: any) => `<option value="${esc(hr.id)}" ${c.harmonyRule === hr.id ? 'selected' : ''}>${esc(hr.label)}</option>`
+                  (hr: any) =>
+                    `<option value="${esc(hr.id)}" ${c.harmonyRule === hr.id ? 'selected' : ''}>${esc(hr.label)} - ${esc(hr.note)}</option>`
                 )
                 .join('')}
             </select>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Primary Hue Angle</span><span>${c.primaryHue} deg</span></div>
-            <input type="range" min="0" max="359" step="3" value="${c.primaryHue}" id="rng-hue" />
+            <div class="field-label"><span>Accent Color Hue</span><span id="lbl-hue">${c.primaryHue} deg</span></div>
+            <input type="range" class="hue-slider" min="0" max="359" step="2" value="${c.primaryHue}" id="rng-hue" />
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Chroma Saturation</span><span>${c.primaryChroma}</span></div>
-            <input type="range" min="0.03" max="0.24" step="0.01" value="${c.primaryChroma}" id="rng-chroma" />
+            <div class="field-label"><span>Color Vibrancy (Chroma)</span><span id="lbl-chroma">${c.primaryChroma}</span></div>
+            <input type="range" min="0.02" max="0.24" step="0.01" value="${c.primaryChroma}" id="rng-chroma" />
           </div>
           <div class="field-row">
-            <div class="field-label"><span>60% Neutral Surface Warmth</span></div>
+            <div class="field-label"><span>Background Neutral Warmth</span></div>
             <select class="select-input" id="sel-neutral">
               ${cats.neutralTints
                 .map(
-                  (nt: string) => `<option value="${esc(nt)}" ${c.neutralTint === nt ? 'selected' : ''}>${esc(nt)}</option>`
+                  (nt: string) =>
+                    `<option value="${esc(nt)}" ${c.neutralTint === nt ? 'selected' : ''}>${esc(nt)}</option>`
                 )
                 .join('')}
             </select>
+          </div>
+          <div class="field-row">
+            <div class="field-label"><span>Accent Restraint</span></div>
+            <div class="pillar-tabs" style="grid-template-columns:repeat(3,1fr);">
+              <button class="seg-btn" data-accent-pct="6" data-selected="${accentPct <= 8}">Strict (6%)</button>
+              <button class="seg-btn" data-accent-pct="10" data-selected="${accentPct > 8 && accentPct < 14}">Balanced (10%)</button>
+              <button class="seg-btn" data-accent-pct="16" data-selected="${accentPct >= 14}">Expressive (16%)</button>
+            </div>
           </div>
         `;
       }
     } else if (pKey === 'brand') {
       const b = opt.system.brandStory;
+      html += `<div class="field-label"><span>Brand & Storytelling Posture</span><span>${esc(b.voiceTone)}</span></div>`;
       if (subMode === 'preset') {
         html += `
-          <div class="preset-scroll" style="max-height:205px;">
+          <div class="preset-list">
             ${cats.brandStoryPresets
               .map(
                 (bp: any) => `
-              <button class="preset-card" data-brand-preset="${esc(bp.id)}" data-selected="${b.presetId === bp.id}">
-                <div style="display:flex;justify-content:space-between;">
+              <button class="preset-card" data-brand-preset="${esc(bp.id)}" data-brand-name="${esc(bp.name)}" data-selected="${b.presetId === bp.id}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                   <strong>${esc(bp.name)}</strong>
                   <span class="studio-badge">${esc(bp.artisticLatitude)}</span>
                 </div>
@@ -636,10 +906,11 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
               .join('')}
           </div>
           <div class="section-inspector-box">
-            <strong style="font-size:11px;">Autonomous Multi-Page Blueprint (AI extrapolates distinct page layouts):</strong>
+            <div class="kicker-label">Multi-Page Site Plan (AI builds distinct layouts per route)</div>
             ${(opt.inferredSiteMap || [])
               .map(
-                (r: any) => `<div class="preset-note"><strong>${esc(r.route)}</strong>: ${esc(r.compositionNote)}</div>`
+                (r: any) =>
+                  `<div class="preset-note"><strong>${esc(r.route)}</strong>: ${esc(r.compositionNote)}</div>`
               )
               .join('')}
           </div>
@@ -647,34 +918,51 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
       } else {
         html += `
           <div class="field-row">
-            <div class="field-label"><span>Artistic Latitude (AI Creative Freedom)</span></div>
+            <div class="field-label"><span>Artistic Freedom</span></div>
             <select class="select-input" id="sel-latitude">
               <option value="structured-craft" ${b.artisticLatitude === 'structured-craft' ? 'selected' : ''}>Structured Operational Craft</option>
               <option value="expressive-asymmetric" ${b.artisticLatitude === 'expressive-asymmetric' ? 'selected' : ''}>Expressive Asymmetric Editorial</option>
-              <option value="avant-garde-artistic" ${b.artisticLatitude === 'avant-garde-artistic' ? 'selected' : ''}>Avant-Garde Rule-Breaking Art</option>
+              <option value="avant-garde-artistic" ${b.artisticLatitude === 'avant-garde-artistic' ? 'selected' : ''}>Avant-Garde Poster Art</option>
             </select>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Surface Materiality</span></div>
+            <div class="field-label"><span>Card Surface Material</span></div>
             <select class="select-input" id="sel-material">
-              <option value="hairline-ink" ${b.surfaceMaterial === 'hairline-ink' ? 'selected' : ''}>1px Architectural Hairlines</option>
-              <option value="tonal-ground" ${b.surfaceMaterial === 'tonal-ground' ? 'selected' : ''}>Borderless Tonal Ground Shifts</option>
-              <option value="ambient-depth" ${b.surfaceMaterial === 'ambient-depth' ? 'selected' : ''}>Soft Ambient Elevation</option>
-              <option value="paper-grain" ${b.surfaceMaterial === 'paper-grain' ? 'selected' : ''}>Editorial Paper Texture</option>
+              <option value="hairline-ink" ${b.surfaceMaterial === 'hairline-ink' ? 'selected' : ''}>1px Crisp Architectural Borders</option>
+              <option value="tonal-ground" ${b.surfaceMaterial === 'tonal-ground' ? 'selected' : ''}>Borderless Soft Tonal Layers</option>
+              <option value="ambient-depth" ${b.surfaceMaterial === 'ambient-depth' ? 'selected' : ''}>Floating Studio Shadows</option>
+              <option value="paper-grain" ${b.surfaceMaterial === 'paper-grain' ? 'selected' : ''}>Tactile Editorial Paper Grain</option>
             </select>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Voice & Copy Posture</span></div>
+            <div class="field-label"><span>Copy & Storytelling Voice (Live Preview)</span></div>
             <select class="select-input" id="sel-voice">
-              <option value="bold-poetic" ${b.voiceTone === 'bold-poetic' ? 'selected' : ''}>Bold & Poetic</option>
-              <option value="candid-crafted" ${b.voiceTone === 'candid-crafted' ? 'selected' : ''}>Candid & Crafted</option>
-              <option value="warm-human" ${b.voiceTone === 'warm-human' ? 'selected' : ''}>Warm & Human</option>
-              <option value="technical-exact" ${b.voiceTone === 'technical-exact' ? 'selected' : ''}>Technical & Exact</option>
+              <option value="bold-poetic" ${b.voiceTone === 'bold-poetic' ? 'selected' : ''}>Bold & Poetic Manifesto</option>
+              <option value="candid-crafted" ${b.voiceTone === 'candid-crafted' ? 'selected' : ''}>Candid & Hype-Free</option>
+              <option value="warm-human" ${b.voiceTone === 'warm-human' ? 'selected' : ''}>Warm & Friendly Guide</option>
+              <option value="technical-exact" ${b.voiceTone === 'technical-exact' ? 'selected' : ''}>Technical & Deterministic</option>
             </select>
           </div>
           <div class="field-row">
-            <div class="field-label"><span>Corner Geometry</span><span>${b.cornerRadiusPx}px</span></div>
-            <input type="range" min="0" max="22" step="2" value="${b.cornerRadiusPx}" id="rng-radius" />
+            <div class="field-label"><span>Corner Roundness</span><span id="lbl-radius">${b.cornerRadiusPx}px</span></div>
+            <input type="range" min="0" max="24" step="2" value="${b.cornerRadiusPx}" id="rng-radius" />
+          </div>
+        `;
+      }
+
+      if (state.hardVetoes?.length > 0) {
+        html += `
+          <div class="section-inspector-box">
+            <div class="kicker-label">Learned Global Rules (Applied Across Projects)</div>
+            ${state.hardVetoes
+              .map(
+                (v: any) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;">
+                <span>${esc(v.label || v.rule || v.id)}</span>
+                <button class="btn" style="height:22px;padding:0 7px;font-size:10.5px;" data-remove-veto="${esc(v.id)}">Remove</button>
+              </div>`
+              )
+              .join('')}
           </div>
         `;
       }
@@ -683,10 +971,10 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     if (state.pendingVeto) {
       html += `
         <div class="section-inspector-box" style="border-color:var(--dc-host-accent);">
-          <strong style="font-size:11.5px;">Repeated instinct (3x): ${esc(state.pendingVeto.label)}</strong>
+          <strong style="font-size:12px;">Repeated preference (3x): ${esc(state.pendingVeto.label)}</strong>
           <div class="preset-note">${esc(state.pendingVeto.rule)}</div>
           <div style="display:flex;gap:6px;">
-            <button class="btn btn-primary" id="btn-veto-yes" style="flex:1;height:27px;">Ban Globally</button>
+            <button class="btn btn-accent" id="btn-veto-yes" style="flex:1;">Remember Globally</button>
             <button class="btn" id="btn-veto-no" style="flex:1;">This Project Only</button>
           </div>
         </div>
@@ -696,11 +984,11 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     html += `
       <div class="lock-footer">
         <button class="btn btn-primary" id="btn-lock" ${state.busy ? 'disabled' : ''}>
-          ${state.busy ? 'Working...' : 'Lock & Build Website Methodology'}
+          ${state.busy ? 'Working...' : 'Step 3: Lock & Build Design'}
         </button>
         ${
           !transport.canSendMessage && state.pendingLockChatText
-            ? `<button class="btn" id="btn-copy-lock">Copy Multi-Page Build Mandate</button>`
+            ? `<button class="btn btn-accent" id="btn-copy-lock">Copy Build Prompt for Agent</button>`
             : ''
         }
         ${state.statusNote ? `<div class="status-note">${esc(state.statusNote)}</div>` : ''}
@@ -708,136 +996,294 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     `;
 
     drawer.innerHTML = html;
-    bindDrawerEvents(drawer, sec);
+    drawer.scrollTop = scrollToRestore;
+    bindDrawerEvents(drawer, sec, opt);
   }
 
-  function bindDrawerEvents(drawer: HTMLElement, sec: any) {
+  function bindDrawerEvents(drawer: HTMLElement, sec: any, opt: any) {
     drawer.querySelector('#sec-variant')?.addEventListener('click', () => {
-      if (sec) applyMutation('cycle-section-variant', { sectionId: sec.id });
+      if (sec) {
+        applyMutation(
+          'cycle-section-variant',
+          { sectionId: sec.id },
+          { toast: `Switched layout for ${sec.label}`, scrollToSection: true }
+        );
+      }
     });
     drawer.querySelector('#sec-up')?.addEventListener('click', () => {
-      if (sec) applyMutation('move-section', { sectionId: sec.id, direction: 'up' });
+      if (sec) {
+        applyMutation(
+          'move-section',
+          { sectionId: sec.id, direction: 'up' },
+          { toast: `Moved ${sec.label} up`, scrollToSection: true }
+        );
+      }
     });
     drawer.querySelector('#sec-down')?.addEventListener('click', () => {
-      if (sec) applyMutation('move-section', { sectionId: sec.id, direction: 'down' });
+      if (sec) {
+        applyMutation(
+          'move-section',
+          { sectionId: sec.id, direction: 'down' },
+          { toast: `Moved ${sec.label} down`, scrollToSection: true }
+        );
+      }
     });
     drawer.querySelector('#sec-del')?.addEventListener('click', () => {
-      if (sec) applyMutation('delete-section', { sectionId: sec.id });
+      if (sec) {
+        const sections = opt.page.sections || [];
+        const idx = sections.findIndex((s: any) => s.id === sec.id);
+        const neighbor = sections[idx + 1] || sections[idx - 1];
+        state.selectedSectionId = neighbor?.id || null;
+        applyMutation('delete-section', { sectionId: sec.id }, { toast: `Removed ${sec.label}` });
+      }
+    });
+
+    const secPromptInput = drawer.querySelector<HTMLInputElement>('#sec-prompt-input');
+    secPromptInput?.addEventListener('input', () => {
+      state.draftSectionPrompt = secPromptInput.value;
     });
     drawer.querySelector('#sec-prompt-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const val = (drawer.querySelector('#sec-prompt-input') as HTMLInputElement).value;
-      submitSectionPrompt(val);
+      submitSectionPrompt(secPromptInput?.value || '');
     });
 
     drawer.querySelectorAll<HTMLElement>('[data-pillar]').forEach((b) => {
       b.addEventListener('click', () => {
         state.activePillar = b.getAttribute('data-pillar') as PillarKey;
-        renderDrawerOnly();
+        renderDrawerOnly(0);
       });
     });
     drawer.querySelectorAll<HTMLElement>('[data-submode]').forEach((b) => {
       b.addEventListener('click', () => {
         state.pillarModes[state.activePillar] = b.getAttribute('data-submode') as SubMode;
-        renderDrawerOnly();
+        renderDrawerOnly(0);
       });
     });
 
+    // 1. Layout events
     drawer.querySelectorAll<HTMLElement>('[data-nav-preset]').forEach((b) => {
       b.addEventListener('click', () =>
-        applyMutation('set-navigation', { presetId: b.getAttribute('data-nav-preset') }, false)
+        applyMutation(
+          'set-navigation',
+          { presetId: b.getAttribute('data-nav-preset') },
+          { toast: `Navigation: ${b.getAttribute('data-nav-name')}` }
+        )
       );
     });
     drawer.querySelectorAll<HTMLElement>('[data-grid-preset]').forEach((b) => {
       b.addEventListener('click', () =>
-        applyMutation('set-grid', { presetId: b.getAttribute('data-grid-preset') }, false)
+        applyMutation(
+          'set-grid',
+          { presetId: b.getAttribute('data-grid-preset') },
+          { toast: `Page Grid: ${b.getAttribute('data-grid-name')}` }
+        )
       );
     });
     drawer.querySelectorAll<HTMLElement>('[data-pick-sec]').forEach((el) => {
       el.addEventListener('click', () => {
         state.selectedSectionId = el.getAttribute('data-pick-sec');
-        state.viewMode = 'focus';
-        render();
+        postToPreviewIframe({ selectedSectionId: state.selectedSectionId, scrollIntoView: true });
+        renderDrawerOnly();
       });
     });
     drawer.querySelector('#sel-add-sec')?.addEventListener('change', (e) => {
       state.addSectionKind = (e.target as HTMLSelectElement).value;
     });
     drawer.querySelector('#btn-add-sec')?.addEventListener('click', () => {
-      applyMutation('add-section', {
-        kind: state.addSectionKind,
-        afterSectionId: sec?.id,
-      }, false);
-    });
-    drawer.querySelectorAll<HTMLElement>('[data-grid-rhythm]').forEach((b) => {
-      b.addEventListener('click', () =>
-        applyMutation('set-grid', { spacingRhythm: b.getAttribute('data-grid-rhythm') })
+      applyMutation(
+        'add-section',
+        { kind: state.addSectionKind, afterSectionId: sec?.id },
+        { toast: `Added new block to page`, scrollToSection: true }
       );
     });
-    drawer.querySelector('#rng-gutter')?.addEventListener('change', (e) => {
-      applyMutation('set-grid', { gutterPx: Number((e.target as HTMLInputElement).value) });
+    drawer.querySelectorAll<HTMLElement>('[data-grid-rhythm]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const rhythm = b.getAttribute('data-grid-rhythm');
+        applyMutation('set-grid', { spacingRhythm: rhythm }, { toast: `Breathing room: ${rhythm}` });
+      });
     });
 
+    const rngGutter = drawer.querySelector<HTMLInputElement>('#rng-gutter');
+    rngGutter?.addEventListener('input', () => {
+      const val = Number(rngGutter.value);
+      const lbl = drawer.querySelector('#lbl-gutter');
+      if (lbl) lbl.textContent = `${val}px`;
+      postToPreviewIframe({ cssVars: { ...state.cssVars, '--dc-gutter': `${val}px` } });
+    });
+    rngGutter?.addEventListener('change', () => {
+      const val = Number(rngGutter.value);
+      applyMutation('set-grid', { gutterPx: val }, { toast: `Column gutter: ${val}px` });
+    });
+
+    // 2. Typography events
     drawer.querySelectorAll<HTMLElement>('[data-typo-preset]').forEach((b) => {
       b.addEventListener('click', () =>
-        applyMutation('set-typography', { presetId: b.getAttribute('data-typo-preset') }, false)
+        applyMutation(
+          'set-typography',
+          { presetId: b.getAttribute('data-typo-preset') },
+          { toast: `Typography: ${b.getAttribute('data-typo-name')}` }
+        )
       );
     });
     drawer.querySelector('#sel-font-display')?.addEventListener('change', (e) => {
-      applyMutation('set-typography', { fontDisplay: (e.target as HTMLSelectElement).value });
+      const sel = e.target as HTMLSelectElement;
+      const label = sel.options[sel.selectedIndex]?.text || 'Custom Display';
+      applyMutation('set-typography', { fontDisplay: sel.value }, { toast: `Heading font: ${label}` });
     });
     drawer.querySelector('#sel-font-body')?.addEventListener('change', (e) => {
-      applyMutation('set-typography', { fontBody: (e.target as HTMLSelectElement).value });
+      const sel = e.target as HTMLSelectElement;
+      const label = sel.options[sel.selectedIndex]?.text || 'Custom Body';
+      applyMutation('set-typography', { fontBody: sel.value }, { toast: `Body font: ${label}` });
     });
     drawer.querySelector('#sel-scale-ratio')?.addEventListener('change', (e) => {
-      applyMutation('set-typography', { scaleRatio: Number((e.target as HTMLSelectElement).value) });
-    });
-    drawer.querySelector('#rng-leading')?.addEventListener('change', (e) => {
-      applyMutation('set-typography', { leadingBody: Number((e.target as HTMLInputElement).value) });
-    });
-    drawer.querySelector('#rng-measure')?.addEventListener('change', (e) => {
-      applyMutation('set-typography', { measureCh: Number((e.target as HTMLInputElement).value) });
+      const val = Number((e.target as HTMLSelectElement).value);
+      applyMutation('set-typography', { scaleRatio: val }, { toast: `Type scale jump: x${val}` });
     });
 
+    const rngLeading = drawer.querySelector<HTMLInputElement>('#rng-leading');
+    rngLeading?.addEventListener('input', () => {
+      const val = rngLeading.value;
+      const lbl = drawer.querySelector('#lbl-leading');
+      if (lbl) lbl.textContent = val;
+      postToPreviewIframe({
+        cssVars: { ...state.cssVars, '--dc-leading-body': val, '--typeset-leading': val },
+      });
+    });
+    rngLeading?.addEventListener('change', () => {
+      const val = Number(rngLeading.value);
+      applyMutation('set-typography', { leadingBody: val }, { toast: `Line spacing: ${val}` });
+    });
+
+    const rngMeasure = drawer.querySelector<HTMLInputElement>('#rng-measure');
+    rngMeasure?.addEventListener('input', () => {
+      const val = rngMeasure.value;
+      const lbl = drawer.querySelector('#lbl-measure');
+      if (lbl) lbl.textContent = `${val}ch`;
+      postToPreviewIframe({ cssVars: { ...state.cssVars, '--typeset-measure': `${val}ch` } });
+    });
+    rngMeasure?.addEventListener('change', () => {
+      const val = Number(rngMeasure.value);
+      applyMutation('set-typography', { measureCh: val }, { toast: `Reading width: ${val}ch` });
+    });
+
+    // 3. Color Theory events
     drawer.querySelectorAll<HTMLElement>('[data-color-preset]').forEach((b) => {
       b.addEventListener('click', () =>
-        applyMutation('set-color', { presetId: b.getAttribute('data-color-preset') }, false)
+        applyMutation(
+          'set-color',
+          { presetId: b.getAttribute('data-color-preset') },
+          { toast: `Palette: ${b.getAttribute('data-color-name')}` }
+        )
       );
     });
     drawer.querySelectorAll<HTMLElement>('[data-polarity]').forEach((b) => {
-      b.addEventListener('click', () =>
-        applyMutation('set-color', { polarity: b.getAttribute('data-polarity') })
-      );
+      b.addEventListener('click', () => {
+        const pol = b.getAttribute('data-polarity');
+        applyMutation('set-color', { polarity: pol }, { toast: `Switched to ${pol} surface mode` });
+      });
     });
     drawer.querySelector('#sel-harmony')?.addEventListener('change', (e) => {
-      applyMutation('set-color', { harmonyRule: (e.target as HTMLSelectElement).value });
-    });
-    drawer.querySelector('#rng-hue')?.addEventListener('change', (e) => {
-      applyMutation('set-color', { primaryHue: Number((e.target as HTMLInputElement).value) });
-    });
-    drawer.querySelector('#rng-chroma')?.addEventListener('change', (e) => {
-      applyMutation('set-color', { primaryChroma: Number((e.target as HTMLInputElement).value) });
-    });
-    drawer.querySelector('#sel-neutral')?.addEventListener('change', (e) => {
-      applyMutation('set-color', { neutralTint: (e.target as HTMLSelectElement).value });
+      const val = (e.target as HTMLSelectElement).value;
+      applyMutation('set-color', { harmonyRule: val }, { toast: `Color harmony: ${val}` });
     });
 
+    const rngHue = drawer.querySelector<HTMLInputElement>('#rng-hue');
+    const rngChroma = drawer.querySelector<HTMLInputElement>('#rng-chroma');
+    const streamLiveAccent = () => {
+      const h = Number(rngHue?.value ?? opt.system.color.primaryHue);
+      const ch = Number(rngChroma?.value ?? opt.system.color.primaryChroma);
+      const isDark = opt.system.color.polarity === 'dark';
+      const liveAccent = clientOklchToHex(isDark ? 0.68 : 0.5, ch, h);
+      const liveSoft = clientOklchToHex(isDark ? 0.26 : 0.93, Math.min(0.05, ch * 0.35), h);
+      postToPreviewIframe({
+        cssVars: {
+          ...state.cssVars,
+          '--dc-accent': liveAccent,
+          '--dc-accent-soft': liveSoft,
+        },
+      });
+    };
+    rngHue?.addEventListener('input', () => {
+      const lbl = drawer.querySelector('#lbl-hue');
+      if (lbl) lbl.textContent = `${rngHue.value} deg`;
+      streamLiveAccent();
+    });
+    rngHue?.addEventListener('change', () => {
+      const val = Number(rngHue.value);
+      applyMutation('set-color', { primaryHue: val }, { toast: `Accent hue: ${val} deg` });
+    });
+    rngChroma?.addEventListener('input', () => {
+      const lbl = drawer.querySelector('#lbl-chroma');
+      if (lbl) lbl.textContent = rngChroma.value;
+      streamLiveAccent();
+    });
+    rngChroma?.addEventListener('change', () => {
+      const val = Number(rngChroma.value);
+      applyMutation('set-color', { primaryChroma: val }, { toast: `Color vibrancy: ${val}` });
+    });
+
+    drawer.querySelector('#sel-neutral')?.addEventListener('change', (e) => {
+      const val = (e.target as HTMLSelectElement).value;
+      applyMutation('set-color', { neutralTint: val }, { toast: `Background warmth: ${val}` });
+    });
+    drawer.querySelectorAll<HTMLElement>('[data-accent-pct]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const pct = Number(b.getAttribute('data-accent-pct'));
+        applyMutation('set-color', { accentWeightPct: pct }, { toast: `Accent budget: ${pct}%` });
+      });
+    });
+
+    // 4. Brand & Story events
     drawer.querySelectorAll<HTMLElement>('[data-brand-preset]').forEach((b) => {
       b.addEventListener('click', () =>
-        applyMutation('set-brand', { presetId: b.getAttribute('data-brand-preset') }, false)
+        applyMutation(
+          'set-brand',
+          { presetId: b.getAttribute('data-brand-preset') },
+          { toast: `Brand posture: ${b.getAttribute('data-brand-name')}` }
+        )
       );
     });
     drawer.querySelector('#sel-latitude')?.addEventListener('change', (e) => {
-      applyMutation('set-brand', { artisticLatitude: (e.target as HTMLSelectElement).value });
+      const val = (e.target as HTMLSelectElement).value;
+      applyMutation('set-brand', { artisticLatitude: val }, { toast: `Artistic freedom: ${val}` });
     });
     drawer.querySelector('#sel-material')?.addEventListener('change', (e) => {
-      applyMutation('set-brand', { surfaceMaterial: (e.target as HTMLSelectElement).value });
+      const val = (e.target as HTMLSelectElement).value;
+      applyMutation('set-brand', { surfaceMaterial: val }, { toast: `Surface material: ${val}` });
     });
     drawer.querySelector('#sel-voice')?.addEventListener('change', (e) => {
-      applyMutation('set-brand', { voiceTone: (e.target as HTMLSelectElement).value });
+      const val = (e.target as HTMLSelectElement).value;
+      applyMutation('set-brand', { voiceTone: val }, { toast: `Copy voice updated: ${val}` });
     });
-    drawer.querySelector('#rng-radius')?.addEventListener('change', (e) => {
-      applyMutation('set-brand', { cornerRadiusPx: Number((e.target as HTMLInputElement).value) });
+
+    const rngRadius = drawer.querySelector<HTMLInputElement>('#rng-radius');
+    rngRadius?.addEventListener('input', () => {
+      const rad = Number(rngRadius.value);
+      const lbl = drawer.querySelector('#lbl-radius');
+      if (lbl) lbl.textContent = `${rad}px`;
+      postToPreviewIframe({
+        cssVars: {
+          ...state.cssVars,
+          '--dc-radius-sm': `${Math.max(0, Math.round(rad * 0.65))}px`,
+          '--dc-radius-md': `${rad}px`,
+          '--dc-radius-lg': `${Math.round(rad * 1.5)}px`,
+        },
+      });
+    });
+    rngRadius?.addEventListener('change', () => {
+      const rad = Number(rngRadius.value);
+      applyMutation('set-brand', { cornerRadiusPx: rad }, { toast: `Corner roundness: ${rad}px` });
+    });
+
+    drawer.querySelectorAll<HTMLElement>('[data-remove-veto]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const ruleId = b.getAttribute('data-remove-veto');
+        if (!ruleId) return;
+        const res = await transport.removeVeto(ruleId);
+        state.hardVetoes = res?.hardVetoes || [];
+        state.liveToast = `Removed global rule: ${ruleId}`;
+        renderDrawerOnly();
+      });
     });
 
     drawer.querySelector('#btn-veto-yes')?.addEventListener('click', async () => {
@@ -845,7 +1291,8 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
       const ruleId = state.pendingVeto.ruleId;
       const chatText = state.pendingLockChatText;
       state.pendingVeto = null;
-      await transport.confirmVeto(ruleId, true);
+      const res = await transport.confirmVeto(ruleId, true);
+      state.hardVetoes = res?.hardVetoes || state.hardVetoes;
       await finalizeLockHandoff(chatText);
     });
     drawer.querySelector('#btn-veto-no')?.addEventListener('click', async () => {
@@ -861,7 +1308,7 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     drawer.querySelector('#btn-copy-lock')?.addEventListener('click', async () => {
       if (state.pendingLockChatText && navigator.clipboard) {
         await navigator.clipboard.writeText(state.pendingLockChatText);
-        state.statusNote = 'Copied Multi-Page Build Mandate to clipboard.';
+        state.statusNote = 'Copied build mandate to clipboard.';
         renderDrawerOnly();
       }
     });

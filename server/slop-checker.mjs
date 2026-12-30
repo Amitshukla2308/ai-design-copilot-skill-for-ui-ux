@@ -56,8 +56,6 @@ export function checkSlop({ targetPath, designMdPath, hardVetoes = [] } = {}) {
     const content = fs.readFileSync(filePath, 'utf8');
     const lines = content.split(/\r?\n/);
 
-    let shadowDepthInComponent = 0;
-
     lines.forEach((line, idx) => {
       const lineNo = idx + 1;
 
@@ -105,26 +103,30 @@ export function checkSlop({ targetPath, designMdPath, hardVetoes = [] } = {}) {
       }
 
       const shadowMatches = line.match(/\bshadow-(md|lg|xl|2xl)\b/g);
+      const cssBoxShadowMatch = line.match(/box-shadow:\s*([^;\}]+)/i);
+      const hasRealCssShadow =
+        cssBoxShadowMatch &&
+        !/^\s*(none|0(\s+0){2,3}\b|inset\b|var\(--dc-shadow)/i.test(cssBoxShadowMatch[1].trim());
+
       if (shadowMatches) {
-        shadowDepthInComponent += shadowMatches.length;
-        if (shadowMatches.length >= 2 || shadowDepthInComponent >= 3) {
+        if (shadowMatches.length >= 2 || /\bshadow-2xl\b/.test(line)) {
           findings.push({
             ruleId: 'nested-shadow-cards',
             severity: 'P1',
             file: filePath,
             line: lineNo,
-            message: 'Stacked or nested heavy drop-shadow containers detected; flatten hierarchy with hairlines or spacing.',
+            message: 'Stacked or excessive heavy drop-shadow utilities detected; flatten hierarchy with hairlines or spacing.',
           });
         }
-        if (vetoIds.has('no-drop-shadows')) {
-          findings.push({
-            ruleId: 'veto-no-drop-shadows',
-            severity: 'P1',
-            file: filePath,
-            line: lineNo,
-            message: 'Violates active hard veto (no-drop-shadows): replace drop shadow with 1px hairline border.',
-          });
-        }
+      }
+      if ((shadowMatches || hasRealCssShadow) && !isTokenFile && vetoIds.has('no-drop-shadows')) {
+        findings.push({
+          ruleId: 'veto-no-drop-shadows',
+          severity: 'P1',
+          file: filePath,
+          line: lineNo,
+          message: 'Violates active hard veto (no-drop-shadows): replace drop shadow with 1px hairline border.',
+        });
       }
 
       if (

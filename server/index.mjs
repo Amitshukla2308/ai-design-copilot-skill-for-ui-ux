@@ -8,7 +8,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerAppTool, registerAppResource, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
 
-import { COLOR_PRESETS, HARMONY_RULES, NEUTRAL_TINTS } from './color-theory.mjs';
+import { COLOR_PRESETS, HARMONY_RULES, NEUTRAL_TINTS, computeColorSystem } from './color-theory.mjs';
 import {
   TYPOGRAPHY_PRESETS,
   DISPLAY_FONTS,
@@ -154,7 +154,14 @@ export async function createStudioRuntime({
       bodyFonts: BODY_FONTS,
       monoFonts: MONO_FONTS,
       scaleRatios: SCALE_RATIOS,
-      colorPresets: COLOR_PRESETS,
+      colorPresets: COLOR_PRESETS.map((cp) => {
+        const { palette, contrast } = computeColorSystem(cp);
+        return {
+          ...cp,
+          swatches: [palette.canvas, palette.surface1, palette.accent, palette.accentSecondary],
+          contrastGrade: contrast.grade,
+        };
+      }),
       harmonyRules: HARMONY_RULES,
       neutralTints: Object.keys(NEUTRAL_TINTS),
       brandStoryPresets: BRAND_STORY_PRESETS,
@@ -162,11 +169,12 @@ export async function createStudioRuntime({
     };
   }
 
-  function buildBroadcastPayload(session) {
+  function buildBroadcastPayload(session, source = 'ui') {
     const opt = activeOpt(session);
     const { cssVars, colorSys, typoSys } = computeOptionCssVars(opt);
     return {
       type: 'state',
+      source,
       sessionId: session.sessionId,
       selectedOptionId: opt.id,
       activePageId: opt.page.pageId,
@@ -236,8 +244,9 @@ export async function createStudioRuntime({
       pageRoute = '/',
       options,
     } = {}) {
-      if (!brief && !title && !options && !sessionId && latestSessionId) {
-        const existing = readSession(latestSessionId);
+      const reopenId = sessionId || latestSessionId;
+      if (!brief && !title && !options && reopenId) {
+        const existing = readSession(reopenId);
         if (existing && Array.isArray(existing.options) && existing.options[0]?.system) {
           const info = runtime.getBridgeInfo();
           return {
@@ -258,6 +267,7 @@ export async function createStudioRuntime({
       const effectiveBrief = brief || title || 'Interactive Product Experience';
       const repoInfo = detectRepoMode(repoPath);
       const effectiveMode = mode || repoInfo.mode;
+      const ledger = loadLedger(dataDir);
 
       const resolvedOptions =
         Array.isArray(options) && options.length > 0 && options[0].system
@@ -267,6 +277,7 @@ export async function createStudioRuntime({
               projectType,
               pageRoute,
               pageTitle: title,
+              ledger,
             });
 
       const sid = sessionId || `dc-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
@@ -276,23 +287,25 @@ export async function createStudioRuntime({
         createdAt: new Date().toISOString(),
         title: title || effectiveBrief.slice(0, 56),
         brief: effectiveBrief,
-        projectType,
+        projectType: resolvedOptions[0]?.projectType || projectType,
         repoPath: repoPath || null,
         mode: effectiveMode,
         options: resolvedOptions,
         selectedOptionId: resolvedOptions[0].id,
-        initialSnapshot: {
+        initialSnapshot: resolvedOptions[0].initialSnapshot || {
           colorPresetId: resolvedOptions[0].system.color.presetId,
           navStyle: resolvedOptions[0].system.navigation.style,
           cornerRadiusPx: resolvedOptions[0].system.brandStory.cornerRadiusPx,
           surfaceMaterial: resolvedOptions[0].system.brandStory.surfaceMaterial,
+          accentWeightPct: resolvedOptions[0].system.color.accentWeightPct,
+          spacingRhythm: resolvedOptions[0].page.grid.spacingRhythm,
         },
         locked: false,
       };
 
       writeSession(session);
       if (bridge) {
-        bridge.broadcast(buildBroadcastPayload(session));
+        bridge.broadcast(buildBroadcastPayload(session, 'agent'));
       }
 
       const info = runtime.getBridgeInfo();
@@ -345,20 +358,40 @@ export async function createStudioRuntime({
     async appMutateBlueprint({ sessionId, optionId, action, payload = {} } = {}) {
       const session = readSession(sessionId);
       if (!session) throw new Error(`Session not found: ${sessionId}`);
+      let addedSectionId = null;
 
       if (action === 'select-option') {
         session.selectedOptionId = payload?.optionId || optionId || session.selectedOptionId;
+      } else if (action === 'toggle-wireframe') {
+        const currentOpt = activeOpt(session, optionId);
+        const nextWf =
+          typeof payload.showWireframeOverlay === 'boolean'
+            ? payload.showWireframeOverlay
+            : !currentOpt.page?.grid?.showWireframeOverlay;
+        session.options = session.options.map((o) => {
+          const copy = JSON.parse(JSON.stringify(o));
+          copy.page.grid.showWireframeOverlay = nextWf;
+          copy.pages = (copy.pages || [copy.page]).map((pg) => ({
+            ...pg,
+            grid: { ...pg.grid, showWireframeOverlay: nextWf },
+          }));
+          copy.html = renderBlueprintHtml(copy);
+          return copy;
+        });
       } else {
         const targetId = optionId || session.selectedOptionId;
         const idx = session.options.findIndex((o) => o.id === targetId);
         if (idx >= 0) {
-          session.options[idx] = mutateOptionBlueprint(session.options[idx], action, payload);
+          const mutated = mutateOptionBlueprint(session.options[idx], action, payload);
+          addedSectionId = mutated.lastAddedSectionId || null;
+          delete mutated.lastAddedSectionId;
+          session.options[idx] = mutated;
           session.selectedOptionId = session.options[idx].id;
         }
       }
 
       writeSession(session);
-      const broadcastPayload = buildBroadcastPayload(session);
+      const broadcastPayload = buildBroadcastPayload(session, 'ui');
       if (bridge) bridge.broadcast(broadcastPayload);
 
       const opt = activeOpt(session);
@@ -367,6 +400,7 @@ export async function createStudioRuntime({
         content: [{ type: 'text', text: `Applied ${action} on ${session.sessionId}` }],
         structuredContent: {
           session,
+          addedSectionId,
           cssVars,
           contrast: colorSys.contrast,
           scalePx: typoSys.scalePx,
@@ -387,15 +421,20 @@ export async function createStudioRuntime({
       if (!cleanPrompt) throw new Error('Prompt cannot be empty');
 
       if (scope === 'raw-brief') {
+        const ledger = loadLedger(dataDir);
         session.brief = cleanPrompt;
         session.title = cleanPrompt.slice(0, 56);
         session.options = synthesizeThreeOptionsFromBrief({
           brief: cleanPrompt,
-          projectType: session.projectType,
+          projectType: 'general',
+          ledger,
         });
+        session.projectType = session.options[0]?.projectType || 'general';
         session.selectedOptionId = session.options[0].id;
+        session.initialSnapshot = session.options[0].initialSnapshot || session.initialSnapshot;
+        session.locked = false;
         writeSession(session);
-        if (bridge) bridge.broadcast(buildBroadcastPayload(session));
+        if (bridge) bridge.broadcast(buildBroadcastPayload(session, 'ui'));
 
         const agentPrompt = `Regenerate Design Copilot Studio session "${session.sessionId}" for raw brief: "${cleanPrompt}". Compose 3 bespoke, artistic wireframe and navigation options via open_studio.`;
         const opt = activeOpt(session);
@@ -485,7 +524,7 @@ export async function createStudioRuntime({
       });
 
       writeSession(session);
-      const broadcastPayload = buildBroadcastPayload(session);
+      const broadcastPayload = buildBroadcastPayload(session, 'agent');
       if (bridge) bridge.broadcast(broadcastPayload);
 
       return {
@@ -512,10 +551,13 @@ export async function createStudioRuntime({
         hardVetoes: ledgerBefore.hardVetoes,
       });
 
+      const snap = selectedOpt.initialSnapshot || session.initialSnapshot || {};
       const startSurface =
-        session.initialSnapshot?.surfaceMaterial === 'ambient-depth'
+        snap.surfaceMaterial === 'ambient-depth'
           ? 'soft-shadows'
-          : 'subtle-contrast';
+          : snap.surfaceMaterial === 'hairline-ink'
+            ? 'flat-hairlines'
+            : 'subtle-contrast';
       const finalSurface =
         selectedOpt.system.brandStory.surfaceMaterial === 'hairline-ink'
           ? 'flat-hairlines'
@@ -523,36 +565,66 @@ export async function createStudioRuntime({
             ? 'soft-shadows'
             : 'subtle-contrast';
       const startCorner =
-        (session.initialSnapshot?.cornerRadiusPx ?? 14) >= 14 ? 'soft' : 'crisp';
+        (snap.cornerRadiusPx ?? 14) >= 14
+          ? 'soft'
+          : (snap.cornerRadiusPx ?? 6) <= 4
+            ? 'sharp'
+            : 'crisp';
       const finalCorner =
         selectedOpt.system.brandStory.cornerRadiusPx <= 4
           ? 'sharp'
           : selectedOpt.system.brandStory.cornerRadiusPx >= 14
             ? 'soft'
             : 'crisp';
+      const startAccent =
+        (snap.accentWeightPct ?? 10) <= 8
+          ? 'strict-signal'
+          : (snap.accentWeightPct ?? 10) >= 14
+            ? 'expressive'
+            : 'balanced';
+      const finalAccent =
+        selectedOpt.system.color.accentWeightPct <= 8
+          ? 'strict-signal'
+          : selectedOpt.system.color.accentWeightPct >= 14
+            ? 'expressive'
+            : 'balanced';
+      const startBreathing =
+        snap.spacingRhythm === 'compact'
+          ? 'dense'
+          : snap.spacingRhythm === 'airy' || snap.spacingRhythm === 'gallery'
+            ? 'airy'
+            : 'balanced';
+      const finalBreathing =
+        selectedOpt.page.grid.spacingRhythm === 'compact'
+          ? 'dense'
+          : selectedOpt.page.grid.spacingRhythm === 'airy' ||
+              selectedOpt.page.grid.spacingRhythm === 'gallery'
+            ? 'airy'
+            : 'balanced';
 
       const delta = computeTasteDelta({
         sessionId: session.sessionId,
         projectType: session.projectType,
         initialGrammar: {
-          id: session.initialSnapshot?.colorPresetId || 'initial',
+          id: snap.colorPresetId || 'initial',
           dialsDefault: {
             surfaceDepth: startSurface,
             cornerFeel: startCorner,
-            accentRestraint: 'balanced',
-            breathingRoom: 'balanced',
+            accentRestraint: startAccent,
+            breathingRoom: startBreathing,
           },
         },
         finalGrammarId: `${selectedOpt.system.color.harmonyRule}:${selectedOpt.system.navigation.style}`,
         finalDials: {
           surfaceDepth: finalSurface,
           cornerFeel: finalCorner,
-          accentRestraint:
-            selectedOpt.system.color.accentWeightPct <= 8 ? 'strict-signal' : 'balanced',
-          breathingRoom:
-            selectedOpt.page.grid.spacingRhythm === 'airy' ? 'airy' : 'balanced',
+          accentRestraint: finalAccent,
+          breathingRoom: finalBreathing,
         },
         selectedTopology: `${selectedOpt.page.grid.pattern}+${selectedOpt.system.navigation.style}`,
+        rejectedGrammars: session.options
+          .filter((o) => o.id !== selectedOpt.id)
+          .map((o) => `${o.system.color.harmonyRule}:${o.system.navigation.style}`),
       });
 
       const { ledger, pendingVetoCandidate } = recordLockOutcome({ dataDir, delta });
@@ -739,6 +811,8 @@ export function createMcpServer(runtime) {
         sectionId: z.string(),
         customHtml: z.string().optional().describe('Self-contained HTML fragment styled with var(--dc-*) tokens'),
         label: z.string().optional(),
+        variant: z.string().optional(),
+        props: z.record(z.any()).optional(),
         navStyle: z.string().optional(),
       },
     },

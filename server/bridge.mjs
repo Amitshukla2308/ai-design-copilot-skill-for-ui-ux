@@ -118,6 +118,7 @@ export async function startBridgeServer({ runtime, pluginRoot }) {
         '/api/prompt': (b) => runtime.appSubmitPrompt(b),
         '/api/lock': (b) => runtime.appLockDesign(b),
         '/api/veto': (b) => runtime.appConfirmVeto(b),
+        '/api/veto/remove': (b) => runtime.appRemoveVeto(b),
       };
 
       if (req.method === 'POST' && postRoutes[urlObj.pathname]) {
