@@ -23,8 +23,19 @@ import { learnFromUrl } from './url-learner.mjs';
 import { buildDefaultOptions } from './demo-templates.mjs';
 import { startBridgeServer } from './bridge.mjs';
 
+function findPluginRoot(startDir) {
+  let cur = startDir;
+  for (let i = 0; i < 4; i++) {
+    if (fs.existsSync(path.join(cur, 'plugin.json'))) return cur;
+    const parent = path.dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return path.resolve(startDir, '..');
+}
+
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_PLUGIN_ROOT = path.resolve(THIS_DIR, '..');
+const DEFAULT_PLUGIN_ROOT = findPluginRoot(THIS_DIR);
 export const APP_URI = 'ui://design-copilot/studio.html';
 
 function detectRepoMode(repoPath) {

@@ -2,7 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+function findPluginRoot(startDir) {
+  let cur = startDir;
+  for (let i = 0; i < 4; i++) {
+    if (fs.existsSync(path.join(cur, 'plugin.json'))) return cur;
+    const parent = path.dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return path.resolve(startDir, '..');
+}
+
+const ROOT = findPluginRoot(path.dirname(fileURLToPath(import.meta.url)));
 const DEFAULT_GRAMMARS_DIR = path.join(ROOT, 'skills/design-copilot/references/grammars');
 const DEFAULT_DATA_DIR = path.join(ROOT, 'skills/design-copilot/references/data');
 
