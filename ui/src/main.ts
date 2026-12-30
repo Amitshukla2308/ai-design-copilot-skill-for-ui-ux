@@ -22,6 +22,15 @@ async function bootHttpFallback(root: HTMLElement) {
   const key = params.get('key') || '';
   const q = key ? `?key=${encodeURIComponent(key)}` : '';
 
+  const postJson = async (path: string, body: any) => {
+    const res = await fetch(`${path}${q}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return res.json();
+  };
+
   const transport: StudioTransport = {
     isMcpApp: false,
     canSendMessage: false,
@@ -31,39 +40,12 @@ async function bootHttpFallback(root: HTMLElement) {
       const res = await fetch(`/api/session${q}${sidParam}`);
       return res.json();
     },
-    async updateDials(payload: any) {
-      const res = await fetch(`/api/update${q}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      return res.json();
-    },
-    async lockDesign(sessionId: string) {
-      const res = await fetch(`/api/lock${q}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId }),
-      });
-      return res.json();
-    },
-    async confirmVeto(ruleId: string, accept: boolean) {
-      const res = await fetch(`/api/veto${q}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ruleId, accept }),
-      });
-      return res.json();
-    },
-    async removeVeto(ruleId: string) {
-      const res = await fetch(`/api/veto${q}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ruleId, accept: false }),
-      });
-      return res.json();
-    },
-    async sendChatLockMessage() {
+    mutateBlueprint: (payload) => postJson('/api/mutate', payload),
+    submitPrompt: (payload) => postJson('/api/prompt', payload),
+    lockDesign: (sessionId) => postJson('/api/lock', { sessionId }),
+    confirmVeto: (ruleId, accept) => postJson('/api/veto', { ruleId, accept }),
+    removeVeto: (ruleId) => postJson('/api/veto', { ruleId, accept: false }),
+    async sendChatMessage() {
       return false;
     },
     async openExternalPreview(url: string) {
@@ -84,28 +66,21 @@ async function boot() {
     return;
   }
 
-  const app = new App({ name: 'Design Copilot', version: '0.1.0' }, {});
+  const app = new App({ name: 'Design Copilot', version: '0.2.0' }, {});
   let controller: ReturnType<typeof createStudioController> | null = null;
   let pendingSessionId: string | undefined;
 
   app.ontoolinput = ({ arguments: args }: any) => {
-    if (args?.sessionId) {
-      pendingSessionId = String(args.sessionId);
-    }
+    if (args?.sessionId) pendingSessionId = String(args.sessionId);
   };
 
   app.ontoolresult = (result: any) => {
     const sid = result?.structuredContent?.sessionId || pendingSessionId;
-    if (controller) {
-      controller.load(sid);
-    } else {
-      pendingSessionId = sid;
-    }
+    if (controller) controller.load(sid);
+    else pendingSessionId = sid;
   };
 
-  app.onhostcontextchanged = (ctx: any) => {
-    applyHostContext(ctx);
-  };
+  app.onhostcontextchanged = (ctx: any) => applyHostContext(ctx);
 
   await app.connect();
   applyHostContext(app.getHostContext());
@@ -122,9 +97,16 @@ async function boot() {
       });
       return res?.structuredContent;
     },
-    async updateDials(payload: any) {
+    async mutateBlueprint(payload: any) {
       const res: any = await app.callServerTool({
-        name: 'app_update_dials',
+        name: 'app_mutate_blueprint',
+        arguments: payload,
+      });
+      return res?.structuredContent;
+    },
+    async submitPrompt(payload: any) {
+      const res: any = await app.callServerTool({
+        name: 'app_submit_prompt',
         arguments: payload,
       });
       return res?.structuredContent;
@@ -150,14 +132,10 @@ async function boot() {
       });
       return res?.structuredContent;
     },
-    async sendChatLockMessage(text: string) {
+    async sendChatMessage(text: string) {
       if (!caps.message) {
         if (caps.updateModelContext) {
-          await app
-            .updateModelContext({
-              content: [{ type: 'text', text }],
-            })
-            .catch(() => {});
+          await app.updateModelContext({ content: [{ type: 'text', text }] }).catch(() => {});
         }
         return false;
       }

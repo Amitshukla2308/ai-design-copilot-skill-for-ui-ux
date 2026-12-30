@@ -28897,222 +28897,1573 @@ function N3(Z, $, J, X, V) {
   return Z.registerResource($, J, { mimeType: p, ...X }, V);
 }
 
-// server/grammars.mjs
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-function findPluginRoot(startDir) {
-  let cur = startDir;
-  for (let i = 0; i < 4; i++) {
-    if (fs.existsSync(path.join(cur, "plugin.json"))) return cur;
-    const parent = path.dirname(cur);
-    if (parent === cur) break;
-    cur = parent;
-  }
-  return path.resolve(startDir, "..");
+// server/color-theory.mjs
+function clamp(v2, min, max) {
+  return Math.max(min, Math.min(max, v2));
 }
-var ROOT = findPluginRoot(path.dirname(fileURLToPath(import.meta.url)));
-var DEFAULT_GRAMMARS_DIR = path.join(ROOT, "skills/design-copilot/references/grammars");
-var DEFAULT_DATA_DIR = path.join(ROOT, "skills/design-copilot/references/data");
-function parseSimpleCsv(csvText) {
-  const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (lines.length === 0) return [];
-  const headers = splitCsvRow(lines[0]);
-  return lines.slice(1).map((line) => {
-    const cols = splitCsvRow(line);
-    const obj = {};
-    headers.forEach((h2, idx) => {
-      obj[h2] = cols[idx] ?? "";
-    });
-    return obj;
+function wrapHue(h2) {
+  const mod = Number(h2 || 0) % 360;
+  return mod < 0 ? mod + 360 : mod;
+}
+function linearToSrgbChannel(c) {
+  const v2 = clamp(c, 0, 1);
+  return v2 <= 31308e-7 ? 12.92 * v2 : 1.055 * Math.pow(v2, 1 / 2.4) - 0.055;
+}
+function oklchToHex(L, C2, H2) {
+  const l = clamp(L, 0, 1);
+  const c = Math.max(0, C2);
+  const rad = wrapHue(H2) * Math.PI / 180;
+  const a = c * Math.cos(rad);
+  const b = c * Math.sin(rad);
+  const l_ = l + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = l - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = l - 0.0894841775 * a - 1.291485548 * b;
+  const l3 = l_ * l_ * l_;
+  const m3 = m_ * m_ * m_;
+  const s3 = s_ * s_ * s_;
+  const rLin = 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
+  const gLin = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
+  const bLin = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3;
+  const r2 = Math.round(linearToSrgbChannel(rLin) * 255);
+  const g = Math.round(linearToSrgbChannel(gLin) * 255);
+  const bl = Math.round(linearToSrgbChannel(bLin) * 255);
+  const toHex = (n) => clamp(n, 0, 255).toString(16).padStart(2, "0");
+  return `#${toHex(r2)}${toHex(g)}${toHex(bl)}`;
+}
+function hexToRgb(hex) {
+  const clean = String(hex).replace("#", "");
+  return {
+    r: parseInt(clean.slice(0, 2), 16) / 255,
+    g: parseInt(clean.slice(2, 4), 16) / 255,
+    b: parseInt(clean.slice(4, 6), 16) / 255
+  };
+}
+function relativeLuminance(hex) {
+  const { r: r2, g, b } = hexToRgb(hex);
+  const lin = (c) => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  return 0.2126 * lin(r2) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+function contrastRatio(hexA, hexB) {
+  const l1 = relativeLuminance(hexA);
+  const l2 = relativeLuminance(hexB);
+  const bright = Math.max(l1, l2);
+  const dark = Math.min(l1, l2);
+  return Number(((bright + 0.05) / (dark + 0.05)).toFixed(2));
+}
+var NEUTRAL_TINTS = Object.freeze({
+  "pure-neutral": { hue: 0, chroma: 0 },
+  "warm-stone": { hue: 75, chroma: 0.012 },
+  "cool-zinc": { hue: 250, chroma: 0.012 },
+  "organic-olive": { hue: 125, chroma: 0.014 },
+  "sand-taupe": { hue: 55, chroma: 0.018 }
+});
+var HARMONY_RULES = Object.freeze([
+  { id: "monochromatic", label: "Monochromatic", offsets: [0, 0], note: "Single-hue depth ladder; calmest visual cohesion." },
+  { id: "analogous", label: "Analogous", offsets: [28, -28], note: "Neighboring hues create organic warmth without harsh jumps." },
+  { id: "complementary", label: "Complementary", offsets: [180, 180], note: "Opposite wheel hue maximizes focal CTA pop." },
+  { id: "split-complementary", label: "Split-Complementary", offsets: [150, 210], note: "Artistic tension with gentler balance than direct opposites." },
+  { id: "triadic", label: "Triadic", offsets: [120, 240], note: "Three balanced wheel anchors; one dominant, two sparse signals." },
+  { id: "achromatic-signal", label: "Achromatic + Signal", offsets: [0, 0], note: "Pure architectural ink/paper neutrals with one sharp focal accent." }
+]);
+var COLOR_PRESETS = Object.freeze([
+  {
+    id: "split-terracotta-slate",
+    name: "Terracotta & Slate (Split)",
+    harmonyRule: "split-complementary",
+    polarity: "light",
+    primaryHue: 34,
+    primaryChroma: 0.16,
+    neutralTint: "warm-stone",
+    accentWeightPct: 10,
+    whyItWorks: "Pairs grounded warm-stone paper surfaces (60%) with a decisive terracotta focal accent (10%) and cool slate secondary signals."
+  },
+  {
+    id: "achromatic-obsidian-signal",
+    name: "Obsidian & Signal",
+    harmonyRule: "achromatic-signal",
+    polarity: "dark",
+    primaryHue: 262,
+    primaryChroma: 0.17,
+    neutralTint: "cool-zinc",
+    accentWeightPct: 8,
+    whyItWorks: "Steps deep tinted charcoal surfaces instead of harsh pure black so luminous data and a single electric signal pop effortlessly."
+  },
+  {
+    id: "analogous-forest-stone",
+    name: "Botanical Stone (Analogous)",
+    harmonyRule: "analogous",
+    polarity: "light",
+    primaryHue: 158,
+    primaryChroma: 0.13,
+    neutralTint: "organic-olive",
+    accentWeightPct: 10,
+    whyItWorks: "Harmonizes sage-tinted neutrals with deep forest green and moss accents for calm, high-trust consumer and property journeys."
+  },
+  {
+    id: "monochromatic-ink",
+    name: "Architectural Ink (Mono)",
+    harmonyRule: "monochromatic",
+    polarity: "light",
+    primaryHue: 245,
+    primaryChroma: 0.03,
+    neutralTint: "pure-neutral",
+    accentWeightPct: 6,
+    whyItWorks: "Eliminates chromatic noise so expressive typography, photography, and crisp 1px structural dividers own the entire hierarchy."
+  },
+  {
+    id: "complementary-cobalt-ochre",
+    name: "Cobalt & Ochre (Complement)",
+    harmonyRule: "complementary",
+    polarity: "light",
+    primaryHue: 252,
+    primaryChroma: 0.18,
+    neutralTint: "cool-zinc",
+    accentWeightPct: 10,
+    whyItWorks: "Uses cool cobalt precision for primary commitments balanced by warm ochre highlights on secondary callouts."
+  },
+  {
+    id: "triadic-atelier",
+    name: "Studio Triadic",
+    harmonyRule: "triadic",
+    polarity: "light",
+    primaryHue: 18,
+    primaryChroma: 0.17,
+    neutralTint: "sand-taupe",
+    accentWeightPct: 14,
+    whyItWorks: "Balances vermilion, teal, and gold across a calm sand canvas for creative, editorial, and cultural storytelling."
+  },
+  {
+    id: "ivory-espresso",
+    name: "Ivory & Espresso",
+    harmonyRule: "analogous",
+    polarity: "light",
+    primaryHue: 48,
+    primaryChroma: 0.11,
+    neutralTint: "sand-taupe",
+    accentWeightPct: 10,
+    whyItWorks: "Softens glare with warm archival ivory ground and deep espresso ink for effortless long-form reading and luxury craft."
+  },
+  {
+    id: "midnight-mineral",
+    name: "Midnight Mineral",
+    harmonyRule: "split-complementary",
+    polarity: "dark",
+    primaryHue: 192,
+    primaryChroma: 0.14,
+    neutralTint: "cool-zinc",
+    accentWeightPct: 10,
+    whyItWorks: "Combines deep slate-midnight elevation with crisp mineral cyan and warm amber alerts for high-focus analytical cockpits."
+  }
+]);
+function pickAccessiblePair(accentL, chroma, hue) {
+  let l = accentL;
+  let hex = oklchToHex(l, chroma, hue);
+  const lightFg = "#fafaf9";
+  const darkFg = "#0e1014";
+  let ratioLight = contrastRatio(hex, lightFg);
+  let ratioDark = contrastRatio(hex, darkFg);
+  if (Math.max(ratioLight, ratioDark) >= 4.6) {
+    return ratioLight >= ratioDark ? { accent: hex, fg: lightFg, ratio: ratioLight } : { accent: hex, fg: darkFg, ratio: ratioDark };
+  }
+  for (let step = 0; step < 12; step++) {
+    l = clamp(l - 0.04, 0.24, 0.88);
+    hex = oklchToHex(l, chroma, hue);
+    ratioLight = contrastRatio(hex, lightFg);
+    if (ratioLight >= 4.6) {
+      return { accent: hex, fg: lightFg, ratio: ratioLight };
+    }
+  }
+  return { accent: hex, fg: darkFg, ratio: contrastRatio(hex, darkFg) };
+}
+function computeColorSystem(input = {}) {
+  const preset = COLOR_PRESETS.find((p2) => p2.id === input.presetId) || COLOR_PRESETS[0];
+  const harmonyRule = input.harmonyRule || preset.harmonyRule || "split-complementary";
+  const polarity = input.polarity || preset.polarity || "light";
+  const primaryHue = wrapHue(input.primaryHue ?? preset.primaryHue ?? 220);
+  const rawChroma = Number(input.primaryChroma ?? preset.primaryChroma ?? 0.15);
+  const primaryChroma = harmonyRule === "monochromatic" ? Math.min(rawChroma, 0.045) : clamp(rawChroma, 0.02, 0.26);
+  const neutralKey = input.neutralTint || preset.neutralTint || "warm-stone";
+  const neutral = NEUTRAL_TINTS[neutralKey] || NEUTRAL_TINTS["warm-stone"];
+  const accentWeightPct = clamp(Number(input.accentWeightPct ?? preset.accentWeightPct ?? 10), 4, 22);
+  const nChroma = harmonyRule === "achromatic-signal" ? 3e-3 : neutral.chroma;
+  const nHue = neutral.hue || primaryHue;
+  const harmonySpec = HARMONY_RULES.find((r2) => r2.id === harmonyRule) || HARMONY_RULES[0];
+  const secondaryHue = wrapHue(primaryHue + harmonySpec.offsets[0]);
+  const tertiaryHue = wrapHue(primaryHue + harmonySpec.offsets[1]);
+  const isDark = polarity === "dark";
+  const canvas = isDark ? oklchToHex(0.155, nChroma * 0.9, nHue) : oklchToHex(0.982, nChroma * 0.7, nHue);
+  const surface1 = isDark ? oklchToHex(0.205, nChroma, nHue) : oklchToHex(0.956, nChroma * 0.95, nHue);
+  const surface2 = isDark ? oklchToHex(0.255, nChroma * 1.05, nHue) : "#ffffff";
+  const surface3 = isDark ? oklchToHex(0.305, nChroma * 1.1, nHue) : oklchToHex(0.915, nChroma * 1.1, nHue);
+  const ink = isDark ? oklchToHex(0.96, nChroma * 0.4, nHue) : oklchToHex(0.19, nChroma * 0.8, nHue);
+  const inkSecondary = isDark ? oklchToHex(0.81, nChroma * 0.5, nHue) : oklchToHex(0.36, nChroma * 0.8, nHue);
+  const inkMuted = isDark ? oklchToHex(0.67, nChroma * 0.5, nHue) : oklchToHex(0.51, nChroma * 0.7, nHue);
+  const hairline = isDark ? "rgba(255, 255, 255, 0.09)" : "rgba(20, 20, 22, 0.10)";
+  const targetAccentL = isDark ? 0.68 : 0.5;
+  const primaryPair = harmonyRule === "monochromatic" && !isDark ? { accent: oklchToHex(0.21, 0.02, primaryHue), fg: "#fafaf9", ratio: contrastRatio(oklchToHex(0.21, 0.02, primaryHue), "#fafaf9") } : pickAccessiblePair(targetAccentL, primaryChroma, primaryHue);
+  const accentSecondary = oklchToHex(
+    isDark ? 0.72 : 0.54,
+    harmonyRule === "achromatic-signal" ? primaryChroma * 0.6 : primaryChroma * 0.82,
+    secondaryHue
+  );
+  const accentTertiary = oklchToHex(
+    isDark ? 0.74 : 0.58,
+    harmonyRule === "achromatic-signal" ? 0.02 : primaryChroma * 0.7,
+    tertiaryHue
+  );
+  const accentSoft = oklchToHex(
+    isDark ? 0.26 : 0.93,
+    Math.min(0.05, primaryChroma * 0.35),
+    primaryHue
+  );
+  const success2 = isDark ? oklchToHex(0.74, 0.15, 148) : oklchToHex(0.52, 0.15, 148);
+  const warning = isDark ? oklchToHex(0.79, 0.15, 78) : oklchToHex(0.56, 0.15, 68);
+  const danger = isDark ? oklchToHex(0.68, 0.18, 25) : oklchToHex(0.52, 0.19, 25);
+  const bodyRatio = contrastRatio(canvas, ink);
+  const mutedRatio = contrastRatio(canvas, inkMuted);
+  const ctaRatio = primaryPair.ratio;
+  const palette = {
+    polarity,
+    harmonyRule,
+    primaryHue,
+    primaryChroma,
+    neutralTint: neutralKey,
+    accentWeightPct,
+    dominantSurfacePct: 90 - 30,
+    secondaryStructurePct: 30,
+    canvas,
+    surface1,
+    surface2,
+    surface3,
+    ink,
+    inkSecondary,
+    inkMuted,
+    hairline,
+    accent: primaryPair.accent,
+    accentForeground: primaryPair.fg,
+    accentSecondary,
+    accentTertiary,
+    accentSoft,
+    success: success2,
+    warning,
+    danger
+  };
+  const cssVars = {
+    "--dc-canvas": canvas,
+    "--dc-surface-1": surface1,
+    "--dc-surface-2": surface2,
+    "--dc-surface-3": surface3,
+    "--dc-ink": ink,
+    "--dc-ink-secondary": inkSecondary,
+    "--dc-ink-muted": inkMuted,
+    "--dc-hairline": hairline,
+    "--dc-accent": primaryPair.accent,
+    "--dc-accent-fg": primaryPair.fg,
+    "--dc-accent-2": accentSecondary,
+    "--dc-accent-3": accentTertiary,
+    "--dc-accent-soft": accentSoft,
+    "--dc-success": success2,
+    "--dc-warning": warning,
+    "--dc-danger": danger
+  };
+  return {
+    preset,
+    palette,
+    cssVars,
+    contrast: {
+      bodyRatio,
+      mutedRatio,
+      ctaRatio,
+      wcagBodyPass: bodyRatio >= 4.5,
+      wcagCtaPass: ctaRatio >= 4.5,
+      grade: bodyRatio >= 7 && ctaRatio >= 4.5 ? "AAA / AA+" : bodyRatio >= 4.5 && ctaRatio >= 4.5 ? "AA Pass" : "Needs Check"
+    }
+  };
+}
+
+// server/typography.mjs
+var DISPLAY_FONTS = Object.freeze([
+  { id: "instrument-serif", label: "Instrument Serif (Editorial)", stack: "'Instrument Serif', 'Newsreader', Georgia, serif" },
+  { id: "newsreader", label: "Newsreader (Literary Serif)", stack: "'Newsreader', Georgia, serif" },
+  { id: "geist", label: "Geist (Architectural Sans)", stack: "'Geist', 'Inter', system-ui, sans-serif" },
+  { id: "plus-jakarta", label: "Plus Jakarta Sans (Humanist)", stack: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" },
+  { id: "space-grotesk", label: "Space Grotesk (Kinetic Tech)", stack: "'Space Grotesk', system-ui, sans-serif" },
+  { id: "syne", label: "Syne (Artistic Poster Display)", stack: "'Syne', 'Space Grotesk', system-ui, sans-serif" }
+]);
+var BODY_FONTS = Object.freeze([
+  { id: "inter", label: "Inter (Neutral UI)", stack: "'Inter', system-ui, sans-serif" },
+  { id: "plus-jakarta-body", label: "Plus Jakarta Sans (Warm Sans)", stack: "'Plus Jakarta Sans', system-ui, sans-serif" },
+  { id: "ibm-plex-sans", label: "IBM Plex Sans (Engineered)", stack: "'IBM Plex Sans', system-ui, sans-serif" },
+  { id: "source-sans", label: "Source Sans 3 (Long-Form)", stack: "'Source Sans 3', system-ui, sans-serif" }
+]);
+var MONO_FONTS = Object.freeze([
+  { id: "jetbrains-mono", label: "JetBrains Mono", stack: "'JetBrains Mono', monospace" },
+  { id: "ibm-plex-mono", label: "IBM Plex Mono", stack: "'IBM Plex Mono', monospace" }
+]);
+var SCALE_RATIOS = Object.freeze([
+  { ratio: 1.125, label: "1.125 Major Second (Dense UI)" },
+  { ratio: 1.2, label: "1.200 Minor Third (Balanced Web)" },
+  { ratio: 1.25, label: "1.250 Major Third (Editorial)" },
+  { ratio: 1.333, label: "1.333 Perfect Fourth (Expressive)" },
+  { ratio: 1.414, label: "1.414 Augmented Fourth (Poster Art)" }
+]);
+var TYPOGRAPHY_PRESETS = Object.freeze([
+  {
+    id: "editorial-contrast",
+    name: "Editorial Serif & Sans",
+    fontDisplay: "'Instrument Serif', 'Newsreader', Georgia, serif",
+    fontBody: "'Inter', system-ui, sans-serif",
+    fontMono: "'JetBrains Mono', monospace",
+    scaleRatio: 1.28,
+    baseSizePx: 16,
+    headingWeight: "400",
+    trackingDisplay: "-0.022em",
+    leadingDisplay: 1.06,
+    leadingBody: 1.58,
+    measureCh: 64,
+    whyItWorks: "Contrasts expressive, tightly-led serif display headlines against neutral sans body copy capped at 64ch for effortless scanning."
+  },
+  {
+    id: "architectural-grotesque",
+    name: "Architectural Grotesque",
+    fontDisplay: "'Geist', 'Inter', system-ui, sans-serif",
+    fontBody: "'Inter', system-ui, sans-serif",
+    fontMono: "'JetBrains Mono', monospace",
+    scaleRatio: 1.22,
+    baseSizePx: 15,
+    headingWeight: "600",
+    trackingDisplay: "-0.032em",
+    leadingDisplay: 1.1,
+    leadingBody: 1.5,
+    measureCh: 66,
+    whyItWorks: "Creates crisp modern hierarchy through negative display letter-spacing, medium-bold weight contrast, and aligned tabular figures."
+  },
+  {
+    id: "poster-expressive",
+    name: "Avant-Garde Poster Scale",
+    fontDisplay: "'Syne', 'Space Grotesk', system-ui, sans-serif",
+    fontBody: "'Plus Jakarta Sans', system-ui, sans-serif",
+    fontMono: "'IBM Plex Mono', monospace",
+    scaleRatio: 1.36,
+    baseSizePx: 16,
+    headingWeight: "700",
+    trackingDisplay: "-0.035em",
+    leadingDisplay: 1,
+    leadingBody: 1.55,
+    measureCh: 60,
+    whyItWorks: "Treats oversized display type as visual sculpture with a steep 1.36 modular jump while keeping supporting paragraphs calm and narrow."
+  },
+  {
+    id: "precision-mono-accent",
+    name: "Technical Instrument",
+    fontDisplay: "'Space Grotesk', system-ui, sans-serif",
+    fontBody: "'IBM Plex Sans', system-ui, sans-serif",
+    fontMono: "'IBM Plex Mono', 'JetBrains Mono', monospace",
+    scaleRatio: 1.15,
+    baseSizePx: 14,
+    headingWeight: "600",
+    trackingDisplay: "-0.02em",
+    leadingDisplay: 1.15,
+    leadingBody: 1.45,
+    measureCh: 70,
+    whyItWorks: "Uses a compact 1.15 scale and crisp monospaced kickers/metrics so high-density operational screens stay razor-sharp."
+  },
+  {
+    id: "warm-literary",
+    name: "Warm Literary Journal",
+    fontDisplay: "'Newsreader', Georgia, serif",
+    fontBody: "'Source Sans 3', 'Inter', system-ui, sans-serif",
+    fontMono: "'JetBrains Mono', monospace",
+    scaleRatio: 1.25,
+    baseSizePx: 17,
+    headingWeight: "500",
+    trackingDisplay: "-0.015em",
+    leadingDisplay: 1.14,
+    leadingBody: 1.65,
+    measureCh: 62,
+    whyItWorks: "Pairs generous 17px body size and 1.65 line-height with old-style serif headings for long-form storytelling and trust."
+  },
+  {
+    id: "kinetic-condensed",
+    name: "Humanist Studio",
+    fontDisplay: "'Plus Jakarta Sans', system-ui, sans-serif",
+    fontBody: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
+    fontMono: "'JetBrains Mono', monospace",
+    scaleRatio: 1.25,
+    baseSizePx: 16,
+    headingWeight: "700",
+    trackingDisplay: "-0.026em",
+    leadingDisplay: 1.08,
+    leadingBody: 1.55,
+    measureCh: 65,
+    whyItWorks: "Combines friendly geometric curves in large headings with clean open counters at small sizes for approachable consumer products."
+  }
+]);
+function computeTypographySystem(input = {}) {
+  const preset = TYPOGRAPHY_PRESETS.find((p2) => p2.id === input.presetId) || TYPOGRAPHY_PRESETS[0];
+  const resolved = {
+    presetId: preset.id,
+    name: preset.name,
+    fontDisplay: input.fontDisplay || preset.fontDisplay,
+    fontBody: input.fontBody || preset.fontBody,
+    fontMono: input.fontMono || preset.fontMono,
+    scaleRatio: Number(input.scaleRatio ?? preset.scaleRatio ?? 1.25),
+    baseSizePx: Number(input.baseSizePx ?? preset.baseSizePx ?? 16),
+    headingWeight: String(input.headingWeight ?? preset.headingWeight ?? "600"),
+    trackingDisplay: String(input.trackingDisplay ?? preset.trackingDisplay ?? "-0.025em"),
+    leadingDisplay: Number(input.leadingDisplay ?? preset.leadingDisplay ?? 1.08),
+    leadingBody: Number(input.leadingBody ?? preset.leadingBody ?? 1.55),
+    measureCh: Number(input.measureCh ?? preset.measureCh ?? 65),
+    whyItWorks: preset.whyItWorks
+  };
+  const b = resolved.baseSizePx;
+  const r2 = resolved.scaleRatio;
+  const step = (exp) => Math.round(b * Math.pow(r2, exp) * 10) / 10;
+  const scalePx = {
+    xs: Math.max(11, Math.round(b * 0.75)),
+    sm: Math.max(12.5, Math.round(b * 0.875 * 10) / 10),
+    base: b,
+    lg: step(1),
+    h3: step(2),
+    h2: step(3),
+    h1: step(4),
+    hero: step(5)
+  };
+  const cssVars = {
+    "--dc-font-display": resolved.fontDisplay,
+    "--dc-font-body": resolved.fontBody,
+    "--dc-font-mono": resolved.fontMono,
+    "--dc-weight-display": resolved.headingWeight,
+    "--dc-tracking-display": resolved.trackingDisplay,
+    "--dc-leading-display": String(resolved.leadingDisplay),
+    "--dc-leading-body": String(resolved.leadingBody),
+    "--dc-text-xs": `${scalePx.xs}px`,
+    "--dc-text-sm": `${scalePx.sm}px`,
+    "--dc-text-base": `${scalePx.base}px`,
+    "--dc-text-lg": `${scalePx.lg}px`,
+    "--dc-text-xl": `${scalePx.h3}px`,
+    "--dc-text-2xl": `${scalePx.h2}px`,
+    "--dc-text-3xl": `${scalePx.h1}px`,
+    "--dc-text-4xl": `${scalePx.hero}px`,
+    "--typeset-size": `${resolved.baseSizePx}px`,
+    "--typeset-leading": String(resolved.leadingBody),
+    "--typeset-flow": `${Math.round(resolved.baseSizePx * 1.15)}px`,
+    "--typeset-measure": `${resolved.measureCh}ch`
+  };
+  return {
+    preset,
+    resolved,
+    scalePx,
+    cssVars
+  };
+}
+
+// server/blueprints.mjs
+function esc2(str) {
+  return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+var NAVIGATION_PRESETS = Object.freeze([
+  {
+    id: "floating-dock",
+    name: "Floating Magnetic Dock",
+    style: "floating-dock",
+    placement: "bottom-center",
+    whyItWorks: "Frees the entire top horizon for expressive art and content while keeping navigation resting naturally near the cursor or thumb."
+  },
+  {
+    id: "editorial-spine",
+    name: "Vertical Editorial Spine",
+    style: "editorial-spine",
+    placement: "left-margin",
+    whyItWorks: "Frames the screen like an exhibition monograph with numbered chapter markers along a quiet vertical margin."
+  },
+  {
+    id: "curtain-monogram",
+    name: "Corner Monogram + Curtain",
+    style: "curtain-monogram",
+    placement: "corners",
+    whyItWorks: "Reduces chrome to a corner mark and index trigger that unfolds a full-stage typographic navigation curtain on click."
+  },
+  {
+    id: "command-portal",
+    name: "Command Lens (Ctrl+K)",
+    style: "command-portal",
+    placement: "top-floating",
+    whyItWorks: "Replaces static tab clutter with an intelligent search/jump capsule and contextual trail."
+  },
+  {
+    id: "contextual-morph",
+    name: "Asymmetric Capsule Morph",
+    style: "contextual-morph",
+    placement: "asymmetric-top",
+    whyItWorks: "Pairs an off-grid wordmark with floating action pills that condense cleanly as the user scrolls."
+  },
+  {
+    id: "split-rail",
+    name: "Collapsible Workbench Rail",
+    style: "split-rail",
+    placement: "left-rail",
+    whyItWorks: "Dedicates 100% of vertical screen height to live tables and canvases in deep multi-view workspaces."
+  },
+  {
+    id: "minimal-horizon",
+    name: "Minimal Hairline Horizon",
+    style: "minimal-horizon",
+    placement: "top-hairline",
+    whyItWorks: "A whisper-thin 1px ruled top horizon used only when flat rapid destination switching is essential."
+  }
+]);
+var GRID_PRESETS = Object.freeze([
+  {
+    id: "asymmetric-editorial",
+    name: "Asymmetric Editorial (5 / 7)",
+    pattern: "asymmetric-editorial",
+    columns: 12,
+    gutterPx: 28,
+    spacingRhythm: "airy",
+    bleed: "full-bleed",
+    whyItWorks: "Breaks predictable centered symmetry with an off-center 5/7 focal split, generous negative space, and layered tension."
+  },
+  {
+    id: "spatial-canvas",
+    name: "Freeform Spatial Canvas",
+    pattern: "spatial-canvas",
+    columns: 12,
+    gutterPx: 20,
+    spacingRhythm: "gallery",
+    bleed: "full-bleed",
+    whyItWorks: "Gives over 75% of the viewport directly to an interactive live stage with floating peripheral instruments."
+  },
+  {
+    id: "modular-bento",
+    name: "Asymmetric Modular Mosaic",
+    pattern: "modular-bento",
+    columns: 12,
+    gutterPx: 18,
+    spacingRhythm: "balanced",
+    bleed: "framed",
+    whyItWorks: "Combines unequal module spans (8+4 and 5+7) so every block reflects its true information weight."
+  },
+  {
+    id: "split-workbench",
+    name: "Split Inspection Workbench",
+    pattern: "split-workbench",
+    columns: 12,
+    gutterPx: 16,
+    spacingRhythm: "compact",
+    bleed: "framed",
+    whyItWorks: "Pins streams or facets on a focused rail while live x-ray detail updates beside it with zero page reloads."
+  },
+  {
+    id: "swiss-12-col",
+    name: "Architectural 12-Col Drafting Grid",
+    pattern: "swiss-12-col",
+    columns: 12,
+    gutterPx: 0,
+    spacingRhythm: "balanced",
+    bleed: "framed",
+    whyItWorks: "Uses continuous 1px ruled cells and numbered coordinates to turn structural honesty into the aesthetic itself."
+  },
+  {
+    id: "manuscript-spine",
+    name: "Narrative Manuscript Spine",
+    pattern: "manuscript-spine",
+    columns: 1,
+    gutterPx: 24,
+    spacingRhythm: "airy",
+    bleed: "framed",
+    whyItWorks: "Guides the reader down one calm narrative column with progressive drawers opening only when invited."
+  }
+]);
+var BRAND_STORY_PRESETS = Object.freeze([
+  {
+    id: "avant-garde-stage",
+    name: "Avant-Garde Artistic Stage",
+    artisticLatitude: "avant-garde-artistic",
+    narrativeArc: "sensory-hook-immersive-proof",
+    voiceTone: "bold-poetic",
+    ctaFraming: "invitation-led",
+    cornerRadiusPx: 2,
+    surfaceMaterial: "paper-grain",
+    standoutMoment: "oversized-kinetic-sculpture",
+    whyItWorks: "Grants permission to break rigid boxes with poster-scale typography, asymmetric overlap, and memorable spatial choreography."
+  },
+  {
+    id: "editorial-authority",
+    name: "Calm Editorial Authority",
+    artisticLatitude: "expressive-asymmetric",
+    narrativeArc: "thesis-evidence-commitment",
+    voiceTone: "candid-crafted",
+    ctaFraming: "outcome-led",
+    cornerRadiusPx: 6,
+    surfaceMaterial: "hairline-ink",
+    standoutMoment: "interactive-proof-calculator",
+    whyItWorks: "Builds instant credibility through unhurried fold pacing, concrete proof artifacts, and zero sales hype."
+  },
+  {
+    id: "tactile-human-craft",
+    name: "Tactile Human Craft",
+    artisticLatitude: "expressive-asymmetric",
+    narrativeArc: "warm-orientation-guided-choice",
+    voiceTone: "warm-human",
+    ctaFraming: "reassuring-action",
+    cornerRadiusPx: 16,
+    surfaceMaterial: "tonal-ground",
+    standoutMoment: "tactile-comparison-tray",
+    whyItWorks: "Separates reading surfaces from interactive cards via soft warm tonal shifts so complex decisions feel welcoming."
+  },
+  {
+    id: "precision-instrument",
+    name: "Precision High-Velocity Instrument",
+    artisticLatitude: "structured-craft",
+    narrativeArc: "instant-signal-deep-xray",
+    voiceTone: "technical-exact",
+    ctaFraming: "verb-first",
+    cornerRadiusPx: 4,
+    surfaceMaterial: "hairline-ink",
+    standoutMoment: "inline-row-xray",
+    whyItWorks: "Strips away every decorative flourish so live signals, keyboard shortcuts, and state transitions feel instantaneous."
+  },
+  {
+    id: "guided-story-flow",
+    name: "Chaptered Discovery Journey",
+    artisticLatitude: "expressive-asymmetric",
+    narrativeArc: "curiosity-sandbox-decision",
+    voiceTone: "clear-mentor",
+    ctaFraming: "step-by-step",
+    cornerRadiusPx: 10,
+    surfaceMaterial: "ambient-depth",
+    standoutMoment: "live-receipt-preview",
+    whyItWorks: "Sequences complex choices across progressive folds so the user sees only what matters at the exact moment they need it."
+  }
+]);
+var SECTION_CATALOG = Object.freeze([
+  { kind: "navigation", label: "Navigation Choreography", variants: ["floating-dock", "editorial-spine", "curtain-monogram", "command-portal", "contextual-morph", "split-rail", "minimal-horizon"] },
+  { kind: "hero-stage", label: "Focal Entry Stage", variants: ["asymmetric-sculpture", "poster-manifesto", "compact-operational"] },
+  { kind: "interactive-simulator", label: "Interactive Proof Simulator", variants: ["slider-xray", "dual-dial-sandbox", "regime-scrubber"] },
+  { kind: "signal-ribbon", label: "Live Signal & KPI Ribbon", variants: ["hairline-strip", "asymmetric-callouts", "ticker-capsule"] },
+  { kind: "filter-command-bar", label: "Search & Applied Filter Chips", variants: ["segmented-chips", "command-filter", "facet-strip"] },
+  { kind: "data-workbench", label: "Interactive Data Workbench", variants: ["split-xray-table", "dense-ledger", "card-mosaic"] },
+  { kind: "feature-atelier", label: "Asymmetric Craft Showcase", variants: ["offset-7-5", "numbered-monograph", "interactive-tabs"] },
+  { kind: "comparison-matrix", label: "Side-by-Side Decision Matrix", variants: ["diff-highlight", "basis-toggle", "compact-spec"] },
+  { kind: "story-proof-band", label: "Narrative & Evidence Fold", variants: ["editorial-pullquote", "provenance-timeline", "before-after-stage"] },
+  { kind: "guided-form", label: "Guided Input & Live Preview", variants: ["split-receipt", "progressive-fieldgroup", "inline-configurator"] },
+  { kind: "empty-onboarding", label: "First-Run / Empty State Touchpoint", variants: ["guided-starter", "sample-data-loader"] },
+  { kind: "editorial-footer", label: "Architectural Colophon & Next-Page Portal", variants: ["next-chapter-portal", "minimal-colophon"] }
+]);
+function inferDomainContext(brief = "", projectType = "general") {
+  const cleanBrief = String(brief || "Interactive Product Experience").trim();
+  const words = cleanBrief.split(/\s+/).slice(0, 6).join(" ");
+  const lower = `${cleanBrief} ${projectType}`.toLowerCase();
+  if (/trade|trading|stock|fintech|payment|ledger|portfolio|finance|crypto/.test(lower)) {
+    return {
+      domain: "fintech",
+      brandMark: "KINETIC // LEDGER",
+      headline: cleanBrief,
+      subcopy: "Live regime telemetry, risk-bounded autonomy, and zero-noise execution clarity.",
+      ctaPrimary: "Open Live Sandbox",
+      ctaSecondary: "Inspect Guardrails",
+      simLabel: "CAPITAL ALLOCATION & DRAW-DOWN SIMULATOR",
+      simUnit: "exposure",
+      metrics: [
+        { label: "Sharpe Window", value: "2.41", delta: "+0.18" },
+        { label: "Max Drawdown Cap", value: "-1.80%", delta: "Locked" },
+        { label: "Signal Latency", value: "38ms", delta: "p95" }
+      ],
+      rows: [
+        { name: "Momentum Regime Alpha", tag: "Paper-Active", stat: "+4.82%", detail: "Volatility filter: clean \xB7 14 simulations verified \xB7 0 rule breaches" },
+        { name: "Mean-Reversion Basket", tag: "Observing", stat: "+1.94%", detail: "Awaiting liquidity spread confirmation below 6 bps" },
+        { name: "Event Sentiment Hedge", tag: "Guarded", stat: "-0.21%", detail: "Auto-throttled during macro announcement window" }
+      ],
+      siteMap: [
+        { route: "/", title: "Regime Pulse Stage", role: "Immediate Thesis & Live Signal Proof", compositionNote: "Asymmetric focal stage pairing live regime pulse with interactive risk simulator" },
+        { route: "/workbench", title: "Strategy Replay Canvas", role: "Spatial Analysis & Hypothesis Testing", compositionNote: "Full-bleed interactive chart stage with collapsible split rail and inline trade x-ray" },
+        { route: "/compare", title: "Hypothesis Matrix", role: "Side-by-Side Run Comparison", compositionNote: "Aligned diff matrix highlighting only parameters and drawdown variance across runs" },
+        { route: "/journal", title: "Autonomy Audit Log", role: "Narrative Decision Provenance", compositionNote: "Calm manuscript reading spine with expandable evidence snapshots" }
+      ]
+    };
+  }
+  if (/home|property|real estate|apartment|villa|listing|rent|arbor/.test(lower)) {
+    return {
+      domain: "real_estate",
+      brandMark: "ATELIER // HABITAT",
+      headline: cleanBrief,
+      subcopy: "Verified carpet-area truth, daylight orientation, and calm side-by-side home comparison without broker noise.",
+      ctaPrimary: "Explore Verified Homes",
+      ctaSecondary: "Compare True Area",
+      simLabel: "TRUE CARPET-AREA & ALL-IN OWNERSHIP CALCULATOR",
+      simUnit: "sq.ft carpet",
+      metrics: [
+        { label: "Verified Carpet Ratio", value: "78.4%", delta: "Measured" },
+        { label: "All-In Closing Clarity", value: "100%", delta: "No hidden fees" },
+        { label: "Sun & Acoustic Score", value: "9.2 / 10", delta: "East-South" }
+      ],
+      rows: [
+        { name: "Courtyard Residence 4B", tag: "1,640 sq.ft Carpet", stat: "$412k all-in", detail: "Corner cross-ventilation \xB7 215 sq.ft usable deck \xB7 Possession Q4" },
+        { name: "Parkline Loft 12A", tag: "1,490 sq.ft Carpet", stat: "$389k all-in", detail: "Double-height living \xB7 Direct greenway view \xB7 Acoustic glazing" },
+        { name: " Terraced Garden 2C", tag: "1,820 sq.ft Carpet", stat: "$455k all-in", detail: "Private 310 sq.ft terrace \xB7 Zero shared walls \xB7 EV bay included" }
+      ],
+      siteMap: [
+        { route: "/", title: "Architectural Entry", role: "Sensory Orientation & Trust Proof", compositionNote: "Editorial 5/7 stage leading with true-area transparency and tactile photography space" },
+        { route: "/discover", title: "Spatial Map & Light Canvas", role: "Interactive Neighbourhood Exploration", compositionNote: "75% live map canvas with floating dock filters and non-intrusive preview cards" },
+        { route: "/homes/:slug", title: "Residence Monograph", role: "Deep Floorplan & Cost Honesty", compositionNote: "Chaptered story scroll with carpet-vs-super-area toggle and sticky visit drawer" },
+        { route: "/compare", title: "Two-Home Decision Spine", role: "Side-by-Side Tradeoff Clarity", compositionNote: "Pinned difference-only comparison matrix with live EMI calculator" }
+      ]
+    };
+  }
+  return {
+    domain: projectType || "creative_web",
+    brandMark: words.slice(0, 18).toUpperCase() || "STUDIO // EDITION",
+    headline: cleanBrief,
+    subcopy: "Crafted around one unforgettable interactive moment, purposeful negative space, and effortless narrative flow.",
+    ctaPrimary: "Experience It Live",
+    ctaSecondary: "Explore the Craft",
+    simLabel: "INTERACTIVE EXPERIENCE & OUTCOME SANDBOX",
+    simUnit: "scale",
+    metrics: [
+      { label: "First-Impression Clarity", value: "< 3 sec", delta: "Focal lock" },
+      { label: "Open Breathing Room", value: "44%", delta: "Calm floor" },
+      { label: "Interactive Response", value: "16ms", delta: "60fps" }
+    ],
+    rows: [
+      { name: "Signature Edition 01", tag: "Featured", stat: "98.4 score", detail: "Hand-tuned proportions \xB7 Tactile progressive reveal \xB7 Zero filler" },
+      { name: "Atelier Collection 02", tag: "Seasonal", stat: "94.1 score", detail: "Asymmetric visual pacing \xB7 Direct sensory comparison" },
+      { name: "Bespoke Archive 03", tag: "Limited", stat: "96.8 score", detail: "Story-first provenance drawer \xB7 Instant customization" }
+    ],
+    siteMap: [
+      { route: "/", title: "Sensory Story Stage", role: "Emotional Hook & Signature Artifact", compositionNote: "Poster-scale asymmetric stage with expressive navigation and tactile interactive proof" },
+      { route: "/explore", title: "Curated Discovery Field", role: "Visual Browsing Without Grid Fatigue", compositionNote: "Asymmetric mosaic canvas with live sensory filters and slide-over preview sheet" },
+      { route: "/story/:slug", title: "Deep Craft Monograph", role: "Immersive Narrative & Specification", compositionNote: "Editorial spine navigation with full-bleed visual chapters and calm 62ch prose" },
+      { route: "/configure", title: "Guided Bespoke Flow", role: "Zero-Friction Personalization", compositionNote: "Two-column guided input paired with live visual outcome receipt" }
+    ]
+  };
+}
+function createSectionInstance(kind, ctx, variantOverride, idx = 0) {
+  const spec = SECTION_CATALOG.find((s) => s.kind === kind) || SECTION_CATALOG[1];
+  const variant = variantOverride || spec.variants[idx % spec.variants.length];
+  const id = `sec-${kind}-${Math.random().toString(36).slice(2, 7)}`;
+  return {
+    id,
+    kind: spec.kind,
+    label: spec.label,
+    variant,
+    colSpan: 12,
+    props: {
+      brandMark: ctx.brandMark,
+      headline: ctx.headline,
+      subcopy: ctx.subcopy,
+      ctaPrimary: ctx.ctaPrimary,
+      ctaSecondary: ctx.ctaSecondary,
+      simLabel: ctx.simLabel,
+      metrics: ctx.metrics,
+      rows: ctx.rows,
+      navItems: ctx.siteMap.map((p2) => p2.title)
+    },
+    customHtml: null
+  };
+}
+function synthesizeThreeOptionsFromBrief({
+  brief = "Modern interactive product experience",
+  projectType = "general",
+  pageRoute = "/",
+  pageTitle,
+  lockedSystem = null
+} = {}) {
+  const ctx = inferDomainContext(brief, projectType);
+  const recipes = [
+    {
+      id: "opt-1",
+      label: "Asymmetric Editorial + Curtain",
+      navPreset: "curtain-monogram",
+      gridPreset: "asymmetric-editorial",
+      typoPreset: "editorial-contrast",
+      colorPreset: "split-terracotta-slate",
+      brandPreset: "avant-garde-stage",
+      sections: ["navigation", "hero-stage", "interactive-simulator", "feature-atelier", "story-proof-band", "editorial-footer"],
+      whyItWorks: [
+        "Replaces generic top-tab chrome with a quiet corner monogram + full-stage curtain menu so the 5/7 asymmetric story owns the screen.",
+        "Pairs expressive serif display sculpture with warm split-complementary stone and terracotta on a 60-30-10 budget."
+      ]
+    },
+    {
+      id: "opt-2",
+      label: "Spatial Canvas + Floating Dock",
+      navPreset: "floating-dock",
+      gridPreset: "spatial-canvas",
+      typoPreset: "kinetic-condensed",
+      colorPreset: "analogous-forest-stone",
+      brandPreset: "tactile-human-craft",
+      sections: ["navigation", "hero-stage", "filter-command-bar", "data-workbench", "comparison-matrix", "editorial-footer"],
+      whyItWorks: [
+        "Anchors navigation in a bottom magnetic floating dock, freeing the upper canvas for hands-on filtering, x-ray inspection, and comparison.",
+        "Uses calm analogous botanical-stone harmony and tactile tonal elevation instead of noisy box borders."
+      ]
+    },
+    {
+      id: "opt-3",
+      label: "Architectural Spine + Workbench",
+      navPreset: "editorial-spine",
+      gridPreset: "swiss-12-col",
+      typoPreset: "architectural-grotesque",
+      colorPreset: "achromatic-obsidian-signal",
+      brandPreset: "precision-instrument",
+      sections: ["navigation", "signal-ribbon", "hero-stage", "data-workbench", "guided-form", "editorial-footer"],
+      whyItWorks: [
+        "Runs a vertical numbered chapter spine along the left margin paired with crisp 1px architectural drafting cells and zero drop shadows.",
+        "Keeps 92% of the dark obsidian surface monochrome so live tabular metrics and one electric signal guide the eye immediately."
+      ]
+    }
+  ];
+  return recipes.map((r2, idx) => {
+    const navSpec = NAVIGATION_PRESETS.find((n) => n.id === r2.navPreset) || NAVIGATION_PRESETS[0];
+    const gridSpec = GRID_PRESETS.find((g) => g.id === r2.gridPreset) || GRID_PRESETS[0];
+    const typoSpec = TYPOGRAPHY_PRESETS.find((t) => t.id === r2.typoPreset) || TYPOGRAPHY_PRESETS[0];
+    const colorSpec = COLOR_PRESETS.find((c) => c.id === r2.colorPreset) || COLOR_PRESETS[0];
+    const brandSpec = BRAND_STORY_PRESETS.find((b) => b.id === r2.brandPreset) || BRAND_STORY_PRESETS[0];
+    const system = lockedSystem ? JSON.parse(JSON.stringify(lockedSystem)) : {
+      navigation: { ...navSpec, presetId: navSpec.id },
+      typography: { ...typoSpec, presetId: typoSpec.id },
+      color: { ...colorSpec, presetId: colorSpec.id },
+      brandStory: { ...brandSpec, presetId: brandSpec.id }
+    };
+    const navStyleForSection = system.navigation.style;
+    const sections = r2.sections.map(
+      (kind, sIdx) => createSectionInstance(
+        kind,
+        ctx,
+        kind === "navigation" ? navStyleForSection : void 0,
+        idx + sIdx
+      )
+    );
+    const opt = {
+      id: r2.id,
+      label: r2.label,
+      brief,
+      projectType: ctx.domain,
+      topology: gridSpec.pattern,
+      signatureHook: `${ctx.simLabel.toLowerCase()} + live interactive section selection`,
+      whyItWorks: r2.whyItWorks,
+      system,
+      page: {
+        pageId: pageRoute === "/" ? "home" : pageRoute.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, ""),
+        route: pageRoute,
+        title: pageTitle || ctx.siteMap[0].title,
+        grid: {
+          presetId: gridSpec.id,
+          pattern: gridSpec.pattern,
+          columns: gridSpec.columns,
+          gutterPx: gridSpec.gutterPx,
+          spacingRhythm: gridSpec.spacingRhythm,
+          bleed: gridSpec.bleed,
+          showWireframeOverlay: false
+        },
+        sections
+      },
+      pages: [],
+      inferredSiteMap: ctx.siteMap,
+      html: ""
+    };
+    opt.pages = [JSON.parse(JSON.stringify(opt.page))];
+    opt.html = renderBlueprintHtml(opt);
+    return opt;
   });
 }
-function splitCsvRow(line) {
-  const result = [];
-  let cur = "";
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === "," && !inQuotes) {
-      result.push(cur);
-      cur = "";
+function composeCompanionPage(option, { route = "/explore", title = "Discovery Canvas" } = {}) {
+  const ctx = inferDomainContext(option.brief, option.projectType);
+  const roleTemplates = [
+    { gridId: "spatial-canvas", sections: ["navigation", "filter-command-bar", "data-workbench", "comparison-matrix", "editorial-footer"] },
+    { gridId: "manuscript-spine", sections: ["navigation", "hero-stage", "story-proof-band", "interactive-simulator", "guided-form", "editorial-footer"] },
+    { gridId: "modular-bento", sections: ["navigation", "signal-ribbon", "feature-atelier", "comparison-matrix", "editorial-footer"] }
+  ];
+  const existingCount = (option.pages || []).length;
+  const pick2 = roleTemplates[existingCount % roleTemplates.length];
+  const gridSpec = GRID_PRESETS.find((g) => g.id === pick2.gridId) || GRID_PRESETS[0];
+  const pageId = route.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || `page-${existingCount + 1}`;
+  const newPage = {
+    pageId,
+    route,
+    title,
+    grid: {
+      presetId: gridSpec.id,
+      pattern: gridSpec.pattern,
+      columns: gridSpec.columns,
+      gutterPx: gridSpec.gutterPx,
+      spacingRhythm: gridSpec.spacingRhythm,
+      bleed: gridSpec.bleed,
+      showWireframeOverlay: false
+    },
+    sections: pick2.sections.map(
+      (kind, i) => createSectionInstance(
+        kind,
+        { ...ctx, headline: `${title}: ${ctx.headline}` },
+        kind === "navigation" ? option.system.navigation.style : void 0,
+        i + 1
+      )
+    )
+  };
+  const next = JSON.parse(JSON.stringify(option));
+  next.pages = [...next.pages || [next.page], newPage];
+  next.page = newPage;
+  next.topology = newPage.grid.pattern;
+  next.html = renderBlueprintHtml(next);
+  return next;
+}
+function computeOptionCssVars(option) {
+  const colorSys = computeColorSystem(option.system.color);
+  const typoSys = computeTypographySystem(option.system.typography);
+  const brand = option.system.brandStory || {};
+  const grid = option.page.grid || {};
+  const rad = Number(brand.cornerRadiusPx ?? 6);
+  const rhythmMult = grid.spacingRhythm === "compact" ? 0.82 : grid.spacingRhythm === "airy" ? 1.22 : grid.spacingRhythm === "gallery" ? 1.4 : 1;
+  const isDark = colorSys.palette.polarity === "dark";
+  const shadowMd = brand.surfaceMaterial === "ambient-depth" ? isDark ? "0 14px 36px rgba(0,0,0,0.48)" : "0 12px 32px rgba(15,23,42,0.08)" : "none";
+  const borderWidth = brand.surfaceMaterial === "tonal-ground" ? "0px" : "1px";
+  const sp = (n) => `${Math.round(8 * n * rhythmMult)}px`;
+  return {
+    cssVars: {
+      ...colorSys.cssVars,
+      ...typoSys.cssVars,
+      "--dc-radius-sm": `${Math.max(0, Math.round(rad * 0.65))}px`,
+      "--dc-radius-md": `${rad}px`,
+      "--dc-radius-lg": `${Math.round(rad * 1.5)}px`,
+      "--dc-border-width": borderWidth,
+      "--dc-shadow-md": shadowMd,
+      "--dc-gutter": `${grid.gutterPx ?? 20}px`,
+      "--dc-space-2": sp(1),
+      "--dc-space-3": sp(1.5),
+      "--dc-space-4": sp(2),
+      "--dc-space-6": sp(3.2),
+      "--dc-space-8": sp(4.5)
+    },
+    colorSys,
+    typoSys
+  };
+}
+function mutateOptionBlueprint(option, action, payload = {}) {
+  const next = JSON.parse(JSON.stringify(option));
+  const ctx = inferDomainContext(next.brief, next.projectType);
+  const syncCurrentPageToPages = () => {
+    const idx = (next.pages || []).findIndex((p2) => p2.pageId === next.page.pageId);
+    if (idx >= 0) next.pages[idx] = JSON.parse(JSON.stringify(next.page));
+    else next.pages = [JSON.parse(JSON.stringify(next.page))];
+  };
+  if (action === "set-navigation") {
+    const preset = NAVIGATION_PRESETS.find((n) => n.id === payload.presetId || n.style === payload.style);
+    if (preset) {
+      next.system.navigation = { ...preset, presetId: preset.id, ...payload };
+      next.page.sections.forEach((s) => {
+        if (s.kind === "navigation") s.variant = next.system.navigation.style;
+      });
+    }
+  } else if (action === "set-grid") {
+    const preset = payload.presetId ? GRID_PRESETS.find((g) => g.id === payload.presetId) : null;
+    next.page.grid = {
+      ...next.page.grid,
+      ...preset ? { ...preset, presetId: preset.id } : {},
+      ...payload
+    };
+    next.topology = next.page.grid.pattern;
+  } else if (action === "set-typography") {
+    const preset = payload.presetId ? TYPOGRAPHY_PRESETS.find((t) => t.id === payload.presetId) : null;
+    next.system.typography = {
+      ...next.system.typography,
+      ...preset ? { ...preset, presetId: preset.id } : {},
+      ...payload
+    };
+  } else if (action === "set-color") {
+    const preset = payload.presetId ? COLOR_PRESETS.find((c) => c.id === payload.presetId) : null;
+    next.system.color = {
+      ...next.system.color,
+      ...preset ? { ...preset, presetId: preset.id } : {},
+      ...payload
+    };
+  } else if (action === "set-brand") {
+    const preset = payload.presetId ? BRAND_STORY_PRESETS.find((b) => b.id === payload.presetId) : null;
+    next.system.brandStory = {
+      ...next.system.brandStory,
+      ...preset ? { ...preset, presetId: preset.id } : {},
+      ...payload
+    };
+  } else if (action === "add-section") {
+    const newSec = createSectionInstance(payload.kind || "feature-atelier", ctx, payload.variant);
+    const afterIdx = next.page.sections.findIndex((s) => s.id === payload.afterSectionId);
+    if (afterIdx >= 0) {
+      next.page.sections.splice(afterIdx + 1, 0, newSec);
     } else {
-      cur += ch;
+      next.page.sections.push(newSec);
     }
-  }
-  result.push(cur);
-  return result;
-}
-async function loadGrammars({ grammarsDir = DEFAULT_GRAMMARS_DIR, customGrammarsDir } = {}) {
-  const dirs = [grammarsDir];
-  if (customGrammarsDir && fs.existsSync(customGrammarsDir)) {
-    dirs.push(customGrammarsDir);
-  }
-  const byId = /* @__PURE__ */ new Map();
-  for (const dir of dirs) {
-    if (!fs.existsSync(dir)) continue;
-    const files = fs.readdirSync(dir).filter((f2) => f2.endsWith(".json")).sort();
-    for (const file2 of files) {
-      const parsed = JSON.parse(fs.readFileSync(path.join(dir, file2), "utf8"));
-      if (parsed && parsed.id) {
-        byId.set(parsed.id, parsed);
+  } else if (action === "delete-section") {
+    if (next.page.sections.length > 1) {
+      next.page.sections = next.page.sections.filter((s) => s.id !== payload.sectionId);
+    }
+  } else if (action === "move-section") {
+    const idx = next.page.sections.findIndex((s) => s.id === payload.sectionId);
+    const dir = payload.direction === "up" ? -1 : 1;
+    const swapIdx = idx + dir;
+    if (idx >= 0 && swapIdx >= 0 && swapIdx < next.page.sections.length) {
+      const tmp = next.page.sections[idx];
+      next.page.sections[idx] = next.page.sections[swapIdx];
+      next.page.sections[swapIdx] = tmp;
+    }
+  } else if (action === "cycle-section-variant") {
+    const sec = next.page.sections.find((s) => s.id === payload.sectionId);
+    if (sec) {
+      const spec = SECTION_CATALOG.find((c) => c.kind === sec.kind);
+      const variants = spec ? spec.variants : ["default"];
+      const nextVar = payload.variant || variants[(variants.indexOf(sec.variant) + 1) % variants.length];
+      sec.variant = nextVar;
+      sec.customHtml = null;
+      if (sec.kind === "navigation") {
+        const navSpec = NAVIGATION_PRESETS.find((n) => n.style === nextVar);
+        if (navSpec) next.system.navigation = { ...navSpec, presetId: navSpec.id };
       }
     }
+  } else if (action === "update-section-content") {
+    const sec = next.page.sections.find((s) => s.id === payload.sectionId);
+    if (sec) {
+      if (payload.customHtml !== void 0) sec.customHtml = payload.customHtml;
+      if (payload.label) sec.label = payload.label;
+      if (payload.props) sec.props = { ...sec.props, ...payload.props };
+    }
+  } else if (action === "add-page") {
+    return composeCompanionPage(next, payload);
+  } else if (action === "switch-page") {
+    const target = (next.pages || []).find((p2) => p2.pageId === payload.pageId);
+    if (target) {
+      next.page = JSON.parse(JSON.stringify(target));
+      next.topology = next.page.grid.pattern;
+    }
   }
-  return Array.from(byId.values());
+  syncCurrentPageToPages();
+  next.html = renderBlueprintHtml(next);
+  return next;
 }
-function loadTypographyPairings(csvPath = path.join(DEFAULT_DATA_DIR, "typography.csv")) {
-  if (!fs.existsSync(csvPath)) return [];
-  return parseSimpleCsv(fs.readFileSync(csvPath, "utf8"));
+function applyOfflinePromptIntent({ option, sectionId, prompt = "" }) {
+  const p2 = String(prompt || "").toLowerCase();
+  let next = JSON.parse(JSON.stringify(option));
+  if (/floating dock|bottom dock|magnetic dock/.test(p2)) {
+    next = mutateOptionBlueprint(next, "set-navigation", { presetId: "floating-dock" });
+  } else if (/curtain|monogram|full-screen menu/.test(p2)) {
+    next = mutateOptionBlueprint(next, "set-navigation", { presetId: "curtain-monogram" });
+  } else if (/editorial spine|vertical chapter|margin nav/.test(p2)) {
+    next = mutateOptionBlueprint(next, "set-navigation", { presetId: "editorial-spine" });
+  } else if (/command|ctrl\+k|search lens/.test(p2)) {
+    next = mutateOptionBlueprint(next, "set-navigation", { presetId: "command-portal" });
+  }
+  if (/dark mode|obsidian|midnight/.test(p2)) {
+    next = mutateOptionBlueprint(next, "set-color", { polarity: "dark" });
+  } else if (/light mode|paper|ivory|warm/.test(p2)) {
+    next = mutateOptionBlueprint(next, "set-color", { polarity: "light", neutralTint: "warm-stone" });
+  }
+  if (/serif|editorial font|literary/.test(p2)) {
+    next = mutateOptionBlueprint(next, "set-typography", { presetId: "editorial-contrast" });
+  } else if (/poster|avant-garde|huge type|artistic/.test(p2)) {
+    next = mutateOptionBlueprint(next, "set-typography", { presetId: "poster-expressive" });
+    next = mutateOptionBlueprint(next, "set-brand", { presetId: "avant-garde-stage" });
+  }
+  if (/add.*comparison|compare matrix/.test(p2)) {
+    next = mutateOptionBlueprint(next, "add-section", { kind: "comparison-matrix", afterSectionId: sectionId });
+  } else if (/add.*filter|search bar/.test(p2)) {
+    next = mutateOptionBlueprint(next, "add-section", { kind: "filter-command-bar", afterSectionId: sectionId });
+  } else if (/add.*table|workbench|ledger/.test(p2)) {
+    next = mutateOptionBlueprint(next, "add-section", { kind: "data-workbench", afterSectionId: sectionId });
+  } else if (/add.*simulator|slider|calculator/.test(p2)) {
+    next = mutateOptionBlueprint(next, "add-section", { kind: "interactive-simulator", afterSectionId: sectionId });
+  } else if (/add.*form|input|booking/.test(p2)) {
+    next = mutateOptionBlueprint(next, "add-section", { kind: "guided-form", afterSectionId: sectionId });
+  } else if (sectionId && prompt.trim()) {
+    const sec = next.page.sections.find((s) => s.id === sectionId);
+    if (sec) {
+      sec.props = {
+        ...sec.props,
+        promptNote: prompt.trim(),
+        headline: sec.kind === "hero-stage" ? prompt.trim() : sec.props.headline
+      };
+      next.html = renderBlueprintHtml(next);
+    }
+  }
+  return next;
 }
-function loadProductMappings(csvPath = path.join(DEFAULT_DATA_DIR, "products.csv")) {
-  if (!fs.existsSync(csvPath)) return [];
-  return parseSimpleCsv(fs.readFileSync(csvPath, "utf8")).map((row) => ({
-    ...row,
-    primaryGrammars: row.primaryGrammars ? row.primaryGrammars.split("|") : [],
-    recommendedTopologies: row.recommendedTopologies ? row.recommendedTopologies.split("|") : [],
-    signatureHookIdeas: row.signatureHookIdeas ? row.signatureHookIdeas.split("|") : []
-  }));
+function renderSectionInner(sec, option) {
+  if (sec.customHtml) return sec.customHtml;
+  const p2 = sec.props || {};
+  const artistic = option.system.brandStory?.artisticLatitude === "avant-garde-artistic";
+  switch (sec.kind) {
+    case "navigation": {
+      const items = (p2.navItems || ["Story", "Canvas", "Compare", "Journal"]).slice(0, 4);
+      if (sec.variant === "floating-dock") {
+        return `<div class="dc-floating-dock" role="navigation" aria-label="Floating Dock">
+          <span class="dc-dock-brand">${esc2(p2.brandMark)}</span>
+          ${items.map((it, i) => `<button class="dc-dock-pill" data-active="${i === 0}">${esc2(it)}</button>`).join("")}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:var(--dc-space-2);">
+          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);letter-spacing:0.08em;">${esc2(p2.brandMark)} // OPEN HORIZON</span>
+          <span class="dc-tag">Floating Magnetic Dock Active (Bottom)</span>
+        </div>`;
+      }
+      if (sec.variant === "curtain-monogram") {
+        return `<div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong class="dc-display" style="font-size:var(--dc-text-lg);letter-spacing:0.04em;">${esc2(p2.brandMark)}</strong>
+          <button class="dc-btn-ghost dc-mono" onclick="const c=this.parentElement.nextElementSibling;c.hidden=!c.hidden;">INDEX [ + ]</button>
+        </div>
+        <div hidden class="dc-surface" style="margin-top:var(--dc-space-3);padding:var(--dc-space-6);">
+          <div class="dc-muted dc-mono" style="margin-bottom:var(--dc-space-3);">FULL-STAGE CURTAIN CHAPTERS</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:var(--dc-space-3);">
+            ${items.map((it, i) => `<div class="dc-display" style="font-size:var(--dc-text-2xl);cursor:pointer;">0${i + 1} / ${esc2(it)}</div>`).join("")}
+          </div>
+        </div>`;
+      }
+      if (sec.variant === "editorial-spine") {
+        return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-left:3px solid var(--dc-accent);padding-left:var(--dc-space-3);">
+          <span class="dc-mono" style="font-size:var(--dc-text-xs);letter-spacing:0.08em;">${esc2(p2.brandMark)}</span>
+          <div style="display:flex;gap:16px;" class="dc-mono dc-muted">
+            ${items.map((it, i) => `<span>0${i + 1}.${esc2(it)}</span>`).join("")}
+          </div>
+        </div>`;
+      }
+      if (sec.variant === "command-portal") {
+        return `<div class="dc-surface" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;">
+          <span class="dc-muted">Jump to chapter, filter, or run action in <strong>${esc2(p2.brandMark)}</strong>...</span>
+          <span class="dc-tag dc-mono">Ctrl + K</span>
+        </div>`;
+      }
+      return `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--dc-hairline);padding-bottom:var(--dc-space-3);">
+        <strong>${esc2(p2.brandMark)}</strong>
+        <div style="display:flex;gap:14px;align-items:center;">
+          ${items.map((it) => `<span class="dc-muted" style="cursor:pointer;">${esc2(it)}</span>`).join("")}
+          <button class="dc-btn-primary">${esc2(p2.ctaPrimary)}</button>
+        </div>
+      </div>`;
+    }
+    case "hero-stage": {
+      if (sec.variant === "poster-manifesto" || artistic) {
+        return `<div style="padding:var(--dc-space-6) 0;position:relative;">
+          <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:var(--dc-space-3);">01 // EDITION THESIS</div>
+          <h1 class="dc-display" style="font-size:var(--dc-text-4xl);max-width:16ch;">${esc2(p2.headline)}</h1>
+          <div style="display:grid;grid-template-columns:7fr 5fr;gap:var(--dc-space-6);margin-top:var(--dc-space-6);align-items:end;">
+            <p class="dc-prose">${esc2(p2.subcopy)}</p>
+            <div class="dc-surface" style="border-left:3px solid var(--dc-accent);transform:translateY(-6px);">
+              <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">LIVE FOCAL PROOF</div>
+              <div class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);margin:6px 0;">${esc2(p2.metrics?.[0]?.value || "99.4%")}</div>
+              <div style="display:flex;gap:8px;margin-top:var(--dc-space-3);">
+                <button class="dc-btn-primary">${esc2(p2.ctaPrimary)}</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }
+      if (sec.variant === "compact-operational") {
+        return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;padding:var(--dc-space-2) 0;">
+          <div>
+            <span class="dc-tag dc-mono">LIVE WORKSPACE</span>
+            <h1 class="dc-display" style="font-size:var(--dc-text-2xl);margin-top:8px;">${esc2(p2.headline)}</h1>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="dc-btn-ghost">${esc2(p2.ctaSecondary)}</button>
+            <button class="dc-btn-primary">${esc2(p2.ctaPrimary)}</button>
+          </div>
+        </div>`;
+      }
+      return `<div class="dc-grid-5-7" style="align-items:center;padding:var(--dc-space-4) 0;">
+        <div>
+          <span class="dc-tag">${esc2(p2.brandMark)}</span>
+          <h1 class="dc-display" style="font-size:var(--dc-text-3xl);margin-top:var(--dc-space-3);">${esc2(p2.headline)}</h1>
+          <p class="dc-prose" style="margin-top:var(--dc-space-3);">${esc2(p2.subcopy)}</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:var(--dc-space-4);">
+            <button class="dc-btn-primary">${esc2(p2.ctaPrimary)}</button>
+            <button class="dc-btn-ghost">${esc2(p2.ctaSecondary)}</button>
+          </div>
+        </div>
+        <div class="dc-surface-elev" style="padding:var(--dc-space-6);">
+          <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);margin-bottom:var(--dc-space-3);">SIGNATURE SNAPSHOT</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--dc-space-3);">
+            ${(p2.metrics || []).map((m2) => `<div><div class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(m2.label)}</div><div class="dc-display dc-mono" style="font-size:var(--dc-text-xl);margin-top:4px;">${esc2(m2.value)}</div><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent);">${esc2(m2.delta)}</span></div>`).join("")}
+          </div>
+        </div>
+      </div>`;
+    }
+    case "interactive-simulator": {
+      return `<div class="dc-surface">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:var(--dc-space-3);">
+          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">${esc2(p2.simLabel)}</span>
+          <strong class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);" data-sim-out>$18,400</strong>
+        </div>
+        <input type="range" min="20" max="300" value="115" style="width:100%;accent-color:var(--dc-accent);cursor:pointer;"
+          oninput="const v=Number(this.value);const box=this.closest('.dc-surface');box.querySelector('[data-sim-out]').textContent='$'+(v*160).toLocaleString();box.querySelector('[data-sim-sub]').textContent=v+' units active';" />
+        <div style="display:flex;justify-content:space-between;margin-top:8px;" class="dc-mono dc-muted">
+          <span>Floor: 20</span><span data-sim-sub>115 units active</span><span>Peak: 300</span>
+        </div>
+      </div>`;
+    }
+    case "signal-ribbon": {
+      return `<div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--dc-hairline);border-bottom:1px solid var(--dc-hairline);">
+        ${(p2.metrics || []).map((m2, i) => `<div style="padding:var(--dc-space-3);${i > 0 ? "border-left:1px solid var(--dc-hairline);" : ""}"><span class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(m2.label)}</span><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;"><strong class="dc-mono" style="font-size:var(--dc-text-xl);">${esc2(m2.value)}</strong><span class="dc-mono" style="font-size:var(--dc-text-xs);color:var(--dc-accent-2);">${esc2(m2.delta)}</span></div></div>`).join("")}
+      </div>`;
+    }
+    case "filter-command-bar": {
+      return `<div class="dc-surface" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:var(--dc-space-3);">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);margin-right:4px;">ACTIVE LENS:</span>
+          <button class="dc-tag" onclick="this.remove()">Verified Truth \xD7</button>
+          <button class="dc-tag" onclick="this.remove()">High Signal \xD7</button>
+        </div>
+        <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">3 curated matches</span>
+      </div>`;
+    }
+    case "data-workbench": {
+      const rows = p2.rows || [];
+      return `<div class="dc-grid-5-7">
+        <div class="dc-surface" style="display:flex;flex-direction:column;gap:6px;">
+          <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">SELECT ITEM TO X-RAY</div>
+          ${rows.map((r2, i) => `<div class="dc-row-item" data-active="${i === 0}" onclick="const root=this.closest('.dc-grid-5-7');root.querySelector('[data-xray-title]').textContent='${esc2(r2.name)}';root.querySelector('[data-xray-stat]').textContent='${esc2(r2.stat)}';root.querySelector('[data-xray-detail]').textContent='${esc2(r2.detail)}';">
+            <div><strong>${esc2(r2.name)}</strong><div class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(r2.tag)}</div></div>
+            <span class="dc-mono" style="color:var(--dc-accent);font-weight:600;">${esc2(r2.stat)}</span>
+          </div>`).join("")}
+        </div>
+        <div class="dc-surface-elev" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <span class="dc-tag dc-mono">INLINE X-RAY STAGE</span>
+            <h3 class="dc-display" data-xray-title style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">${esc2(rows[0]?.name || "Primary Item")}</h3>
+            <div class="dc-mono" data-xray-stat style="font-size:var(--dc-text-xl);color:var(--dc-accent);margin-top:4px;">${esc2(rows[0]?.stat || "")}</div>
+            <p class="dc-prose" data-xray-detail style="margin-top:var(--dc-space-3);">${esc2(rows[0]?.detail || "")}</p>
+          </div>
+          <div style="margin-top:var(--dc-space-4);padding-top:var(--dc-space-3);border-top:1px solid var(--dc-hairline);display:flex;justify-content:space-between;align-items:center;">
+            <span class="dc-muted" style="font-size:var(--dc-text-xs);">Provenance verified</span>
+            <button class="dc-btn-ghost">Open Detail Sheet</button>
+          </div>
+        </div>
+      </div>`;
+    }
+    case "feature-atelier": {
+      const rows = p2.rows || [];
+      return `<div style="display:grid;grid-template-columns:7fr 5fr;gap:var(--dc-gutter);">
+        <div class="dc-surface" style="padding:var(--dc-space-6);">
+          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">01 // SIGNATURE ARCHITECTURE</span>
+          <h2 class="dc-display" style="font-size:var(--dc-text-2xl);margin-top:var(--dc-space-2);">${esc2(rows[0]?.name || "Primary Pillar")}</h2>
+          <p class="dc-prose" style="margin-top:var(--dc-space-2);">${esc2(rows[0]?.detail || "")}</p>
+        </div>
+        <div class="dc-surface-alt" style="padding:var(--dc-space-6);border-top:3px solid var(--dc-accent-2);">
+          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">02 // COUNTERPOINT</span>
+          <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-top:var(--dc-space-2);">${esc2(rows[1]?.name || "Secondary Craft")}</h3>
+          <p class="dc-prose" style="margin-top:var(--dc-space-2);">${esc2(rows[1]?.detail || "")}</p>
+        </div>
+      </div>`;
+    }
+    case "comparison-matrix": {
+      const rows = (p2.rows || []).slice(0, 2);
+      return `<div class="dc-surface">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--dc-space-3);">
+          <strong class="dc-display" style="font-size:var(--dc-text-lg);">Side-by-Side Decision Spine</strong>
+          <span class="dc-tag dc-mono">Differences Highlighted</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-3);">
+          ${rows.map((r2) => `<div class="dc-surface-alt"><strong>${esc2(r2.name)}</strong><div class="dc-mono" style="font-size:var(--dc-text-lg);margin:6px 0;color:var(--dc-accent);">${esc2(r2.stat)}</div><p class="dc-muted" style="font-size:var(--dc-text-xs);">${esc2(r2.detail)}</p></div>`).join("")}
+        </div>
+      </div>`;
+    }
+    case "story-proof-band": {
+      return `<div style="padding:var(--dc-space-6);border-top:1px solid var(--dc-hairline);border-bottom:1px solid var(--dc-hairline);display:grid;grid-template-columns:4fr 8fr;gap:var(--dc-space-6);align-items:start;">
+        <div class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);letter-spacing:0.08em;">STORY &amp; PROVENANCE</div>
+        <div>
+          <blockquote class="dc-display" style="font-size:var(--dc-text-2xl);">"Every element on the screen earns its space by clarifying a real truth rather than decorating an empty box."</blockquote>
+          <p class="dc-muted" style="margin-top:var(--dc-space-3);">${esc2(p2.promptNote || "Progressive disclosure keeps secondary specifications tucked away until requested.")}</p>
+        </div>
+      </div>`;
+    }
+    case "guided-form": {
+      return `<div class="dc-grid-5-7">
+        <div class="dc-surface">
+          <h3 class="dc-display" style="font-size:var(--dc-text-xl);margin-bottom:var(--dc-space-3);">Configure Parameters</h3>
+          <label style="display:block;margin-bottom:var(--dc-space-3);">
+            <span class="dc-muted" style="font-size:var(--dc-text-xs);display:block;margin-bottom:4px;">Target Scope</span>
+            <input type="text" value="${esc2(p2.rows?.[0]?.name || "Primary Edition")}" style="width:100%;padding:9px 11px;border-radius:var(--dc-radius-sm);border:1px solid var(--dc-hairline);background:var(--dc-surface-2);color:var(--dc-ink);font-size:16px;" />
+          </label>
+          <button class="dc-btn-primary" style="width:100%;">${esc2(p2.ctaPrimary)}</button>
+        </div>
+        <div class="dc-surface-alt" style="display:flex;flex-direction:column;justify-content:center;">
+          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">LIVE OUTCOME RECEIPT</span>
+          <div class="dc-display dc-mono" style="font-size:var(--dc-text-2xl);margin-top:6px;">Ready in 1 step</div>
+          <p class="dc-muted" style="margin-top:6px;">Inline validation and clear focus states keep form completion effortless.</p>
+        </div>
+      </div>`;
+    }
+    case "editorial-footer": {
+      const nextRoute = option.inferredSiteMap?.[1];
+      return `<footer style="padding-top:var(--dc-space-6);border-top:1px solid var(--dc-hairline);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;">
+        <div>
+          <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">NEXT COMPANION PAGE IN SITE ARCHITECTURE</span>
+          <div class="dc-display" style="font-size:var(--dc-text-xl);margin-top:4px;">${esc2(nextRoute ? `${nextRoute.title} (${nextRoute.route})` : "/explore")} \u2192</div>
+        </div>
+        <span class="dc-mono dc-muted" style="font-size:var(--dc-text-xs);">${esc2(p2.brandMark)} \xB7 Multi-Page Methodology</span>
+      </footer>`;
+    }
+    default:
+      return `<div class="dc-surface"><strong>${esc2(sec.label)}</strong></div>`;
+  }
+}
+function renderBlueprintHtml(option) {
+  const { cssVars } = computeOptionCssVars(option);
+  const varsDecl = Object.entries(cssVars).map(([k2, v2]) => `${k2}: ${v2};`).join(" ");
+  const wf = Boolean(option.page?.grid?.showWireframeOverlay);
+  const hasSpine = option.system?.navigation?.style === "editorial-spine";
+  const hasRail = option.system?.navigation?.style === "split-rail";
+  const hasFloatingDock = option.system?.navigation?.style === "floating-dock";
+  const sectionsHtml = (option.page?.sections || []).map(
+    (sec) => `
+      <section class="dc-sec" data-dc-section-id="${esc2(sec.id)}" data-dc-section-kind="${esc2(sec.kind)}" data-dc-section-label="${esc2(sec.label)}">
+        <div class="dc-sec-badge">${esc2(sec.label)} \xB7 ${esc2(sec.variant)}</div>
+        ${renderSectionInner(sec, option)}
+      </section>`
+  ).join("\n");
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style id="dc-live-vars">:root { ${varsDecl} }</style>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--dc-canvas);
+      color: var(--dc-ink);
+      font-family: var(--dc-font-body);
+      font-size: var(--dc-text-base);
+      line-height: var(--dc-leading-body);
+      -webkit-font-smoothing: antialiased;
+      padding: var(--dc-space-6);
+      padding-bottom: ${hasFloatingDock ? "92px" : "var(--dc-space-6)"};
+      transition: background-color 180ms ease-out, color 180ms ease-out;
+    }
+    .dc-page-frame {
+      max-width: ${option.page?.grid?.bleed === "full-bleed" ? "1280px" : "1080px"};
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--dc-space-6);
+      ${hasSpine || hasRail ? "padding-left: 16px; border-left: 1px solid var(--dc-hairline);" : ""}
+    }
+    .dc-display {
+      font-family: var(--dc-font-display);
+      font-weight: var(--dc-weight-display);
+      letter-spacing: var(--dc-tracking-display);
+      line-height: var(--dc-leading-display);
+    }
+    .dc-prose {
+      color: var(--dc-ink-secondary);
+      max-width: var(--typeset-measure);
+      line-height: var(--typeset-leading);
+    }
+    .dc-mono { font-family: var(--dc-font-mono); font-variant-numeric: tabular-nums; }
+    .dc-muted { color: var(--dc-ink-muted); }
+    .dc-surface {
+      background: var(--dc-surface-1);
+      border: var(--dc-border-width) solid var(--dc-hairline);
+      border-radius: var(--dc-radius-md);
+      padding: var(--dc-space-4);
+    }
+    .dc-surface-elev {
+      background: var(--dc-surface-2);
+      border: var(--dc-border-width) solid var(--dc-hairline);
+      border-radius: var(--dc-radius-lg);
+      box-shadow: var(--dc-shadow-md);
+      padding: var(--dc-space-4);
+    }
+    .dc-surface-alt {
+      background: var(--dc-accent-soft);
+      border: var(--dc-border-width) solid var(--dc-hairline);
+      border-radius: var(--dc-radius-md);
+      padding: var(--dc-space-4);
+    }
+    .dc-grid-5-7 {
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: var(--dc-gutter);
+    }
+    @media (max-width: 720px) {
+      .dc-grid-5-7 { grid-template-columns: 1fr; }
+    }
+    .dc-btn-primary {
+      background: var(--dc-accent);
+      color: var(--dc-accent-fg);
+      border: 1px solid transparent;
+      border-radius: var(--dc-radius-sm);
+      padding: 10px 18px;
+      min-height: 40px;
+      font: inherit;
+      font-size: var(--dc-text-sm);
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 150ms ease-out, opacity 150ms ease-out;
+    }
+    .dc-btn-primary:hover { opacity: 0.92; }
+    .dc-btn-primary:active { transform: scale(0.98); }
+    .dc-btn-ghost {
+      background: transparent;
+      color: var(--dc-ink);
+      border: 1px solid var(--dc-hairline);
+      border-radius: var(--dc-radius-sm);
+      padding: 9px 15px;
+      min-height: 40px;
+      font: inherit;
+      font-size: var(--dc-text-sm);
+      cursor: pointer;
+    }
+    .dc-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--dc-radius-sm);
+      border: 1px solid var(--dc-hairline);
+      background: var(--dc-surface-2);
+      color: var(--dc-ink-secondary);
+      font-size: var(--dc-text-xs);
+    }
+    .dc-row-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: var(--dc-radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 140ms ease-out;
+    }
+    .dc-row-item:hover, .dc-row-item[data-active="true"] {
+      background: var(--dc-surface-2);
+      border-color: var(--dc-hairline);
+    }
+    .dc-floating-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--dc-ink);
+      color: var(--dc-canvas);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.22);
+    }
+    .dc-dock-brand {
+      font-family: var(--dc-font-mono);
+      font-size: 11px;
+      padding: 0 8px;
+      opacity: 0.75;
+    }
+    .dc-dock-pill {
+      border: 0;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      background: transparent;
+      color: inherit;
+      opacity: 0.75;
+    }
+    .dc-dock-pill[data-active="true"] {
+      background: var(--dc-accent);
+      color: var(--dc-accent-fg);
+      opacity: 1;
+      font-weight: 600;
+    }
+    .dc-sec {
+      position: relative;
+      border-radius: var(--dc-radius-md);
+      transition: outline-color 140ms ease-out;
+      cursor: pointer;
+    }
+    .dc-sec:hover {
+      outline: 1px dashed var(--dc-accent);
+      outline-offset: 6px;
+    }
+    .dc-sec[data-selected-sec="true"] {
+      outline: 2px solid var(--dc-accent);
+      outline-offset: 6px;
+    }
+    .dc-sec-badge {
+      display: ${wf ? "inline-block" : "none"};
+      position: absolute;
+      top: -11px;
+      right: 8px;
+      z-index: 10;
+      background: var(--dc-accent);
+      color: var(--dc-accent-fg);
+      font-family: var(--dc-font-mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .dc-sec[data-selected-sec="true"] .dc-sec-badge {
+      display: inline-block;
+    }
+    body[data-wireframe="true"] .dc-sec {
+      outline: 1px dashed var(--dc-ink-muted);
+      outline-offset: 4px;
+    }
+  </style>
+</head>
+<body data-wireframe="${wf}">
+  <div class="dc-page-frame">
+    ${sectionsHtml}
+  </div>
+  <script>
+    (function() {
+      document.querySelectorAll('[data-dc-section-id]').forEach(function(el) {
+        el.addEventListener('click', function(ev) {
+          ev.stopPropagation();
+          const id = el.getAttribute('data-dc-section-id');
+          document.querySelectorAll('[data-dc-section-id]').forEach(function(s) {
+            s.setAttribute('data-selected-sec', String(s.getAttribute('data-dc-section-id') === id));
+          });
+          window.parent.postMessage({
+            source: 'dc-preview',
+            type: 'select-section',
+            sectionId: id,
+            label: el.getAttribute('data-dc-section-label')
+          }, '*');
+        });
+      });
+      window.addEventListener('message', function(ev) {
+        if (!ev.data || ev.data.source !== 'dc-studio') return;
+        if (ev.data.cssVars) {
+          const st = document.getElementById('dc-live-vars');
+          if (st) {
+            st.textContent = ':root { ' + Object.entries(ev.data.cssVars).map(function(e){ return e[0] + ': ' + e[1] + ';'; }).join(' ') + ' }';
+          }
+        }
+        if (ev.data.selectedSectionId) {
+          document.querySelectorAll('[data-dc-section-id]').forEach(function(s) {
+            s.setAttribute('data-selected-sec', String(s.getAttribute('data-dc-section-id') === ev.data.selectedSectionId));
+          });
+        }
+        if (typeof ev.data.wireframe === 'boolean') {
+          document.body.setAttribute('data-wireframe', String(ev.data.wireframe));
+        }
+      });
+    })();
+  </script>
+</body>
+</html>`;
 }
 
 // server/exporter.mjs
-import fs2 from "node:fs";
-import path2 from "node:path";
-var DIAL_DEFAULTS = Object.freeze({
-  breathingRoom: "balanced",
-  cornerFeel: "crisp",
-  surfaceDepth: "flat-hairlines",
-  typePersonality: "precision-tech",
-  accentRestraint: "strict-signal"
-});
-var BREATHING_MULTIPLIERS = {
-  dense: 0.8,
-  balanced: 1,
-  airy: 1.25
-};
-var CORNER_SCALES = {
-  sharp: { radiusSm: "2px", radiusMd: "4px", radiusLg: "6px" },
-  crisp: { radiusSm: "6px", radiusMd: "8px", radiusLg: "12px" },
-  soft: { radiusSm: "12px", radiusMd: "16px", radiusLg: "22px" }
-};
-var ACCENT_TINT_OPACITY = {
-  "strict-signal": "0.04",
-  balanced: "0.08",
-  expressive: "0.14"
-};
-function resolveTokens({ grammar, dials = {}, surfaceContext } = {}) {
-  if (!grammar || !grammar.tokens) {
-    throw new Error("resolveTokens requires a valid grammar object");
-  }
-  const mergedDials = {
-    ...DIAL_DEFAULTS,
-    ...grammar.dialsDefault || {},
-    ...dials
-  };
-  const base = { ...grammar.tokens };
-  const effectiveContext = surfaceContext || grammar.surfaceContext || "app_ui";
-  const spacingMultiplier = BREATHING_MULTIPLIERS[mergedDials.breathingRoom] ?? base.spacingMultiplier ?? 1;
-  const corners = CORNER_SCALES[mergedDials.cornerFeel] || {
-    radiusSm: base.radiusSm,
-    radiusMd: base.radiusMd,
-    radiusLg: base.radiusLg
-  };
-  const pairings = loadTypographyPairings();
-  const pairing = pairings.find((p2) => p2.id === mergedDials.typePersonality);
-  let shadowSm = base.shadowSm || "none";
-  let shadowMd = base.shadowMd || "none";
-  let borderWidth = "1px";
-  const isDark = base.polarity === "dark";
-  if (mergedDials.surfaceDepth === "flat-hairlines") {
-    shadowSm = "none";
-    shadowMd = "none";
-    borderWidth = "1px";
-  } else if (mergedDials.surfaceDepth === "subtle-contrast") {
-    shadowSm = isDark ? "0 1px 2px rgba(0, 0, 0, 0.28)" : "0 1px 2px rgba(0, 0, 0, 0.04)";
-    shadowMd = isDark ? "0 6px 18px rgba(0, 0, 0, 0.34)" : "0 4px 14px rgba(0, 0, 0, 0.06)";
-    borderWidth = "1px";
-  } else if (mergedDials.surfaceDepth === "soft-shadows") {
-    shadowSm = isDark ? "0 2px 8px rgba(0, 0, 0, 0.36)" : "0 2px 6px rgba(0, 0, 0, 0.05)";
-    shadowMd = isDark ? "0 12px 32px rgba(0, 0, 0, 0.48)" : "0 10px 28px rgba(0, 0, 0, 0.08)";
-    borderWidth = "1px";
-  }
-  const accentTintOpacity = ACCENT_TINT_OPACITY[mergedDials.accentRestraint] ?? "0.04";
-  const whitespaceFloorPct = mergedDials.breathingRoom === "dense" ? Math.max(28, (base.whitespaceFloorPct || 36) - 6) : mergedDials.breathingRoom === "airy" ? Math.min(50, (base.whitespaceFloorPct || 36) + 6) : base.whitespaceFloorPct || 36;
-  return {
-    ...base,
-    surfaceContext: effectiveContext,
-    spacingMultiplier,
-    radiusSm: corners.radiusSm,
-    radiusMd: corners.radiusMd,
-    radiusLg: corners.radiusLg,
-    fontDisplay: pairing ? pairing.fontDisplay : base.fontDisplay,
-    fontBody: pairing ? pairing.fontBody : base.fontBody,
-    fontMono: pairing ? pairing.fontMono : base.fontMono,
-    displayTracking: pairing ? pairing.trackingDisplay : base.displayTracking,
-    elevationStyle: mergedDials.surfaceDepth,
-    shadowSm,
-    shadowMd,
-    borderWidth,
-    accentTintOpacity,
-    whitespaceFloorPct,
-    dials: mergedDials
-  };
+import fs from "node:fs";
+import path from "node:path";
+function cleanDashes(text) {
+  return String(text ?? "").replace(/[\u2013\u2014]/g, "-");
 }
-function toCssVarsMap(resolvedTokens) {
-  const unitPx = parseFloat(String(resolvedTokens.spacingUnit || "8px")) || 8;
-  const mult = Number(resolvedTokens.spacingMultiplier || 1);
-  const s = (factor) => `${Math.round(unitPx * factor * mult)}px`;
-  return {
-    "--dc-canvas": resolvedTokens.canvas,
-    "--dc-surface-1": resolvedTokens.surface1,
-    "--dc-surface-2": resolvedTokens.surface2,
-    "--dc-surface-3": resolvedTokens.surface3,
-    "--dc-ink": resolvedTokens.ink,
-    "--dc-ink-secondary": resolvedTokens.inkSecondary,
-    "--dc-ink-muted": resolvedTokens.inkMuted,
-    "--dc-hairline": resolvedTokens.hairline,
-    "--dc-border-width": resolvedTokens.borderWidth || "1px",
-    "--dc-accent": resolvedTokens.accent,
-    "--dc-accent-fg": resolvedTokens.accentForeground,
-    "--dc-accent-tint-opacity": String(resolvedTokens.accentTintOpacity || "0.04"),
-    "--dc-success": resolvedTokens.success,
-    "--dc-warning": resolvedTokens.warning,
-    "--dc-danger": resolvedTokens.danger,
-    "--dc-font-display": resolvedTokens.fontDisplay,
-    "--dc-font-body": resolvedTokens.fontBody,
-    "--dc-font-mono": resolvedTokens.fontMono,
-    "--dc-tracking-display": resolvedTokens.displayTracking,
-    "--dc-weight-display": String(resolvedTokens.displayWeight || "600"),
-    "--dc-radius-sm": resolvedTokens.radiusSm,
-    "--dc-radius-md": resolvedTokens.radiusMd,
-    "--dc-radius-lg": resolvedTokens.radiusLg,
-    "--dc-space-unit": resolvedTokens.spacingUnit || "8px",
-    "--dc-space-mult": String(mult),
-    "--dc-space-1": s(0.5),
-    "--dc-space-2": s(1),
-    "--dc-space-3": s(1.5),
-    "--dc-space-4": s(2),
-    "--dc-space-6": s(3),
-    "--dc-space-8": s(4),
-    "--dc-shadow-sm": resolvedTokens.shadowSm,
-    "--dc-shadow-md": resolvedTokens.shadowMd
-  };
-}
-function renderTokensCss(resolvedTokens) {
-  const vars = toCssVarsMap(resolvedTokens);
+function renderTokensCssFromVars(cssVars) {
   const lines = [
-    "/* Generated by Design Copilot. Edit tokens here rather than hardcoding hex values in components. */",
+    "/* Generated by Design Copilot. Reference var(--dc-*) and var(--typeset-*) tokens across pages. */",
     ":root {"
   ];
-  for (const [key, val] of Object.entries(vars)) {
-    lines.push(`  ${key}: ${val};`);
+  for (const [k2, v2] of Object.entries(cssVars)) {
+    lines.push(`  ${k2}: ${v2};`);
   }
   lines.push("}");
   lines.push("");
@@ -29120,134 +30471,170 @@ function renderTokensCss(resolvedTokens) {
   lines.push("");
   return lines.join("\n");
 }
-function sanitizeDashes(text) {
-  return String(text || "").replace(/[\u2013\u2014]/g, "-");
-}
-function renderDesignMd({
-  grammar,
-  resolvedTokens,
-  dials = {},
-  topology = "split-workbench",
-  signatureHook = "Interactive real-data focal control",
-  hardVetoes = []
-} = {}) {
-  const t = resolvedTokens || resolveTokens({ grammar, dials });
-  const mergedDials = { ...DIAL_DEFAULTS, ...grammar.dialsDefault || {}, ...dials };
-  const vetoStrings = hardVetoes.map((v2) => typeof v2 === "string" ? v2 : v2.rule).filter(Boolean);
-  const bannedAll = Array.from(/* @__PURE__ */ new Set([...grammar.banned || [], ...vetoStrings]));
-  if (mergedDials.surfaceDepth === "flat-hairlines") {
-    bannedAll.push("Do not apply box-shadow elevation to standard cards or panels; use 1px hairline borders.");
+function latitudeGuidance(latitude) {
+  if (latitude === "avant-garde-artistic") {
+    return [
+      "You have explicit artistic freedom: treat typography, negative space, and layout asymmetry as expressive art rather than rigid form boxes.",
+      "Break symmetric grids intentionally using poster-scale headlines, off-center focal anchors, layered depth, and choreographed reveals, while preserving effortless readability and contrast."
+    ];
   }
+  if (latitude === "expressive-asymmetric") {
+    return [
+      "Balance structural clarity with editorial personality: favor asymmetric 5/7 or 7/5 proportions, tactile tonal shifts, and one memorable interactive focal object per page.",
+      "Avoid uniform 3-card SaaS rows; let primary content command disproportionate scale while secondary metadata recedes."
+    ];
+  }
+  return [
+    "Prioritize high-velocity operational clarity: align every control and figure to the modular baseline, keep transitions under 200ms ease-out, and let live data own the viewport."
+  ];
+}
+function renderCreativeMethodologyMd({ option, colorSys, typoSys, hardVetoes = [] }) {
+  const sys = option.system;
+  const pal = colorSys.palette;
+  const typo = typoSys.resolved;
+  const nav = sys.navigation;
+  const brand = sys.brandStory;
+  const vetoLines = (hardVetoes || []).map((v2) => typeof v2 === "string" ? v2 : v2.rule).filter(Boolean);
+  const lockedPages = option.pages && option.pages.length ? option.pages : [option.page];
   const lines = [
     "---",
-    `name: "${sanitizeDashes(grammar.name)}"`,
-    `grammarId: "${sanitizeDashes(grammar.id)}"`,
-    `surfaceContext: "${sanitizeDashes(t.surfaceContext)}"`,
-    `topology: "${sanitizeDashes(topology)}"`,
+    `title: "${cleanDashes(option.brief || option.label)}"`,
+    `navigationStyle: "${cleanDashes(nav.style)}"`,
+    `artisticLatitude: "${cleanDashes(brand.artisticLatitude)}"`,
+    `colorHarmony: "${cleanDashes(pal.harmonyRule)}"`,
+    `polarity: "${cleanDashes(pal.polarity)}"`,
     "colors:",
-    `  canvas: "${t.canvas}"`,
-    `  surface-1: "${t.surface1}"`,
-    `  surface-2: "${t.surface2}"`,
-    `  surface-3: "${t.surface3}"`,
-    `  ink: "${t.ink}"`,
-    `  ink-secondary: "${t.inkSecondary}"`,
-    `  ink-muted: "${t.inkMuted}"`,
-    `  hairline: "${t.hairline}"`,
-    `  accent: "${t.accent}"`,
-    `  accent-foreground: "${t.accentForeground}"`,
-    `  success: "${t.success}"`,
-    `  warning: "${t.warning}"`,
-    `  danger: "${t.danger}"`,
+    `  canvas: "${pal.canvas}"`,
+    `  surface-1: "${pal.surface1}"`,
+    `  surface-2: "${pal.surface2}"`,
+    `  surface-3: "${pal.surface3}"`,
+    `  ink: "${pal.ink}"`,
+    `  ink-secondary: "${pal.inkSecondary}"`,
+    `  ink-muted: "${pal.inkMuted}"`,
+    `  accent: "${pal.accent}"`,
+    `  accent-foreground: "${pal.accentForeground}"`,
+    `  accent-secondary: "${pal.accentSecondary}"`,
+    `  hairline: "${pal.hairline}"`,
     "typography:",
-    "  display:",
-    `    fontFamily: "${t.fontDisplay.replace(/"/g, "'")}"`,
-    `    fontWeight: "${t.displayWeight}"`,
-    `    letterSpacing: "${t.displayTracking}"`,
-    "  body:",
-    `    fontFamily: "${t.fontBody.replace(/"/g, "'")}"`,
-    "  mono:",
-    `    fontFamily: "${t.fontMono.replace(/"/g, "'")}"`,
-    "radii:",
-    `  sm: "${t.radiusSm}"`,
-    `  md: "${t.radiusMd}"`,
-    `  lg: "${t.radiusLg}"`,
-    "spacing:",
-    `  unit: "${t.spacingUnit}"`,
-    `  multiplier: ${t.spacingMultiplier}`,
-    `  whitespaceFloorPct: ${t.whitespaceFloorPct}`,
-    "dials:",
-    `  breathingRoom: "${mergedDials.breathingRoom}"`,
-    `  cornerFeel: "${mergedDials.cornerFeel}"`,
-    `  surfaceDepth: "${mergedDials.surfaceDepth}"`,
-    `  typePersonality: "${mergedDials.typePersonality}"`,
-    `  accentRestraint: "${mergedDials.accentRestraint}"`,
+    `  displayFont: "${typo.fontDisplay.replace(/"/g, "'")}"`,
+    `  bodyFont: "${typo.fontBody.replace(/"/g, "'")}"`,
+    `  monoFont: "${typo.fontMono.replace(/"/g, "'")}"`,
+    `  scaleRatio: ${typo.scaleRatio}`,
+    `  baseSizePx: ${typo.baseSizePx}`,
+    `  leadingBody: ${typo.leadingBody}`,
+    `  measureCh: ${typo.measureCh}`,
+    "materiality:",
+    `  cornerRadiusPx: ${brand.cornerRadiusPx}`,
+    `  surfaceMaterial: "${cleanDashes(brand.surfaceMaterial)}"`,
+    `  voiceTone: "${cleanDashes(brand.voiceTone)}"`,
+    `  narrativeArc: "${cleanDashes(brand.narrativeArc)}"`,
     "---",
     "",
-    `# ${sanitizeDashes(grammar.name)} Design System`,
+    `# Creative Direction & Design Methodology`,
     "",
-    sanitizeDashes(grammar.summary),
+    `Product Thesis: ${cleanDashes(option.brief)}`,
     "",
-    "## Why This System Works",
+    "## 1. Aesthetic Direction and Artistic Latitude",
     "",
-    ...(grammar.whyItWorks || []).map((line) => `- ${sanitizeDashes(line)}`),
+    `- Creative Posture: **${cleanDashes(brand.name)}** (\`${cleanDashes(brand.artisticLatitude)}\`)`,
+    ...latitudeGuidance(brand.artisticLatitude).map((l) => `- ${cleanDashes(l)}`),
+    `- Surface Materiality: \`${cleanDashes(brand.surfaceMaterial)}\` with \`${brand.cornerRadiusPx}px\` base corner geometry.`,
     "",
-    "## Layout Topology and Signature Interaction",
+    "## 2. Navigation Choreography (Beyond Static Top Tabs)",
     "",
-    `- Primary Screen Topology: \`${sanitizeDashes(topology)}\``,
-    `- Signature Product Interaction: ${sanitizeDashes(signatureHook)}`,
-    `- Minimum Open Whitespace Target: ${t.whitespaceFloorPct}% of viewport`,
-    "- Maximum 1 standout animated moment on any single screen.",
+    `- Active Navigation Architecture: **${cleanDashes(nav.name)}** (\`${cleanDashes(nav.style)}\`, placement: \`${cleanDashes(nav.placement)}\`).`,
+    `- Rationale: ${cleanDashes(nav.whyItWorks)}`,
+    "- Do not revert to a static top tab bar unless the user explicitly switches navigation to `minimal-horizon`. Carry this spatial navigation choreography naturally across views.",
     "",
-    "## Implementation Guardrails",
+    "## 3. Typography System",
     "",
-    "- Import `tokens.css` and reference `var(--dc-*)` variables rather than hardcoding hex colors.",
-    "- Use `ease-out` curves under `250ms` for interactive enter transitions (`transform` and `opacity` only).",
-    "- Route interactive primitives (dialogs, toasts, drawers, command menus, animated counters) to approved accessible libraries in `craft-floor.md`.",
-    "- Ensure every interactive control has a visible `:focus-visible` ring and at least `44x44px` touch hit area on mobile.",
+    `- Pairing: Display ${typo.fontDisplay} (weight ${typo.headingWeight}, tracking ${typo.trackingDisplay}) + Body ${typo.fontBody} + Mono ${typo.fontMono}.`,
+    `- Modular Scale: \`${typo.scaleRatio}\` ratio from \`${typo.baseSizePx}px\` base, body leading \`${typo.leadingBody}\`, prose reading measure capped at \`${typo.measureCh}ch\`.`,
+    "- Apply `font-variant-numeric: tabular-nums` to all live counters, prices, latencies, and numeric comparisons.",
+    "",
+    "## 4. Perceptual Color Theory (60-30-10 Balance)",
+    "",
+    `- Harmony Engine: \`${pal.harmonyRule}\` (${pal.polarity} polarity, primary hue \`${pal.primaryHue}deg\`, neutral base \`${pal.neutralTint}\`).`,
+    `- 60% Dominant Canvas (\`${pal.canvas}\`) / 30% Structural Surfaces (\`${pal.surface1}\`, \`${pal.surface2}\`) / ${pal.accentWeightPct}% Focal Accent (\`${pal.accent}\` paired with \`${pal.accentForeground}\`).`,
+    `- Verified Contrast: Body ink \`${colorSys.contrast.bodyRatio}:1\`, Primary CTA \`${colorSys.contrast.ctaRatio}:1\` (${colorSys.contrast.grade}).`,
+    "",
+    "## 5. Brand Voice and Storytelling Pacing",
+    "",
+    `- Narrative Arc: \`${cleanDashes(brand.narrativeArc)}\` \xB7 Voice Tone: \`${cleanDashes(brand.voiceTone)}\` \xB7 CTA Framing: \`${cleanDashes(brand.ctaFraming)}\`.`,
+    `- Signature Standout Slot: \`${cleanDashes(brand.standoutMoment)}\` (at most one standout animated or interactive showpiece per viewport so surrounding content stays calm).`,
+    "",
+    "## 6. Locked Page Blueprints from Studio",
+    "",
+    ...lockedPages.flatMap((pg) => [
+      `### Page \`${cleanDashes(pg.route)}\` (${cleanDashes(pg.title)})`,
+      `- Spatial Grid: \`${cleanDashes(pg.grid.pattern)}\` (${pg.grid.columns} cols, ${pg.grid.gutterPx}px gutter, \`${pg.grid.spacingRhythm}\` rhythm, \`${pg.grid.bleed}\`)`,
+      "- Ordered Functional Sections:",
+      ...pg.sections.map(
+        (s, i) => `  ${i + 1}. \`${s.kind}\` (${cleanDashes(s.label)}, variant: \`${s.variant}\`)${s.props?.promptNote ? ` -> User Note: "${cleanDashes(s.props.promptNote)}"` : ""}`
+      ),
+      ""
+    ]),
+    "## 7. Autonomous Multi-Page Creative Mandate",
+    "",
+    "Use your design judgment to extrapolate the rest of this website or application without interrogating the user with questionnaires on every page:",
+    "- **Never stamp the exact same page layout onto two different routes.** Every page must be composed around its own user job while sharing the typography, color harmony, voice, and navigation spirit above.",
+    "- **Inferred Companion Site Architecture (adapt freely as the product grows):**",
+    ...(option.inferredSiteMap || []).map(
+      (r2) => `  - \`${cleanDashes(r2.route)}\` (**${cleanDashes(r2.title || r2.role)}**): ${cleanDashes(r2.compositionNote)}`
+    ),
+    "- Route interactive primitives (drawers, dialogs, command palettes, toasts, sliders, data tables) through accessible headless components styled strictly with `tokens.css`.",
     "",
     "## Banned Patterns",
     "",
-    ...Array.from(new Set(bannedAll)).map((b) => `- ${sanitizeDashes(b)}`),
+    "- No generic boilerplate SaaS layouts (sticky 4-link top bar + centered gradient hero + 3 identical icon boxes).",
+    "- No hardcoded hex colors in components that bypass `tokens.css` variables.",
+    "- No `ease-in` curves on entering UI elements and no placeholder Lorem Ipsum copy.",
+    ...vetoLines.map((v2) => `- ${cleanDashes(v2)}`),
     ""
   ];
   return lines.join("\n");
 }
-function exportDesignArtifacts({
-  targetDir,
-  grammar,
-  dials = {},
-  topology = "split-workbench",
-  signatureHook = "Interactive real-data focal control",
-  hardVetoes = []
-} = {}) {
-  if (!targetDir) {
-    throw new Error("exportDesignArtifacts requires targetDir");
-  }
-  fs2.mkdirSync(targetDir, { recursive: true });
-  const resolvedTokens = resolveTokens({ grammar, dials });
-  const tokensCss = renderTokensCss(resolvedTokens);
-  const designMd = renderDesignMd({
-    grammar,
-    resolvedTokens,
-    dials,
-    topology,
-    signatureHook,
-    hardVetoes
-  });
-  const designMdPath = path2.join(targetDir, "DESIGN.md");
-  const tokensCssPath = path2.join(targetDir, "tokens.css");
-  fs2.writeFileSync(designMdPath, designMd, "utf8");
-  fs2.writeFileSync(tokensCssPath, tokensCss, "utf8");
+function exportOptionDesignArtifacts({ targetDir, option, hardVetoes = [] }) {
+  if (!targetDir) throw new Error("exportOptionDesignArtifacts requires targetDir");
+  fs.mkdirSync(targetDir, { recursive: true });
+  const { cssVars, colorSys, typoSys } = computeOptionCssVars(option);
+  const tokensCss = renderTokensCssFromVars(cssVars);
+  const designMd = renderCreativeMethodologyMd({ option, colorSys, typoSys, hardVetoes });
+  const designMdPath = path.join(targetDir, "DESIGN.md");
+  const tokensCssPath = path.join(targetDir, "tokens.css");
+  fs.writeFileSync(designMdPath, designMd, "utf8");
+  fs.writeFileSync(tokensCssPath, tokensCss, "utf8");
   return {
     designMdPath,
     tokensCssPath,
-    resolvedTokens
+    cssVars,
+    contrast: colorSys.contrast
   };
 }
 
 // server/ledger.mjs
 import fs3 from "node:fs";
 import path3 from "node:path";
+
+// server/grammars.mjs
+import fs2 from "node:fs";
+import path2 from "node:path";
+import { fileURLToPath } from "node:url";
+function findPluginRoot(startDir) {
+  let cur = startDir;
+  for (let i = 0; i < 4; i++) {
+    if (fs2.existsSync(path2.join(cur, "plugin.json"))) return cur;
+    const parent = path2.dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return path2.resolve(startDir, "..");
+}
+var ROOT = findPluginRoot(path2.dirname(fileURLToPath(import.meta.url)));
+var DEFAULT_GRAMMARS_DIR = path2.join(ROOT, "skills/design-copilot/references/grammars");
+var DEFAULT_DATA_DIR = path2.join(ROOT, "skills/design-copilot/references/data");
+
+// server/ledger.mjs
 var ALL_TOPOLOGIES = Object.freeze([
   "split-workbench",
   "editorial-narrative",
@@ -29319,71 +30706,6 @@ function saveLedger(dataDir, ledger) {
   };
   fs3.writeFileSync(tmpPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
   fs3.renameSync(tmpPath, filePath);
-}
-function rankForProject({
-  ledger,
-  grammars,
-  projectType = "dashboard",
-  surfaceContext
-} = {}) {
-  if (!Array.isArray(grammars) || grammars.length < 3) {
-    throw new Error("rankForProject requires at least 3 grammars");
-  }
-  const productMappings = loadProductMappings();
-  const mapping = productMappings.find((m2) => m2.projectType === projectType);
-  const effectiveContext = surfaceContext || mapping && mapping.defaultSurfaceContext || "app_ui";
-  const domainBucket = ledger?.contextualAffinities && ledger.contextualAffinities[projectType] || {
-    grammars: {},
-    topologies: {},
-    dialPreferences: {}
-  };
-  const contextPool = grammars.filter((g) => g.surfaceContext === effectiveContext);
-  const primaryPool = contextPool.length >= 2 ? contextPool : grammars;
-  const scored = primaryPool.map((g) => {
-    const learned = Number(domainBucket.grammars?.[g.id] || 0) * 2;
-    const seedAffinity = Array.isArray(g.affinities) && g.affinities.includes(projectType) ? 1.5 : 0;
-    const productBoost = mapping && mapping.primaryGrammars.includes(g.id) ? 1 - mapping.primaryGrammars.indexOf(g.id) * 0.15 : 0;
-    return {
-      grammar: g,
-      score: learned + seedAffinity + productBoost
-    };
-  }).sort((a, b) => b.score - a.score || a.grammar.id.localeCompare(b.grammar.id));
-  const recommended = [scored[0].grammar, scored[1].grammar];
-  const pickedIds = new Set(recommended.map((g) => g.id));
-  const wildcardCandidates = grammars.filter((g) => !pickedIds.has(g.id)).sort((a, b) => {
-    const sameCtxA = a.surfaceContext === effectiveContext ? 0 : 1;
-    const sameCtxB = b.surfaceContext === effectiveContext ? 0 : 1;
-    if (sameCtxA !== sameCtxB) return sameCtxA - sameCtxB;
-    const expA = Number(ledger?.exposureCounts?.[a.id] || 0);
-    const expB = Number(ledger?.exposureCounts?.[b.id] || 0);
-    return expA - expB || a.id.localeCompare(b.id);
-  });
-  const wildcard = wildcardCandidates[0];
-  const defaultTopos = mapping && mapping.recommendedTopologies.length >= 3 ? mapping.recommendedTopologies : ["split-workbench", "editorial-narrative", "canvas-command"];
-  const topTopologies = [...ALL_TOPOLOGIES].sort((a, b) => {
-    const sA = Number(domainBucket.topologies?.[a] || 0) * 2 + (defaultTopos.includes(a) ? 1 - defaultTopos.indexOf(a) * 0.2 : 0);
-    const sB = Number(domainBucket.topologies?.[b] || 0) * 2 + (defaultTopos.includes(b) ? 1 - defaultTopos.indexOf(b) * 0.2 : 0);
-    return sB - sA;
-  }).slice(0, 3);
-  const preferredDials = { ...domainBucket.dialPreferences || {} };
-  const vetoIds = new Set((ledger?.hardVetoes || []).map((v2) => v2.id));
-  if (vetoIds.has("no-drop-shadows")) preferredDials.surfaceDepth = "flat-hairlines";
-  if (vetoIds.has("no-large-radii") && preferredDials.cornerFeel === "soft") {
-    preferredDials.cornerFeel = "crisp";
-  }
-  if (vetoIds.has("strict-monochrome-surfaces")) preferredDials.accentRestraint = "strict-signal";
-  if (vetoIds.has("no-cramped-density") && preferredDials.breathingRoom === "dense") {
-    preferredDials.breathingRoom = "airy";
-  }
-  return {
-    effectiveContext,
-    recommended,
-    wildcard,
-    topTopologies,
-    hardVetoes: ledger?.hardVetoes || [],
-    preferredDials,
-    signatureHookIdeas: mapping ? mapping.signatureHookIdeas : []
-  };
 }
 function computeTasteDelta({
   sessionId,
@@ -29918,313 +31240,6 @@ async function learnFromUrl({
   };
 }
 
-// server/demo-templates.mjs
-function escapeHtml(str) {
-  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-var SHARED_TEMPLATE_CSS = `
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--dc-canvas);
-    color: var(--dc-ink);
-    font-family: var(--dc-font-body);
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-    padding: var(--dc-space-4);
-    transition: background-color 160ms ease-out, color 160ms ease-out;
-  }
-  h1, h2, h3, .dc-display {
-    font-family: var(--dc-font-display);
-    font-weight: var(--dc-weight-display);
-    letter-spacing: var(--dc-tracking-display);
-    line-height: 1.15;
-  }
-  .dc-mono { font-family: var(--dc-font-mono); font-variant-numeric: tabular-nums; }
-  .dc-num { font-variant-numeric: tabular-nums; }
-  .dc-panel {
-    background: var(--dc-surface-1);
-    border: var(--dc-border-width) solid var(--dc-hairline);
-    border-radius: var(--dc-radius-md);
-    box-shadow: var(--dc-shadow-md);
-    padding: var(--dc-space-4);
-    transition: transform 160ms ease-out, border-color 160ms ease-out;
-  }
-  .dc-panel-alt {
-    background: var(--dc-surface-2);
-    border: var(--dc-border-width) solid var(--dc-hairline);
-    border-radius: var(--dc-radius-sm);
-    padding: var(--dc-space-3);
-  }
-  .dc-btn-primary {
-    background: var(--dc-accent);
-    color: var(--dc-accent-fg);
-    border: 1px solid transparent;
-    border-radius: var(--dc-radius-sm);
-    padding: calc(var(--dc-space-2) * 0.9) var(--dc-space-4);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: opacity 150ms ease-out, transform 150ms ease-out;
-  }
-  .dc-btn-primary:hover { opacity: 0.92; }
-  .dc-btn-primary:active { transform: scale(0.98); }
-  .dc-btn-primary:focus-visible, .dc-btn-ghost:focus-visible {
-    outline: 2px solid var(--dc-accent);
-    outline-offset: 2px;
-  }
-  .dc-btn-ghost {
-    background: transparent;
-    color: var(--dc-ink-secondary);
-    border: 1px solid var(--dc-hairline);
-    border-radius: var(--dc-radius-sm);
-    padding: calc(var(--dc-space-2) * 0.85) var(--dc-space-3);
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
-  }
-  .dc-muted { color: var(--dc-ink-muted); font-size: 12.5px; }
-  .dc-secondary { color: var(--dc-ink-secondary); font-size: 13.5px; }
-  .dc-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 9px;
-    border-radius: var(--dc-radius-sm);
-    border: 1px solid var(--dc-hairline);
-    background: var(--dc-surface-2);
-    font-size: 11.5px;
-    color: var(--dc-ink-secondary);
-  }
-  [data-dc-zone] { position: relative; }
-  [data-dc-variant-item] { display: none; }
-  [data-dc-variant-item][data-active-variant="true"] { display: block; }
-`;
-function buildDefaultOptions({ title = "Product Surface", grammars = [] }) {
-  const safeTitle = escapeHtml(title);
-  const gA = grammars[0]?.id || "precision-dark";
-  const gB = grammars[1]?.id || "clean-fintech";
-  const gC = grammars[2]?.id || "warm-marketplace";
-  const optAHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${SHARED_TEMPLATE_CSS}
-    .wb-grid { display: grid; grid-template-columns: 250px 1fr; gap: var(--dc-space-4); min-height: 430px; }
-    @media (max-width: 680px) { .wb-grid { grid-template-columns: 1fr; } }
-    .wb-row { display: flex; justify-content: space-between; align-items: center; padding: var(--dc-space-2) var(--dc-space-3); border-bottom: 1px solid var(--dc-hairline); cursor: pointer; border-radius: var(--dc-radius-sm); }
-    .wb-row:hover, .wb-row[data-selected="true"] { background: var(--dc-surface-2); }
-  </style></head><body>
-    <header data-dc-zone="header" style="margin-bottom: var(--dc-space-4);">
-      <div data-dc-variant-item="v1" data-active-variant="true" style="display:flex;justify-content:space-between;align-items:center;">
-        <div><span class="dc-muted dc-mono">WORKBENCH / LIVE</span><h2 style="font-size:20px;">${safeTitle}</h2></div>
-        <div data-dc-zone="action-bar"><button class="dc-btn-primary">Run Snapshot</button></div>
-      </div>
-      <div data-dc-variant-item="v2">
-        <div class="dc-panel" style="display:flex;justify-content:space-between;align-items:center;padding:var(--dc-space-3);">
-          <strong>${safeTitle}</strong>
-          <div style="display:flex;gap:8px;"><span class="dc-chip dc-mono">99.98% OK</span><button class="dc-btn-primary">Export Ledger</button></div>
-        </div>
-      </div>
-      <div data-dc-variant-item="v3">
-        <div style="border-bottom:1px solid var(--dc-hairline);padding-bottom:var(--dc-space-3);display:flex;justify-content:space-between;align-items:baseline;">
-          <h2 style="font-size:24px;">${safeTitle}</h2><span class="dc-muted">Updated 4s ago</span>
-        </div>
-      </div>
-    </header>
-    <div class="wb-grid">
-      <aside class="dc-panel" data-dc-zone="data-row">
-        <div data-dc-variant-item="v1" data-active-variant="true">
-          <div class="dc-muted" style="margin-bottom:var(--dc-space-2);">STREAMS (CLICK TO X-RAY)</div>
-          <div class="wb-row" data-selected="true" onclick="selectStream('Checkout API','142ms','0.02%','$48,920/hr')"><span>Checkout API</span><span class="dc-mono" style="color:var(--dc-success)">142ms</span></div>
-          <div class="wb-row" onclick="selectStream('UPI Relay','188ms','0.09%','$31,400/hr')"><span>UPI Relay</span><span class="dc-mono">188ms</span></div>
-          <div class="wb-row" onclick="selectStream('Card Vault','310ms','0.41%','$19,110/hr')"><span>Card Vault</span><span class="dc-mono" style="color:var(--dc-warning)">310ms</span></div>
-          <div class="wb-row" onclick="selectStream('Webhook Queue','94ms','0.00%','$12,800/hr')"><span>Webhook Queue</span><span class="dc-mono">94ms</span></div>
-        </div>
-        <div data-dc-variant-item="v2">
-          <div class="dc-muted" style="margin-bottom:var(--dc-space-2);">COMPACT LEDGER</div>
-          <div class="wb-row" onclick="selectStream('Checkout API','142ms','0.02%','$48,920/hr')"><span class="dc-mono">01 Checkout</span><span class="dc-chip">OK</span></div>
-          <div class="wb-row" onclick="selectStream('Card Vault','310ms','0.41%','$19,110/hr')"><span class="dc-mono">02 Card Vault</span><span class="dc-chip" style="color:var(--dc-warning)">310ms</span></div>
-        </div>
-        <div data-dc-variant-item="v3">
-          <div class="dc-muted" style="margin-bottom:var(--dc-space-2);">FILTERED EXCEPTION RAIL</div>
-          <div class="dc-panel-alt" onclick="selectStream('Card Vault','310ms','0.41%','$19,110/hr')" style="cursor:pointer;">
-            <strong>Card Vault Spike</strong><p class="dc-muted">p95 climbed +64ms in Mumbai</p>
-          </div>
-        </div>
-      </aside>
-      <main class="dc-panel" data-dc-zone="hero-metric">
-        <div data-dc-variant-item="v1" data-active-variant="true">
-          <span class="dc-chip dc-mono" id="xr-name">Checkout API</span>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:var(--dc-space-3);margin-top:var(--dc-space-4);">
-            <div class="dc-panel-alt"><span class="dc-muted">p95 Latency</span><div class="dc-display dc-mono" id="xr-lat" style="font-size:28px;margin-top:4px;">142ms</div></div>
-            <div class="dc-panel-alt"><span class="dc-muted">Error Rate</span><div class="dc-display dc-mono" id="xr-err" style="font-size:28px;margin-top:4px;">0.02%</div></div>
-            <div class="dc-panel-alt"><span class="dc-muted">Throughput</span><div class="dc-display dc-mono" id="xr-vol" style="font-size:28px;margin-top:4px;">$48,920/hr</div></div>
-          </div>
-          <div class="dc-panel-alt" style="margin-top:var(--dc-space-4);">
-            <div class="dc-muted" style="margin-bottom:6px;">LIVE COST &amp; LATENCY X-RAY</div>
-            <p class="dc-secondary">TLS handshake: <span class="dc-mono">19ms</span> \xB7 Token verify: <span class="dc-mono">24ms</span> \xB7 Issuer roundtrip: <span class="dc-mono">99ms</span></p>
-          </div>
-        </div>
-        <div data-dc-variant-item="v2">
-          <h3 style="font-size:34px;" class="dc-mono" id="xr-vol-alt">$48,920/hr</h3>
-          <p class="dc-muted">Active protected volume across selected rail</p>
-        </div>
-        <div data-dc-variant-item="v3">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div><div class="dc-muted">ACTIVE SLA HEADROOM</div><h3 style="font-size:28px;" class="dc-mono">+58ms buffer</h3></div>
-            <button class="dc-btn-ghost">Inspect Trace</button>
-          </div>
-        </div>
-      </main>
-    </div>
-    <script>
-      function selectStream(name, lat, err, vol) {
-        const n = document.getElementById('xr-name'); if (n) n.textContent = name;
-        const l = document.getElementById('xr-lat'); if (l) l.textContent = lat;
-        const e = document.getElementById('xr-err'); if (e) e.textContent = err;
-        const v = document.getElementById('xr-vol'); if (v) v.textContent = vol;
-      }
-    </script>
-  </body></html>`;
-  const optBHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${SHARED_TEMPLATE_CSS}
-    .ed-wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--dc-space-6); }
-    input[type="range"] { width: 100%; accent-color: var(--dc-accent); cursor: pointer; }
-  </style></head><body>
-    <div class="ed-wrap">
-      <header data-dc-zone="header" style="border-bottom:1px solid var(--dc-hairline);padding-bottom:var(--dc-space-4);display:flex;justify-content:space-between;align-items:center;">
-        <div data-dc-variant-item="v1" data-active-variant="true"><h1 style="font-size:32px;">${safeTitle}</h1><p class="dc-secondary" style="margin-top:6px;">One calm focal decision up front, progressive detail on demand.</p></div>
-        <div data-dc-variant-item="v2"><span class="dc-chip">EDITORIAL BRIEF</span><h1 style="font-size:26px;margin-top:6px;">${safeTitle}</h1></div>
-        <div data-dc-variant-item="v3"><h1 style="font-size:36px;">${safeTitle}</h1></div>
-        <div data-dc-zone="action-bar"><button class="dc-btn-primary">Approve Plan</button></div>
-      </header>
-      <section class="dc-panel" data-dc-zone="hero-metric">
-        <div data-dc-variant-item="v1" data-active-variant="true">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--dc-space-3);">
-            <span class="dc-muted">INTERACTIVE ALL-IN SIMULATOR</span>
-            <span class="dc-mono" style="font-size:28px;font-weight:600;" id="sim-out">$14,280 / mo</span>
-          </div>
-          <input type="range" min="10" max="250" value="85" oninput="updateSim(this.value)" />
-          <div style="display:flex;justify-content:space-between;margin-top:8px;" class="dc-muted dc-mono">
-            <span>10k events</span><span id="sim-vol">85k events/day</span><span>250k events</span>
-          </div>
-        </div>
-        <div data-dc-variant-item="v2">
-          <div class="dc-mono" style="font-size:36px;">99.982%</div>
-          <p class="dc-secondary">30-day rolling reliability across all regions</p>
-        </div>
-        <div data-dc-variant-item="v3">
-          <p class="dc-secondary">Drag slider in variant v1 to simulate volume impact before opening line items.</p>
-        </div>
-      </section>
-      <section data-dc-zone="data-row" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--dc-space-4);">
-        <div class="dc-panel-alt"><span class="dc-muted">Base Platform</span><div class="dc-mono" style="font-size:18px;margin-top:4px;" id="sim-base">$11,900</div></div>
-        <div class="dc-panel-alt"><span class="dc-muted">Failover Reserve</span><div class="dc-mono" style="font-size:18px;margin-top:4px;" id="sim-res">$2,380</div></div>
-      </section>
-    </div>
-    <script>
-      function updateSim(val) {
-        const v = Number(val);
-        const total = v * 168;
-        const base = Math.round(total * 0.833);
-        const res = total - base;
-        document.getElementById('sim-vol').textContent = v + 'k events/day';
-        document.getElementById('sim-out').textContent = '$' + total.toLocaleString() + ' / mo';
-        document.getElementById('sim-base').textContent = '$' + base.toLocaleString();
-        document.getElementById('sim-res').textContent = '$' + res.toLocaleString();
-      }
-    </script>
-  </body></html>`;
-  const optCHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${SHARED_TEMPLATE_CSS}
-    .cv-stage { position: relative; min-height: 440px; display: flex; flex-direction: column; justify-content: space-between; }
-    .cv-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--dc-space-3); margin-top: var(--dc-space-4); }
-    @media (max-width: 680px) { .cv-cards { grid-template-columns: 1fr; } }
-    .cv-card[data-pinned="true"] { border-color: var(--dc-accent); }
-  </style></head><body>
-    <div class="cv-stage">
-      <div>
-        <div data-dc-zone="header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-          <div class="dc-panel-alt" style="flex:1;display:flex;justify-content:space-between;align-items:center;">
-            <span class="dc-muted">Command Filter: <strong>${safeTitle}</strong></span>
-            <span class="dc-chip dc-mono">Ctrl + K</span>
-          </div>
-          <div data-dc-zone="action-bar"><button class="dc-btn-primary">Deploy Selection</button></div>
-        </div>
-        <div class="cv-cards" data-dc-zone="data-row">
-          <div class="dc-panel cv-card" data-pinned="true" onclick="togglePin(this, 'Mumbai Edge', '18ms', '$0.042')">
-            <div style="display:flex;justify-content:space-between;"><strong>Mumbai Edge</strong><span class="dc-chip">Pinned</span></div>
-            <div class="dc-mono" style="font-size:24px;margin-top:10px;">18ms</div>
-            <p class="dc-muted" style="margin-top:4px;">Cost per 1k: $0.042</p>
-          </div>
-          <div class="dc-panel cv-card" data-pinned="true" onclick="togglePin(this, 'Singapore Core', '41ms', '$0.031')">
-            <div style="display:flex;justify-content:space-between;"><strong>Singapore Core</strong><span class="dc-chip">Pinned</span></div>
-            <div class="dc-mono" style="font-size:24px;margin-top:10px;">41ms</div>
-            <p class="dc-muted" style="margin-top:4px;">Cost per 1k: $0.031</p>
-          </div>
-          <div class="dc-panel cv-card" onclick="togglePin(this, 'Frankfurt Relay', '118ms', '$0.029')">
-            <div style="display:flex;justify-content:space-between;"><strong>Frankfurt Relay</strong><span class="dc-chip">Click to Pin</span></div>
-            <div class="dc-mono" style="font-size:24px;margin-top:10px;">118ms</div>
-            <p class="dc-muted" style="margin-top:4px;">Cost per 1k: $0.029</p>
-          </div>
-        </div>
-      </div>
-      <footer class="dc-panel" data-dc-zone="hero-metric" style="margin-top:var(--dc-space-4);display:flex;justify-content:space-between;align-items:center;">
-        <div>
-          <span class="dc-muted dc-mono">INSTANT DIFF TRAY (CLICK CARDS ABOVE)</span>
-          <div id="diff-readout" style="font-weight:600;margin-top:2px;">Mumbai Edge saves 23ms over Singapore Core (+$0.011/1k)</div>
-        </div>
-        <span class="dc-chip dc-mono" id="pin-count">2 pinned</span>
-      </footer>
-    </div>
-    <script>
-      function togglePin(el) {
-        const cur = el.getAttribute('data-pinned') === 'true';
-        el.setAttribute('data-pinned', cur ? 'false' : 'true');
-        el.querySelector('.dc-chip').textContent = cur ? 'Click to Pin' : 'Pinned';
-        const pinned = document.querySelectorAll('.cv-card[data-pinned="true"]');
-        document.getElementById('pin-count').textContent = pinned.length + ' pinned';
-      }
-    </script>
-  </body></html>`;
-  return [
-    {
-      id: "opt-a",
-      label: "Split Workbench",
-      topology: "split-workbench",
-      grammarId: gA,
-      signatureHook: "Click any left-rail stream to x-ray its live latency and cost contributors on the right stage.",
-      whyItWorks: [
-        "Pins navigation and live health status on the left rail so operators inspect items without losing place.",
-        "Separates panels with 1px hairlines and tabular numbers so high data density still feels quiet."
-      ],
-      zones: ["header", "hero-metric", "data-row", "action-bar"],
-      html: optAHtml
-    },
-    {
-      id: "opt-b",
-      label: "Editorial Narrative",
-      topology: "editorial-narrative",
-      grammarId: gB,
-      signatureHook: "Drag the live volume slider to recompute true all-in monthly cost and failover reserve immediately.",
-      whyItWorks: [
-        "Anchors the entire viewport on one interactive calculator so first-time visitors grasp value in 5 seconds.",
-        "Tucks secondary breakdowns below a clean horizontal rule so the screen breathes with >40% open space."
-      ],
-      zones: ["header", "hero-metric", "data-row", "action-bar"],
-      html: optBHtml
-    },
-    {
-      id: "opt-c",
-      label: "Canvas Command",
-      topology: "canvas-command",
-      grammarId: gC,
-      signatureHook: "Click any two cards on the canvas to update the live bottom comparison diff tray.",
-      whyItWorks: [
-        "Dedicates over 75% of the screen directly to selectable objects with minimal command-bar chrome.",
-        "Surfaces trade-offs in a sticky bottom diff tray only when items are pinned, eliminating permanent clutter."
-      ],
-      zones: ["header", "hero-metric", "data-row", "action-bar"],
-      html: optCHtml
-    }
-  ];
-}
-
 // server/bridge.mjs
 import http from "node:http";
 import crypto from "node:crypto";
@@ -30235,9 +31250,7 @@ function parseCookies(cookieHeader = "") {
   for (const part of cookieHeader.split(";")) {
     const idx = part.indexOf("=");
     if (idx > 0) {
-      const k2 = part.slice(0, idx).trim();
-      const v2 = part.slice(idx + 1).trim();
-      out[k2] = v2;
+      out[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
     }
   }
   return out;
@@ -30251,7 +31264,7 @@ function readJsonBody(req) {
     let raw = "";
     req.on("data", (chunk) => {
       raw += chunk;
-      if (raw.length > 2 * 1024 * 1024) {
+      if (raw.length > 4 * 1024 * 1024) {
         req.destroy();
         reject(new Error("Payload too large"));
       }
@@ -30288,7 +31301,7 @@ async function startBridgeServer({ runtime, pluginRoot }) {
       const cookieHeaders = queryKey === key ? { "Set-Cookie": `dc_key=${key}; HttpOnly; SameSite=Strict; Path=/` } : {};
       if (req.method === "GET" && urlObj.pathname === "/") {
         const distHtmlPath = path6.join(pluginRoot, "ui/dist/studio.html");
-        const html = fs6.existsSync(distHtmlPath) ? fs6.readFileSync(distHtmlPath, "utf8") : "<!DOCTYPE html><html><body><h1>Design Copilot Studio</h1><p>Run npm run build:ui to build studio.html.</p></body></html>";
+        const html = fs6.existsSync(distHtmlPath) ? fs6.readFileSync(distHtmlPath, "utf8") : "<!DOCTYPE html><html><body><h1>Design Copilot Studio</h1></body></html>";
         res.writeHead(200, {
           ...cookieHeaders,
           "Content-Type": "text/html; charset=utf-8",
@@ -30324,23 +31337,15 @@ async function startBridgeServer({ runtime, pluginRoot }) {
         req.on("close", () => sseClients.delete(res));
         return;
       }
-      if (req.method === "POST" && urlObj.pathname === "/api/update") {
+      const postRoutes = {
+        "/api/mutate": (b) => runtime.appMutateBlueprint(b),
+        "/api/prompt": (b) => runtime.appSubmitPrompt(b),
+        "/api/lock": (b) => runtime.appLockDesign(b),
+        "/api/veto": (b) => runtime.appConfirmVeto(b)
+      };
+      if (req.method === "POST" && postRoutes[urlObj.pathname]) {
         const body = await readJsonBody(req);
-        const result = await runtime.appUpdateDials(body);
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify(result.structuredContent));
-        return;
-      }
-      if (req.method === "POST" && urlObj.pathname === "/api/lock") {
-        const body = await readJsonBody(req);
-        const result = await runtime.appLockDesign(body);
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify(result.structuredContent));
-        return;
-      }
-      if (req.method === "POST" && urlObj.pathname === "/api/veto") {
-        const body = await readJsonBody(req);
-        const result = await runtime.appConfirmVeto(body);
+        const result = await postRoutes[urlObj.pathname](body);
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify(result.structuredContent));
         return;
@@ -30406,21 +31411,50 @@ function detectRepoMode(repoPath) {
   if (!repoPath || !fs7.existsSync(repoPath)) {
     return { mode: "greenfield", detectedFiles: [] };
   }
-  const candidates = [
-    "DESIGN.md",
-    "tokens.css",
-    "src/styles/tokens.css",
-    "app/globals.css",
-    "src/index.css",
-    "tailwind.config.ts",
-    "tailwind.config.js"
-  ];
+  const candidates = ["DESIGN.md", "tokens.css", "app/globals.css", "src/index.css"];
   const detectedFiles = candidates.filter((rel) => fs7.existsSync(path7.join(repoPath, rel)));
-  const hasExplicitDesignLock = detectedFiles.includes("DESIGN.md") || detectedFiles.includes("tokens.css");
+  const hasExplicitLock = detectedFiles.includes("DESIGN.md") || detectedFiles.includes("tokens.css");
   return {
-    mode: hasExplicitDesignLock ? "existing-repo" : "greenfield",
+    mode: hasExplicitLock ? "existing-repo" : "greenfield",
     detectedFiles
   };
+}
+async function tryOptionalLocalLlmSection({ prompt, section, brief }) {
+  const baseUrl = process.env.DESIGN_COPILOT_LLM_URL;
+  if (!baseUrl) return null;
+  try {
+    const endpoint = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
+    const headers = { "Content-Type": "application/json" };
+    if (process.env.DESIGN_COPILOT_LLM_KEY) {
+      headers.Authorization = `Bearer ${process.env.DESIGN_COPILOT_LLM_KEY}`;
+    }
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: process.env.DESIGN_COPILOT_LLM_MODEL || "default",
+        temperature: 0.4,
+        messages: [
+          {
+            role: "system",
+            content: "Output ONLY clean self-contained HTML fragment using CSS variables var(--dc-canvas), var(--dc-surface-1), var(--dc-surface-2), var(--dc-ink), var(--dc-ink-secondary), var(--dc-ink-muted), var(--dc-accent), var(--dc-accent-fg), var(--dc-hairline), var(--dc-radius-md), var(--dc-space-4), and classes dc-display, dc-prose, dc-mono, dc-surface, dc-btn-primary, dc-btn-ghost. No markdown fences."
+          },
+          {
+            role: "user",
+            content: `Product brief: ${brief}
+Section (${section.kind} - ${section.label}): ${prompt}`
+          }
+        ]
+      })
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const html = data?.choices?.[0]?.message?.content?.trim();
+    if (!html) return null;
+    return html.replace(/^```html?\s*/i, "").replace(/```$/i, "").trim();
+  } catch {
+    return null;
+  }
 }
 async function createStudioRuntime({
   dataDir = process.env.DESIGN_COPILOT_DATA_DIR || path7.join(os.homedir(), ".design-copilot"),
@@ -30428,7 +31462,6 @@ async function createStudioRuntime({
 } = {}) {
   fs7.mkdirSync(dataDir, { recursive: true });
   const sessionsDir = path7.join(dataDir, "sessions");
-  const customGrammarsDir = path7.join(dataDir, "custom-grammars");
   fs7.mkdirSync(sessionsDir, { recursive: true });
   let bridge = null;
   let latestSessionId = null;
@@ -30438,12 +31471,6 @@ async function createStudioRuntime({
       latestSessionId = JSON.parse(fs7.readFileSync(latestPtrPath, "utf8")).sessionId || null;
     } catch {
     }
-  }
-  async function allGrammars() {
-    return loadGrammars({
-      grammarsDir: path7.join(pluginRoot, "skills/design-copilot/references/grammars"),
-      customGrammarsDir
-    });
   }
   function readSession(sessionId) {
     const id = sessionId || latestSessionId;
@@ -30458,18 +31485,36 @@ async function createStudioRuntime({
     latestSessionId = session.sessionId;
     fs7.writeFileSync(latestPtrPath, JSON.stringify({ sessionId: session.sessionId }) + "\n", "utf8");
   }
-  async function buildBroadcastPayload(session) {
-    const grammars = await allGrammars();
-    const activeGrammar = grammars.find((g) => g.id === session.activeGrammarId) || grammars[0];
-    const resolved = resolveTokens({ grammar: activeGrammar, dials: session.dials });
+  function activeOpt(session, optionId) {
+    return session.options.find((o) => o.id === (optionId || session.selectedOptionId)) || session.options[0];
+  }
+  function buildCatalogs() {
+    return {
+      navigationPresets: NAVIGATION_PRESETS,
+      gridPresets: GRID_PRESETS,
+      typographyPresets: TYPOGRAPHY_PRESETS,
+      displayFonts: DISPLAY_FONTS,
+      bodyFonts: BODY_FONTS,
+      monoFonts: MONO_FONTS,
+      scaleRatios: SCALE_RATIOS,
+      colorPresets: COLOR_PRESETS,
+      harmonyRules: HARMONY_RULES,
+      neutralTints: Object.keys(NEUTRAL_TINTS),
+      brandStoryPresets: BRAND_STORY_PRESETS,
+      sectionCatalog: SECTION_CATALOG
+    };
+  }
+  function buildBroadcastPayload(session) {
+    const opt = activeOpt(session);
+    const { cssVars, colorSys, typoSys } = computeOptionCssVars(opt);
     return {
       type: "state",
       sessionId: session.sessionId,
-      selectedOptionId: session.selectedOptionId,
-      activeGrammarId: activeGrammar.id,
-      dials: resolved.dials,
-      zoneVariants: session.zoneVariants || {},
-      cssVars: toCssVarsMap(resolved)
+      selectedOptionId: opt.id,
+      activePageId: opt.page.pageId,
+      cssVars,
+      contrast: colorSys.contrast,
+      scalePx: typoSys.scalePx
     };
   }
   const runtime = {
@@ -30491,38 +31536,24 @@ async function createStudioRuntime({
       }
       return buildBroadcastPayload(session);
     },
-    async getTasteProfile({ projectType = "dashboard", repoPath } = {}) {
-      const grammars = await allGrammars();
+    async getTasteProfile({ projectType = "general", repoPath } = {}) {
       const ledger = loadLedger(dataDir);
       const repoInfo = detectRepoMode(repoPath);
-      const ranked = rankForProject({ ledger, grammars, projectType });
+      const domainBucket = ledger.contextualAffinities?.[projectType] || {};
       const structuredContent = {
         projectType,
         mode: repoInfo.mode,
         detectedFiles: repoInfo.detectedFiles,
-        effectiveSurfaceContext: ranked.effectiveContext,
-        recommendedGrammars: ranked.recommended.map((g) => ({
-          id: g.id,
-          name: g.name,
-          summary: g.summary,
-          whyItWorks: g.whyItWorks
-        })),
-        wildcardGrammar: {
-          id: ranked.wildcard.id,
-          name: ranked.wildcard.name,
-          summary: ranked.wildcard.summary,
-          whyItWorks: ranked.wildcard.whyItWorks
-        },
-        recommendedTopologies: ranked.topTopologies,
-        signatureHookIdeas: ranked.signatureHookIdeas,
-        preferredDials: ranked.preferredDials,
-        hardVetoes: ranked.hardVetoes
+        learnedAffinities: domainBucket,
+        hardVetoes: ledger.hardVetoes,
+        availableNavigationStyles: NAVIGATION_PRESETS.map((n) => n.id),
+        availableHarmonies: HARMONY_RULES.map((h2) => h2.id)
       };
       return {
         content: [
           {
             type: "text",
-            text: `Taste profile (${repoInfo.mode}) for ${projectType}: top grammars ${ranked.recommended.map((g) => g.id).join(", ")} + wildcard ${ranked.wildcard.id}; topologies ${ranked.topTopologies.join(", ")}; active hard vetoes: ${ranked.hardVetoes.length}.`
+            text: `Design Copilot profile (${repoInfo.mode}) for ${projectType}: ${ledger.hardVetoes.length} global hard vetoes active.`
           }
         ],
         structuredContent
@@ -30530,24 +31561,25 @@ async function createStudioRuntime({
     },
     async openStudio({
       sessionId,
+      brief,
       title,
-      projectType = "dashboard",
+      projectType = "general",
       repoPath,
       mode,
-      livePreviewUrl,
+      pageRoute = "/",
       options
     } = {}) {
-      if (!title && !options && !sessionId && latestSessionId) {
+      if (!brief && !title && !options && !sessionId && latestSessionId) {
         const existing = readSession(latestSessionId);
-        if (existing) {
+        if (existing && Array.isArray(existing.options) && existing.options[0]?.system) {
           const info2 = runtime.getBridgeInfo();
           return {
-            content: [{ type: "text", text: `Reopened Design Copilot session ${existing.sessionId}.` }],
+            content: [{ type: "text", text: `Reopened Design Copilot v2 session ${existing.sessionId}.` }],
             structuredContent: {
               sessionId: existing.sessionId,
               title: existing.title,
+              brief: existing.brief,
               mode: existing.mode,
-              projectType: existing.projectType,
               previewUrl: info2?.previewUrl,
               sseUrl: info2?.sseUrl,
               options: existing.options.map(({ html, ...meta }) => meta)
@@ -30555,68 +31587,51 @@ async function createStudioRuntime({
           };
         }
       }
-      const grammars = await allGrammars();
-      const ledger = loadLedger(dataDir);
+      const effectiveBrief = brief || title || "Interactive Product Experience";
       const repoInfo = detectRepoMode(repoPath);
       const effectiveMode = mode || repoInfo.mode;
-      const ranked = rankForProject({ ledger, grammars, projectType });
-      const threeGrammars = [ranked.recommended[0], ranked.recommended[1], ranked.wildcard];
-      const resolvedOptions = Array.isArray(options) && options.length > 0 ? options.map((opt, idx) => ({
-        id: opt.id || `opt-${idx + 1}`,
-        label: opt.label || `Option ${idx + 1}`,
-        topology: opt.topology || ranked.topTopologies[idx % ranked.topTopologies.length],
-        grammarId: opt.grammarId || threeGrammars[idx % threeGrammars.length].id,
-        signatureHook: opt.signatureHook || "Interactive domain-data focal element",
-        whyItWorks: Array.isArray(opt.whyItWorks) && opt.whyItWorks.length >= 2 ? opt.whyItWorks.slice(0, 2) : threeGrammars[idx % threeGrammars.length].whyItWorks,
-        zones: opt.zones || ["header", "hero-metric", "data-row", "action-bar"],
-        html: opt.html || ""
-      })) : buildDefaultOptions({
-        title: title || "Product Surface Exploration",
-        grammars: threeGrammars
+      const resolvedOptions = Array.isArray(options) && options.length > 0 && options[0].system ? options.map((o) => ({ ...o, html: o.html || renderBlueprintHtml(o) })) : synthesizeThreeOptionsFromBrief({
+        brief: effectiveBrief,
+        projectType,
+        pageRoute,
+        pageTitle: title
       });
-      const firstOpt = resolvedOptions[0];
-      const firstGrammar = grammars.find((g) => g.id === firstOpt.grammarId) || threeGrammars[0];
       const sid = sessionId || `dc-${Date.now()}-${crypto2.randomBytes(3).toString("hex")}`;
       const session = {
+        version: 2,
         sessionId: sid,
         createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-        title: title || "Product Surface Exploration",
+        title: title || effectiveBrief.slice(0, 56),
+        brief: effectiveBrief,
         projectType,
         repoPath: repoPath || null,
         mode: effectiveMode,
-        livePreviewUrl: livePreviewUrl || null,
         options: resolvedOptions,
-        selectedOptionId: firstOpt.id,
-        initialGrammarId: firstGrammar.id,
-        activeGrammarId: firstGrammar.id,
-        dials: {
-          ...DIAL_DEFAULTS,
-          ...firstGrammar.dialsDefault || {},
-          ...ranked.preferredDials || {}
-        },
-        zoneVariants: {
-          header: "v1",
-          "hero-metric": "v1",
-          "data-row": "v1",
-          "action-bar": "v1"
+        selectedOptionId: resolvedOptions[0].id,
+        initialSnapshot: {
+          colorPresetId: resolvedOptions[0].system.color.presetId,
+          navStyle: resolvedOptions[0].system.navigation.style,
+          cornerRadiusPx: resolvedOptions[0].system.brandStory.cornerRadiusPx,
+          surfaceMaterial: resolvedOptions[0].system.brandStory.surfaceMaterial
         },
         locked: false
       };
       writeSession(session);
       if (bridge) {
-        bridge.broadcast(await buildBroadcastPayload(session));
+        bridge.broadcast(buildBroadcastPayload(session));
       }
       const info = runtime.getBridgeInfo();
       return {
         content: [
           {
             type: "text",
-            text: `Design Copilot Studio ready (${sid}) with 3 options: ${resolvedOptions.map((o) => `${o.label} [${o.topology} / ${o.grammarId}]`).join("; ")}. Full preview: ${info?.previewUrl || "side pane"}. Wait for the user to inspect, adjust dials, and click Lock & Build.`
+            text: `Design Copilot v2 Studio opened (${sid}) for "${effectiveBrief}" with 3 distinct wireframe, navigation, typography, and color-harmony directions. Studio URL: ${info?.previewUrl || "side pane"}. Let the user explore Preset vs Customise tabs or prompt individual sections before locking.`
           }
         ],
         structuredContent: {
           sessionId: sid,
           title: session.title,
+          brief: session.brief,
           mode: session.mode,
           projectType: session.projectType,
           previewUrl: info?.previewUrl,
@@ -30627,109 +31642,208 @@ async function createStudioRuntime({
     },
     async appGetSession({ sessionId } = {}) {
       let session = readSession(sessionId);
-      if (!session) {
+      if (!session || !session.options?.[0]?.system) {
         await runtime.openStudio({});
         session = readSession();
       }
-      const grammars = await allGrammars();
-      const typographyPairings = loadTypographyPairings();
       const ledger = loadLedger(dataDir);
-      const activeGrammar = grammars.find((g) => g.id === session.activeGrammarId) || grammars[0];
-      const resolved = resolveTokens({ grammar: activeGrammar, dials: session.dials });
+      const opt = activeOpt(session);
+      const { cssVars, colorSys, typoSys } = computeOptionCssVars(opt);
       const info = runtime.getBridgeInfo();
       return {
-        content: [{ type: "text", text: `Loaded session ${session.sessionId}` }],
+        content: [{ type: "text", text: `Loaded v2 session ${session.sessionId}` }],
         structuredContent: {
           session,
-          grammars,
-          typographyPairings,
+          catalogs: buildCatalogs(),
           hardVetoes: ledger.hardVetoes,
-          cssVars: toCssVarsMap(resolved),
+          cssVars,
+          contrast: colorSys.contrast,
+          scalePx: typoSys.scalePx,
           previewUrl: info?.previewUrl,
           sseUrl: info?.sseUrl
         }
       };
     },
-    async appUpdateDials({
-      sessionId,
-      selectedOptionId,
-      activeGrammarId,
-      dials,
-      zoneVariants
-    } = {}) {
+    async appMutateBlueprint({ sessionId, optionId, action, payload = {} } = {}) {
       const session = readSession(sessionId);
-      if (!session) {
-        throw new Error(`Session not found: ${sessionId}`);
-      }
-      const grammars = await allGrammars();
-      if (selectedOptionId && selectedOptionId !== session.selectedOptionId) {
-        session.selectedOptionId = selectedOptionId;
-        const pickedOpt = session.options.find((o) => o.id === selectedOptionId);
-        if (pickedOpt && !activeGrammarId) {
-          session.activeGrammarId = pickedOpt.grammarId;
-          const optGrammar = grammars.find((g) => g.id === pickedOpt.grammarId);
-          if (optGrammar) {
-            session.dials = { ...DIAL_DEFAULTS, ...optGrammar.dialsDefault || {} };
-          }
+      if (!session) throw new Error(`Session not found: ${sessionId}`);
+      if (action === "select-option") {
+        session.selectedOptionId = optionId || payload.optionId || session.selectedOptionId;
+      } else {
+        const targetId = optionId || session.selectedOptionId;
+        const idx = session.options.findIndex((o) => o.id === targetId);
+        if (idx >= 0) {
+          session.options[idx] = mutateOptionBlueprint(session.options[idx], action, payload);
+          session.selectedOptionId = session.options[idx].id;
         }
-      }
-      if (activeGrammarId && activeGrammarId !== session.activeGrammarId) {
-        session.activeGrammarId = activeGrammarId;
-        const g = grammars.find((x) => x.id === activeGrammarId);
-        if (g && !dials) {
-          session.dials = { ...DIAL_DEFAULTS, ...g.dialsDefault || {} };
-        }
-      }
-      if (dials) {
-        session.dials = { ...session.dials, ...dials };
-      }
-      if (zoneVariants) {
-        session.zoneVariants = { ...session.zoneVariants || {}, ...zoneVariants };
       }
       writeSession(session);
-      const broadcastPayload = await buildBroadcastPayload(session);
-      if (bridge) {
-        bridge.broadcast(broadcastPayload);
-      }
+      const broadcastPayload = buildBroadcastPayload(session);
+      if (bridge) bridge.broadcast(broadcastPayload);
+      const opt = activeOpt(session);
+      const { cssVars, colorSys, typoSys } = computeOptionCssVars(opt);
       return {
-        content: [{ type: "text", text: `Updated dials for ${session.sessionId}` }],
-        structuredContent: broadcastPayload
+        content: [{ type: "text", text: `Applied ${action} on ${session.sessionId}` }],
+        structuredContent: {
+          session,
+          cssVars,
+          contrast: colorSys.contrast,
+          scalePx: typoSys.scalePx
+        }
+      };
+    },
+    async appSubmitPrompt({
+      sessionId,
+      optionId,
+      scope = "section",
+      sectionId,
+      prompt = ""
+    } = {}) {
+      const session = readSession(sessionId);
+      if (!session) throw new Error(`Session not found: ${sessionId}`);
+      const cleanPrompt = String(prompt || "").trim();
+      if (!cleanPrompt) throw new Error("Prompt cannot be empty");
+      if (scope === "raw-brief") {
+        session.brief = cleanPrompt;
+        session.title = cleanPrompt.slice(0, 56);
+        session.options = synthesizeThreeOptionsFromBrief({
+          brief: cleanPrompt,
+          projectType: session.projectType
+        });
+        session.selectedOptionId = session.options[0].id;
+        writeSession(session);
+        if (bridge) bridge.broadcast(buildBroadcastPayload(session));
+        const agentPrompt2 = `Regenerate Design Copilot Studio session "${session.sessionId}" for raw brief: "${cleanPrompt}". Compose 3 bespoke, artistic wireframe and navigation options via open_studio.`;
+        const opt = activeOpt(session);
+        const { cssVars: cssVars2, colorSys: colorSys2 } = computeOptionCssVars(opt);
+        return {
+          content: [{ type: "text", text: agentPrompt2 }],
+          structuredContent: {
+            session,
+            cssVars: cssVars2,
+            contrast: colorSys2.contrast,
+            agentPrompt: agentPrompt2,
+            handledByLocalLlm: false
+          }
+        };
+      }
+      const idx = session.options.findIndex((o) => o.id === (optionId || session.selectedOptionId));
+      const targetOpt = session.options[idx >= 0 ? idx : 0];
+      const sec = targetOpt.page.sections.find((s) => s.id === sectionId) || targetOpt.page.sections[0];
+      let updatedOpt = applyOfflinePromptIntent({
+        option: targetOpt,
+        sectionId: sec?.id,
+        prompt: cleanPrompt
+      });
+      let handledByLocalLlm = false;
+      if (sec) {
+        const llmHtml = await tryOptionalLocalLlmSection({
+          prompt: cleanPrompt,
+          section: sec,
+          brief: session.brief
+        });
+        if (llmHtml) {
+          updatedOpt = mutateOptionBlueprint(updatedOpt, "update-section-content", {
+            sectionId: sec.id,
+            customHtml: llmHtml
+          });
+          handledByLocalLlm = true;
+        }
+      }
+      session.options[idx >= 0 ? idx : 0] = updatedOpt;
+      writeSession(session);
+      if (bridge) bridge.broadcast(buildBroadcastPayload(session));
+      const agentPrompt = `In Design Copilot session "${session.sessionId}" (option "${updatedOpt.id}"), reshape section "${sec?.id}" (${sec?.label}, kind: ${sec?.kind}) per prompt: "${cleanPrompt}". Call update_studio_section with creative, accessible HTML using var(--dc-*) tokens while keeping all other sections untouched.`;
+      const { cssVars, colorSys } = computeOptionCssVars(updatedOpt);
+      return {
+        content: [{ type: "text", text: agentPrompt }],
+        structuredContent: {
+          session,
+          cssVars,
+          contrast: colorSys.contrast,
+          agentPrompt,
+          handledByLocalLlm
+        }
+      };
+    },
+    async updateStudioSection({
+      sessionId,
+      optionId,
+      sectionId,
+      customHtml,
+      label,
+      props,
+      navStyle
+    } = {}) {
+      const session = readSession(sessionId);
+      if (!session) throw new Error(`Session not found: ${sessionId}`);
+      const idx = session.options.findIndex((o) => o.id === (optionId || session.selectedOptionId));
+      const i = idx >= 0 ? idx : 0;
+      if (navStyle) {
+        session.options[i] = mutateOptionBlueprint(session.options[i], "set-navigation", {
+          presetId: navStyle,
+          style: navStyle
+        });
+      }
+      session.options[i] = mutateOptionBlueprint(session.options[i], "update-section-content", {
+        sectionId,
+        customHtml,
+        label,
+        props
+      });
+      writeSession(session);
+      const broadcastPayload = buildBroadcastPayload(session);
+      if (bridge) bridge.broadcast(broadcastPayload);
+      return {
+        content: [{ type: "text", text: `Updated section ${sectionId} in ${session.sessionId}.` }],
+        structuredContent: {
+          sessionId: session.sessionId,
+          optionId: session.options[i].id,
+          sectionId
+        }
       };
     },
     async appLockDesign({ sessionId } = {}) {
       const session = readSession(sessionId);
-      if (!session) {
-        throw new Error(`Session not found: ${sessionId}`);
-      }
-      const grammars = await allGrammars();
-      const activeGrammar = grammars.find((g) => g.id === session.activeGrammarId) || grammars[0];
-      const initialGrammar = grammars.find((g) => g.id === session.initialGrammarId) || activeGrammar;
-      const selectedOpt = session.options.find((o) => o.id === session.selectedOptionId) || session.options[0];
+      if (!session) throw new Error(`Session not found: ${sessionId}`);
+      const selectedOpt = activeOpt(session);
       const ledgerBefore = loadLedger(dataDir);
       const targetDir = session.repoPath || path7.join(dataDir, "exports", session.sessionId);
-      const exported = exportDesignArtifacts({
+      const exported = exportOptionDesignArtifacts({
         targetDir,
-        grammar: activeGrammar,
-        dials: session.dials,
-        topology: selectedOpt.topology,
-        signatureHook: selectedOpt.signatureHook,
+        option: selectedOpt,
         hardVetoes: ledgerBefore.hardVetoes
       });
-      const rejectedGrammars = session.options.filter((o) => o.id !== selectedOpt.id).map((o) => o.grammarId);
+      const startSurface = session.initialSnapshot?.surfaceMaterial === "ambient-depth" ? "soft-shadows" : "subtle-contrast";
+      const finalSurface = selectedOpt.system.brandStory.surfaceMaterial === "hairline-ink" ? "flat-hairlines" : selectedOpt.system.brandStory.surfaceMaterial === "ambient-depth" ? "soft-shadows" : "subtle-contrast";
+      const startCorner = (session.initialSnapshot?.cornerRadiusPx ?? 14) >= 14 ? "soft" : "crisp";
+      const finalCorner = selectedOpt.system.brandStory.cornerRadiusPx <= 4 ? "sharp" : selectedOpt.system.brandStory.cornerRadiusPx >= 14 ? "soft" : "crisp";
       const delta = computeTasteDelta({
         sessionId: session.sessionId,
         projectType: session.projectType,
-        initialGrammar,
-        finalGrammarId: activeGrammar.id,
-        finalDials: session.dials,
-        selectedTopology: selectedOpt.topology,
-        rejectedGrammars
+        initialGrammar: {
+          id: session.initialSnapshot?.colorPresetId || "initial",
+          dialsDefault: {
+            surfaceDepth: startSurface,
+            cornerFeel: startCorner,
+            accentRestraint: "balanced",
+            breathingRoom: "balanced"
+          }
+        },
+        finalGrammarId: `${selectedOpt.system.color.harmonyRule}:${selectedOpt.system.navigation.style}`,
+        finalDials: {
+          surfaceDepth: finalSurface,
+          cornerFeel: finalCorner,
+          accentRestraint: selectedOpt.system.color.accentWeightPct <= 8 ? "strict-signal" : "balanced",
+          breathingRoom: selectedOpt.page.grid.spacingRhythm === "airy" ? "airy" : "balanced"
+        },
+        selectedTopology: `${selectedOpt.page.grid.pattern}+${selectedOpt.system.navigation.style}`
       });
       const { ledger, pendingVetoCandidate } = recordLockOutcome({ dataDir, delta });
       session.locked = true;
       session.lockedAt = (/* @__PURE__ */ new Date()).toISOString();
       writeSession(session);
-      const chatInstruction = `Locked Design Copilot selection for "${session.title}": Option "${selectedOpt.label}" (topology: ${selectedOpt.topology}, grammar: ${activeGrammar.id}, dials: ${JSON.stringify(session.dials)}, zoneVariants: ${JSON.stringify(session.zoneVariants)}). Exported DESIGN.md to ${exported.designMdPath} and tokens.css to ${exported.tokensCssPath}. Proceed with Stage 3 production implementation and run check_slop before finishing.`;
+      const chatInstruction = `Locked Design Copilot methodology for "${session.brief}": Direction "${selectedOpt.label}" (Navigation: ${selectedOpt.system.navigation.style}, Grid: ${selectedOpt.page.grid.pattern}, Typography: ${selectedOpt.system.typography.name}, Color Harmony: ${selectedOpt.system.color.harmonyRule}, Artistic Latitude: ${selectedOpt.system.brandStory.artisticLatitude}). Exported DESIGN.md to ${exported.designMdPath} and tokens.css to ${exported.tokensCssPath}. Build the locked page sections AND autonomously art-direct any companion pages in the site architecture with distinct page-appropriate compositions following DESIGN.md, then run check_slop.`;
       return {
         content: [{ type: "text", text: chatInstruction }],
         structuredContent: {
@@ -30737,15 +31851,7 @@ async function createStudioRuntime({
           sessionId: session.sessionId,
           designMdPath: exported.designMdPath,
           tokensCssPath: exported.tokensCssPath,
-          selectedOption: {
-            id: selectedOpt.id,
-            label: selectedOpt.label,
-            topology: selectedOpt.topology,
-            signatureHook: selectedOpt.signatureHook
-          },
-          activeGrammarId: activeGrammar.id,
-          dials: session.dials,
-          zoneVariants: session.zoneVariants,
+          contrast: exported.contrast,
           pendingVetoCandidate,
           hardVetoes: ledger.hardVetoes,
           chatInstruction
@@ -30777,7 +31883,7 @@ async function createStudioRuntime({
         content: [
           {
             type: "text",
-            text: report.passed ? `Anti-slop check PASSED across ${report.scannedFiles} files (0 P0/P1 findings, ${report.summary.p2} P2 hints).` : `Anti-slop check FAILED (${report.summary.p0} P0, ${report.summary.p1} P1, ${report.summary.p2} P2):
+            text: report.passed ? `Anti-slop check PASSED across ${report.scannedFiles} files.` : `Anti-slop check FAILED (${report.summary.p0} P0, ${report.summary.p1} P1):
 ` + report.findings.map((f2) => `- [${f2.severity}] ${f2.ruleId} at ${f2.file}:${f2.line} -> ${f2.message}`).join("\n")
           }
         ],
@@ -30793,19 +31899,11 @@ async function createStudioRuntime({
         surfaceContext,
         dataDir
       });
-      if (!res.ok) {
-        return {
-          content: [{ type: "text", text: res.installHint }],
-          structuredContent: res
-        };
-      }
       return {
         content: [
           {
             type: "text",
-            text: `Learned brand-stripped grammar "${res.grammar.name}" (${res.grammar.id}) to ${res.savedPath}.
-Why it works:
-- ${res.grammar.whyItWorks.join("\n- ")}`
+            text: res.ok ? `Extracted structural tokens "${res.grammar.name}" to ${res.savedPath}.` : res.installHint
           }
         ],
         structuredContent: res
@@ -30824,18 +31922,16 @@ Why it works:
 function createMcpServer(runtime) {
   const server = new McpServer({
     name: "design_copilot",
-    version: "0.1.0"
+    version: "0.2.0"
   });
   N3(
     server,
     "Design Copilot Studio",
     APP_URI,
     {
-      description: "Interactive UI/UX tournament picker, plain-English macro dials, and taste ledger studio.",
+      description: "Visual wireframe, expressive navigation, typography, color theory, and brand storytelling studio.",
       mimeType: p,
-      _meta: {
-        ui: { prefersBorder: false }
-      }
+      _meta: { ui: { prefersBorder: false } }
     },
     async () => {
       const htmlPath = process.env.DESIGN_COPILOT_HTML || path7.join(runtime.pluginRoot, "ui/dist/studio.html");
@@ -30846,9 +31942,7 @@ function createMcpServer(runtime) {
             uri: APP_URI,
             mimeType: p,
             text,
-            _meta: {
-              ui: { prefersBorder: false }
-            }
+            _meta: { ui: { prefersBorder: false } }
           }
         ]
       };
@@ -30858,45 +31952,31 @@ function createMcpServer(runtime) {
     "get_taste_profile",
     {
       title: "Get Design Taste Profile",
-      description: "Read the user taste ledger, detect existing repo tokens vs greenfield mode, and return 2 top matching Design Grammars + 1 wildcard, recommended layout topologies, and active hard vetoes.",
+      description: "Read learned creative affinities, active hard vetoes, and existing repo tokens.",
       inputSchema: {
-        projectType: external_exports.string().optional().describe("Domain category: dashboard, fintech, marketplace, real_estate, ai_tool, developer_tool, saas_landing, consumer_web, productivity, creative_tool"),
-        repoPath: external_exports.string().optional().describe("Optional absolute path to target repository")
+        projectType: external_exports.string().optional(),
+        repoPath: external_exports.string().optional()
       }
     },
-    async (args) => runtime.getTasteProfile(args)
+    async (args) => runtime.getTasteProfile(args || {})
   );
   K3(
     server,
     "open_studio",
     {
       title: "Design Copilot",
-      description: "Open or update Design Copilot Studio in the Antigravity side pane with 3 structurally distinct screen options, plain-English mentor notes, and live customization dials.",
+      description: "Open Design Copilot Studio from a raw product brief with 3 full-styled options differing in wireframe sections, navigation choreography, typography, color harmony, and storytelling posture.",
       inputSchema: {
         sessionId: external_exports.string().optional(),
-        title: external_exports.string().optional().describe("Screen or feature title"),
-        projectType: external_exports.string().optional().describe("Project category for affinity ranking"),
-        repoPath: external_exports.string().optional().describe("Target repository root where DESIGN.md and tokens.css will be exported on lock"),
-        mode: external_exports.enum(["greenfield", "existing-repo"]).optional(),
-        livePreviewUrl: external_exports.string().optional().describe("Optional running React dev server /prototypes/<slug> URL"),
-        options: external_exports.array(
-          external_exports.object({
-            id: external_exports.string(),
-            label: external_exports.string(),
-            topology: external_exports.string(),
-            grammarId: external_exports.string(),
-            signatureHook: external_exports.string(),
-            whyItWorks: external_exports.array(external_exports.string()).optional(),
-            zones: external_exports.array(external_exports.string()).optional(),
-            html: external_exports.string().optional()
-          })
-        ).optional()
+        brief: external_exports.string().optional().describe("Raw product or page brief"),
+        title: external_exports.string().optional(),
+        projectType: external_exports.string().optional(),
+        repoPath: external_exports.string().optional(),
+        pageRoute: external_exports.string().optional(),
+        mode: external_exports.enum(["greenfield", "existing-repo"]).optional()
       },
       _meta: {
-        ui: {
-          resourceUri: APP_URI,
-          visibility: ["model", "app"]
-        },
+        ui: { resourceUri: APP_URI, visibility: ["model", "app"] },
         "com.google.antigravity/ui": {
           entrypoints: [
             { type: "aux_pane", title: "Design Copilot", hideFloatingComposer: true },
@@ -30908,13 +31988,29 @@ function createMcpServer(runtime) {
     async (args) => runtime.openStudio(args || {})
   );
   server.registerTool(
+    "update_studio_section",
+    {
+      title: "Update Prompted Studio Section",
+      description: "Hot-update a single section inside Design Copilot Studio in response to a user per-section prompt without overwriting neighboring sections.",
+      inputSchema: {
+        sessionId: external_exports.string(),
+        optionId: external_exports.string().optional(),
+        sectionId: external_exports.string(),
+        customHtml: external_exports.string().optional().describe("Self-contained HTML fragment styled with var(--dc-*) tokens"),
+        label: external_exports.string().optional(),
+        navStyle: external_exports.string().optional()
+      }
+    },
+    async (args) => runtime.updateStudioSection(args)
+  );
+  server.registerTool(
     "check_slop",
     {
       title: "Check UI for AI Slop",
-      description: "Run deterministic offline anti-slop checks on UI source files against DESIGN.md, tokens.css, motion laws, and the user hard-veto list.",
+      description: "Run deterministic offline anti-slop checks against DESIGN.md, tokens.css, and hard vetoes.",
       inputSchema: {
-        targetPath: external_exports.string().describe("Absolute file or directory path to scan"),
-        designMdPath: external_exports.string().optional().describe("Optional path to project DESIGN.md")
+        targetPath: external_exports.string(),
+        designMdPath: external_exports.string().optional()
       }
     },
     async (args) => runtime.checkSlopTool(args)
@@ -30922,11 +32018,11 @@ function createMcpServer(runtime) {
   server.registerTool(
     "learn_url",
     {
-      title: "Learn Design Grammar from URL",
-      description: "Extract computed colors, typography, spacing, radii, and elevation from a public website using local Playwright, strip brand assets, and save as a reusable Design Grammar.",
+      title: "Extract Structural Tokens from URL",
+      description: "Optional local Playwright computed-style extractor.",
       inputSchema: {
-        url: external_exports.string().describe("Public http(s) URL to analyze"),
-        slug: external_exports.string().describe("Kebab-case identifier for the new grammar"),
+        url: external_exports.string(),
+        slug: external_exports.string(),
         name: external_exports.string().optional(),
         projectTypes: external_exports.array(external_exports.string()).optional(),
         surfaceContext: external_exports.enum(["app_ui", "marketing_landing"]).optional()
@@ -30939,39 +32035,48 @@ function createMcpServer(runtime) {
     "app_get_session",
     {
       title: "Load Studio Session",
-      description: "Internal app tool to fetch full HTML previews, grammars, and dial state.",
+      description: "Internal app tool to load blueprints and first-principles preset catalogs.",
       inputSchema: { sessionId: external_exports.string().optional() },
       _meta: APP_ONLY_META
     },
     async (args) => runtime.appGetSession(args || {})
   );
   server.registerTool(
-    "app_update_dials",
+    "app_mutate_blueprint",
     {
-      title: "Update Studio Dials",
-      description: "Internal app tool to persist and broadcast live dial, grammar, and zone variant updates.",
+      title: "Mutate Page Blueprint or Pillar",
+      description: "Internal app tool for 0ms Preset/Customise updates across wireframe sections, navigation, typography, color theory, brand, and multi-page tabs.",
       inputSchema: {
         sessionId: external_exports.string(),
-        selectedOptionId: external_exports.string().optional(),
-        activeGrammarId: external_exports.string().optional(),
-        dials: external_exports.object({
-          breathingRoom: external_exports.string().optional(),
-          cornerFeel: external_exports.string().optional(),
-          surfaceDepth: external_exports.string().optional(),
-          typePersonality: external_exports.string().optional(),
-          accentRestraint: external_exports.string().optional()
-        }).optional(),
-        zoneVariants: external_exports.record(external_exports.string()).optional()
+        optionId: external_exports.string().optional(),
+        action: external_exports.string(),
+        payload: external_exports.record(external_exports.any()).optional()
       },
       _meta: APP_ONLY_META
     },
-    async (args) => runtime.appUpdateDials(args)
+    async (args) => runtime.appMutateBlueprint(args)
+  );
+  server.registerTool(
+    "app_submit_prompt",
+    {
+      title: "Submit Raw Brief or Per-Section Prompt",
+      description: "Internal app tool to reshape the page or a selected section from natural language.",
+      inputSchema: {
+        sessionId: external_exports.string(),
+        optionId: external_exports.string().optional(),
+        scope: external_exports.enum(["raw-brief", "section"]),
+        sectionId: external_exports.string().optional(),
+        prompt: external_exports.string()
+      },
+      _meta: APP_ONLY_META
+    },
+    async (args) => runtime.appSubmitPrompt(args)
   );
   server.registerTool(
     "app_lock_design",
     {
-      title: "Lock Design Selection",
-      description: "Internal app tool to export DESIGN.md and tokens.css and log taste deltas.",
+      title: "Lock Design Methodology",
+      description: "Internal app tool to export creative methodology DESIGN.md and tokens.css.",
       inputSchema: { sessionId: external_exports.string() },
       _meta: APP_ONLY_META
     },
@@ -30981,7 +32086,7 @@ function createMcpServer(runtime) {
     "app_confirm_veto",
     {
       title: "Confirm Global Hard Veto",
-      description: "Internal app tool to confirm or decline a 3x repeated preference veto.",
+      description: "Internal app tool to confirm or decline a 3x preference rule.",
       inputSchema: { ruleId: external_exports.string(), accept: external_exports.boolean() },
       _meta: APP_ONLY_META
     },
@@ -30991,7 +32096,7 @@ function createMcpServer(runtime) {
     "app_remove_veto",
     {
       title: "Remove Global Hard Veto",
-      description: "Internal app tool to delete a previously saved hard veto.",
+      description: "Internal app tool to delete a saved hard veto.",
       inputSchema: { ruleId: external_exports.string() },
       _meta: APP_ONLY_META
     },
