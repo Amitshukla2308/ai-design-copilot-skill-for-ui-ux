@@ -1,8 +1,37 @@
 {
   "name": "ai-design-copilot-skill-for-ui-ux",
   "version": "0.2.0",
-  "description": "First-principles UI/UX design co-pilot MCP App plugin and skill with editable page wireframes, expressive navigation, modular typography, OKLCH color theory, brand storytelling, and autonomous multi-page art direction.",
+  "description": "Visual UI/UX design and human copywriting studio for AI coding agents (Google Antigravity MCP App, Claude Code, Cursor, Codex). Compare 3 full-styled directions, tune OKLCH color, fonts, layouts, and voice at 60fps, and export DESIGN.md + tokens.css.",
   "license": "MIT",
+  "author": "Amit Shukla",
+  "homepage": "https://github.com/Amitshukla2308/ai-design-copilot-skill-for-ui-ux#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Amitshukla2308/ai-design-copilot-skill-for-ui-ux.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Amitshukla2308/ai-design-copilot-skill-for-ui-ux/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "mcp-app",
+    "agent-skills",
+    "skill",
+    "google-antigravity",
+    "claude-code",
+    "cursor",
+    "codex",
+    "ui-ux",
+    "design-system",
+    "design-tokens",
+    "oklch",
+    "typography",
+    "copywriting",
+    "ux-writing",
+    "frontend-design",
+    "anti-slop"
+  ],
   "type": "module",
   "engines": {
     "node": ">=20.0.0"

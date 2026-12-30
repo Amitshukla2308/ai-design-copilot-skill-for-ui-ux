@@ -29406,7 +29406,14 @@ var FILLER_ADJECTIVES = /* @__PURE__ */ new Set([
   "monthly",
   "fresh",
   "quick",
-  "simple"
+  "simple",
+  "laser",
+  "measured",
+  "verified",
+  "true",
+  "cost",
+  "comparison",
+  "evening"
 ]);
 function toTitleWord(w2) {
   if (!w2) return "";
@@ -29440,7 +29447,8 @@ function synthesizeDomainCopy(brief = "", projectType = "general") {
   const briefLower = cleanBrief.toLowerCase();
   const isGenericDefault = !cleanBrief || /^interactive product experience$|^modern interactive product experience$|^everyday product workspace$/i.test(cleanBrief);
   const matchTarget = isGenericDefault ? `${briefLower} ${String(projectType || "").toLowerCase()}` : briefLower;
-  if (/\b(coffee|roast|roastery|bean|espresso|cafe|bakery|sourdough|pastry|tea|chocolate|brewery|wine|kitchen)\b/.test(matchTarget)) {
+  const isBookstoreFirst = /\b(book|books|bookstore|bookshop|reading room|library|magazine|publishing)\b/.test(matchTarget);
+  if (!isBookstoreFirst && /\b(coffee|roast|roastery|bean|espresso|cafe|bakery|sourdough|pastry|tea|chocolate|brewery|wine|kitchen)\b/.test(matchTarget)) {
     const isBakery = /\b(bakery|sourdough|pastry|bread)\b/.test(matchTarget);
     const brandMark2 = deriveHumanBrandName(cleanBrief, isBakery ? "Hearth & Crumb" : "Copper Drum Roasters");
     return {

@@ -1,12 +1,12 @@
 {
   "name": "design-copilot",
   "displayName": "Design Copilot",
-  "version": "0.1.0",
-  "description": "Visual UI/UX co-pilot: pitch 3 distinct layout topologies with plain-English mentor notes, tune live dials in the side pane, and learn your taste over time.",
+  "version": "0.2.0",
+  "description": "Visual UI/UX and copywriting studio: compare 3 full-styled options from a plain idea, tune layout, fonts, OKLCH color, and writing voice live at 60fps, and export DESIGN.md + tokens.css.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Design a new analytics dashboard screen with 3 visual layout options in Design Copilot",
-    "Open Design Copilot Studio to compare layout topologies and tune spacing and surface depth",
-    "Run a Design Copilot anti-slop audit on our frontend components against DESIGN.md"
+    "Open Design Copilot Studio to compare 3 distinct layouts and color palettes for my new app",
+    "Redesign our landing page in Design Copilot with plain human copywriting and a bottom floating bar",
+    "Run a Design Copilot anti-slop check on our frontend components against DESIGN.md"
   ]
 }

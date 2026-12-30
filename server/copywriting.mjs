@@ -7,6 +7,7 @@ const FILLER_ADJECTIVES = new Set([
   'custom', 'new', 'next', 'local', 'neighborhood', 'global', 'platform',
   'website', 'portal', 'app', 'application', 'system', 'experience', 'product',
   'small', 'batch', 'weekly', 'daily', 'monthly', 'fresh', 'quick', 'simple',
+  'laser', 'measured', 'verified', 'true', 'cost', 'comparison', 'evening',
 ]);
 
 function toTitleWord(w) {
@@ -52,8 +53,10 @@ export function synthesizeDomainCopy(brief = '', projectType = 'general') {
     !cleanBrief || /^interactive product experience$|^modern interactive product experience$|^everyday product workspace$/i.test(cleanBrief);
   const matchTarget = isGenericDefault ? `${briefLower} ${String(projectType || '').toLowerCase()}` : briefLower;
 
-  // 1. Coffee, Bakery, Food, Roastery, Drink, Craft Goods
-  if (/\b(coffee|roast|roastery|bean|espresso|cafe|bakery|sourdough|pastry|tea|chocolate|brewery|wine|kitchen)\b/.test(matchTarget)) {
+  const isBookstoreFirst = /\b(book|books|bookstore|bookshop|reading room|library|magazine|publishing)\b/.test(matchTarget);
+
+  // 1. Coffee, Bakery, Food, Roastery, Drink, Craft Goods (unless explicitly a bookstore/library with a tea room)
+  if (!isBookstoreFirst && /\b(coffee|roast|roastery|bean|espresso|cafe|bakery|sourdough|pastry|tea|chocolate|brewery|wine|kitchen)\b/.test(matchTarget)) {
     const isBakery = /\b(bakery|sourdough|pastry|bread)\b/.test(matchTarget);
     const brandMark = deriveHumanBrandName(cleanBrief, isBakery ? 'Hearth & Crumb' : 'Copper Drum Roasters');
     return {

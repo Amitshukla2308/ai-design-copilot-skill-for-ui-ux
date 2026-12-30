@@ -69,6 +69,12 @@ test('Generated copy for an unfamiliar custom brief adapts naturally to the user
   });
   assert.match(opt.html, /bicycle|repair|workshop|frame/i);
   assert.doesNotMatch(opt.html, /98\.4 score|Signature Edition 01|Atelier Collection 02|Bespoke Archive 03|\s\/\/\s/);
+
+  const [bookOpt] = synthesizeThreeOptionsFromBrief({
+    brief: 'Neighborhood bookstore and evening tea reading room',
+  });
+  assert.match(bookOpt.html, /reading room|paperback|shelves/i);
+  assert.doesNotMatch(bookOpt.html, /Roasted every Tuesday/i);
 });
 
 test('Exported DESIGN.md includes concrete copywriting, naming, and microcopy authorship rules, and checkSlop flags AI marketing buzzwords', () => {
