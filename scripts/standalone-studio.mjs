@@ -1,0 +1,25 @@
+import { createStudioRuntime } from '../server/index.mjs';
+
+const args = process.argv.slice(2);
+const getArg = (prefix, fallback) => {
+  const hit = args.find((a) => a.startsWith(`--${prefix}=`));
+  return hit ? hit.slice(prefix.length + 3) : fallback;
+};
+
+const title = getArg('title', 'Design Copilot Exploration');
+const projectType = getArg('type', 'dashboard');
+const repoPath = getArg('repo', undefined);
+
+const runtime = await createStudioRuntime({});
+await runtime.openStudio({ title, projectType, repoPath });
+const info = runtime.getBridgeInfo();
+
+console.log(`Design Copilot Standalone Studio running on loopback:`);
+console.log(`  Studio URL: ${info.previewUrl}`);
+console.log(`  Live SSE:   ${info.sseUrl}`);
+console.log(`Press Ctrl+C to stop.`);
+
+process.on('SIGINT', async () => {
+  await runtime.close();
+  process.exit(0);
+});
