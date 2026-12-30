@@ -116,6 +116,7 @@ export async function startBridgeServer({ runtime, pluginRoot }) {
       const postRoutes = {
         '/api/mutate': (b) => runtime.appMutateBlueprint(b),
         '/api/prompt': (b) => runtime.appSubmitPrompt(b),
+        '/api/new': (b) => runtime.appNewSession(b),
         '/api/lock': (b) => runtime.appLockDesign(b),
         '/api/veto': (b) => runtime.appConfirmVeto(b),
         '/api/veto/remove': (b) => runtime.appRemoveVeto(b),

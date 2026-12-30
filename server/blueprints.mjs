@@ -398,6 +398,158 @@ export function synthesizeThreeOptionsFromBrief({
   });
 }
 
+export function hydrateBespokeOptions({
+  options = [],
+  brief = 'Custom product design',
+  projectType = 'general',
+  pageRoute = '/',
+  pageTitle,
+  ledger = null,
+} = {}) {
+  const ctx = inferDomainContext(brief, projectType);
+  const hardVetoes = ledger?.hardVetoes || [];
+  const defaultNavs = ['curtain-monogram', 'floating-dock', 'split-rail'];
+  const defaultGrids = ['asymmetric-editorial', 'spatial-canvas', 'swiss-12-col'];
+  const defaultTypos = ['editorial-contrast', 'kinetic-condensed', 'architectural-grotesque'];
+  const defaultColors = ['split-terracotta-slate', 'analogous-forest-stone', 'achromatic-obsidian-signal'];
+  const defaultBrands = ['avant-garde-stage', 'tactile-human-craft', 'precision-instrument'];
+
+  return options.slice(0, 3).map((raw, idx) => {
+    const navId = raw.navPreset || raw.system?.navigation?.presetId || raw.system?.navigation?.style || defaultNavs[idx % 3];
+    const gridId = raw.gridPreset || raw.page?.grid?.presetId || raw.page?.grid?.pattern || defaultGrids[idx % 3];
+    const typoId = raw.typoPreset || raw.system?.typography?.presetId || defaultTypos[idx % 3];
+    const colorId = raw.colorPreset || raw.system?.color?.presetId || defaultColors[idx % 3];
+    const brandId = raw.brandPreset || raw.system?.brandStory?.presetId || defaultBrands[idx % 3];
+
+    const navSpec = NAVIGATION_PRESETS.find((n) => n.id === navId || n.style === navId) || NAVIGATION_PRESETS[0];
+    const gridSpec = GRID_PRESETS.find((g) => g.id === gridId || g.pattern === gridId) || GRID_PRESETS[0];
+    const typoSpec = TYPOGRAPHY_PRESETS.find((t) => t.id === typoId) || TYPOGRAPHY_PRESETS[0];
+    const colorSpec = COLOR_PRESETS.find((c) => c.id === colorId) || COLOR_PRESETS[0];
+    const brandSpec = BRAND_STORY_PRESETS.find((b) => b.id === brandId) || BRAND_STORY_PRESETS[0];
+
+    const system = {
+      navigation: { ...navSpec, presetId: navSpec.id, ...(raw.system?.navigation || {}), ...(raw.navigation || {}) },
+      typography: { ...typoSpec, presetId: typoSpec.id, ...(raw.system?.typography || {}), ...(raw.typography || {}) },
+      color: { ...colorSpec, presetId: colorSpec.id, ...(raw.system?.color || {}), ...(raw.color || {}) },
+      brandStory: { ...brandSpec, presetId: brandSpec.id, ...(raw.system?.brandStory || {}), ...(raw.brandStory || {}) },
+    };
+
+    const grid = {
+      presetId: gridSpec.id,
+      name: gridSpec.name,
+      pattern: gridSpec.pattern,
+      columns: gridSpec.columns,
+      gutterPx: gridSpec.gutterPx,
+      spacingRhythm: gridSpec.spacingRhythm,
+      bleed: gridSpec.bleed,
+      showWireframeOverlay: false,
+      ...(raw.page?.grid || {}),
+      ...(raw.grid || {}),
+    };
+
+    const initialSnapshot = {
+      colorPresetId: system.color.presetId,
+      navStyle: system.navigation.style,
+      cornerRadiusPx: system.brandStory.cornerRadiusPx,
+      surfaceMaterial: system.brandStory.surfaceMaterial,
+      accentWeightPct: system.color.accentWeightPct,
+      spacingRhythm: grid.spacingRhythm,
+    };
+
+    enforceHardVetoesOnOption(system, grid, hardVetoes);
+
+    const siteMap =
+      Array.isArray(raw.inferredSiteMap) && raw.inferredSiteMap.length > 0
+        ? raw.inferredSiteMap.map((r) => ({
+            route: r.route || '/explore',
+            title: r.title || r.role || 'Page',
+            role: r.role || r.title || 'Companion view',
+            compositionNote: r.compositionNote || 'Distinct layout sharing visual tokens',
+          }))
+        : ctx.siteMap;
+
+    const rawSections = Array.isArray(raw.sections)
+      ? raw.sections
+      : Array.isArray(raw.page?.sections)
+        ? raw.page.sections
+        : [];
+
+    let hydratedSections = rawSections.map((s, sIdx) => {
+      const kind = s.kind || 'feature-atelier';
+      const base = createSectionInstance(
+        kind,
+        {
+          ...ctx,
+          brandMark: raw.brandMark || s.props?.brandMark || ctx.brandMark,
+          navItems: s.props?.navItems || siteMap.map((p) => p.title),
+        },
+        kind === 'navigation' ? system.navigation.style : s.variant,
+        sIdx
+      );
+      const variantsHtml = Array.isArray(s.variantsHtml) ? s.variantsHtml.filter(Boolean) : null;
+      const customHtml = s.customHtml || (variantsHtml && variantsHtml[0]) || null;
+      return {
+        ...base,
+        id: s.id || base.id,
+        label: s.label || base.label,
+        variant:
+          kind === 'navigation'
+            ? system.navigation.style
+            : s.variant || (variantsHtml ? 'bespoke-1' : base.variant),
+        props: { ...base.props, ...(s.props || {}) },
+        customHtml,
+        variantsHtml,
+        variantIdx: 0,
+      };
+    });
+
+    if (!hydratedSections.some((s) => s.kind === 'navigation')) {
+      hydratedSections.unshift(
+        createSectionInstance(
+          'navigation',
+          {
+            ...ctx,
+            brandMark: raw.brandMark || ctx.brandMark,
+            navItems: siteMap.map((p) => p.title),
+          },
+          system.navigation.style,
+          0
+        )
+      );
+    }
+
+    const activePage = {
+      pageId: raw.page?.pageId || (pageRoute === '/' ? 'home' : pageRoute.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')),
+      route: raw.page?.route || pageRoute,
+      title: raw.page?.title || pageTitle || siteMap[0]?.title || 'Home',
+      grid,
+      sections: hydratedSections,
+    };
+
+    const opt = {
+      id: raw.id || `opt-${idx + 1}`,
+      label: raw.label || `Option ${idx + 1}`,
+      brief,
+      projectType: raw.projectType || ctx.domain,
+      topology: grid.pattern,
+      signatureHook: raw.signatureHook || `${activePage.title} bespoke composition`,
+      whyItWorks:
+        Array.isArray(raw.whyItWorks) && raw.whyItWorks.length > 0
+          ? raw.whyItWorks
+          : [navSpec.whyItWorks, colorSpec.whyItWorks],
+      authoredBy: 'agent',
+      system,
+      initialSnapshot,
+      page: activePage,
+      pages: Array.isArray(raw.pages) && raw.pages.length > 0 ? raw.pages : [JSON.parse(JSON.stringify(activePage))],
+      inferredSiteMap: siteMap,
+      html: '',
+    };
+    opt.html = renderBlueprintHtml(opt);
+    return opt;
+  });
+}
+
 function syncCurrentPageIntoPagesList(opt) {
   if (!Array.isArray(opt.pages) || opt.pages.length === 0) {
     opt.pages = [JSON.parse(JSON.stringify(opt.page))];
@@ -604,15 +756,22 @@ export function mutateOptionBlueprint(option, action, payload = {}) {
   } else if (action === 'cycle-section-variant') {
     const sec = next.page.sections.find((s) => s.id === payload.sectionId);
     if (sec) {
-      const spec = SECTION_CATALOG.find((c) => c.kind === sec.kind);
-      const variants = spec ? spec.variants : ['default'];
-      const nextVar = payload.variant || variants[(variants.indexOf(sec.variant) + 1) % variants.length];
-      sec.variant = nextVar;
-      sec.customHtml = null;
-      if (sec.kind === 'navigation') {
-        const navSpec = NAVIGATION_PRESETS.find((n) => n.style === nextVar);
-        if (navSpec) next.system.navigation = { ...navSpec, presetId: navSpec.id };
-        propagateNavigationVariantAcrossPages(next, nextVar);
+      if (!payload.variant && Array.isArray(sec.variantsHtml) && sec.variantsHtml.length > 1) {
+        const nextIdx = ((sec.variantIdx || 0) + 1) % sec.variantsHtml.length;
+        sec.variantIdx = nextIdx;
+        sec.customHtml = sec.variantsHtml[nextIdx];
+        sec.variant = `bespoke-${nextIdx + 1}`;
+      } else {
+        const spec = SECTION_CATALOG.find((c) => c.kind === sec.kind);
+        const variants = spec ? spec.variants : ['default'];
+        const nextVar = payload.variant || variants[(variants.indexOf(sec.variant) + 1) % variants.length];
+        sec.variant = nextVar;
+        sec.customHtml = null;
+        if (sec.kind === 'navigation') {
+          const navSpec = NAVIGATION_PRESETS.find((n) => n.style === nextVar);
+          if (navSpec) next.system.navigation = { ...navSpec, presetId: navSpec.id };
+          propagateNavigationVariantAcrossPages(next, nextVar);
+        }
       }
     }
   } else if (action === 'update-section-content') {

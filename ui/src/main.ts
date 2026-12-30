@@ -48,6 +48,7 @@ async function bootHttpFallback(root: HTMLElement) {
       const res = await fetch(`/api/session${q}${sidParam}`);
       return parseJsonOrThrow(res);
     },
+    newSession: () => postJson('/api/new', {}),
     mutateBlueprint: (payload) => postJson('/api/mutate', payload),
     submitPrompt: (payload) => postJson('/api/prompt', payload),
     lockDesign: (sessionId) => postJson('/api/lock', { sessionId }),
@@ -118,6 +119,13 @@ async function boot() {
       });
       return res?.structuredContent;
     },
+    async newSession() {
+      const res: any = await app.callServerTool({
+        name: 'app_new_session',
+        arguments: {},
+      });
+      return res?.structuredContent;
+    },
     async mutateBlueprint(payload: any) {
       const res: any = await app.callServerTool({
         name: 'app_mutate_blueprint',
@@ -154,21 +162,28 @@ async function boot() {
       return res?.structuredContent;
     },
     async sendChatMessage(text: string) {
-      if (!caps.message) {
-        if (caps.updateModelContext) {
-          await app.updateModelContext({ content: [{ type: 'text', text }] }).catch(() => {});
-        }
-        return false;
+      if (caps.message) {
+        try {
+          const res = await app.sendMessage({
+            role: 'user',
+            content: [{ type: 'text', text }],
+          });
+          if (!res?.isError) return true;
+        } catch {}
       }
+      // Attempt spawning a new background project conversation when invoked from global view
       try {
-        const res = await app.sendMessage({
+        const res: any = await (app as any).sendMessage({
           role: 'user',
           content: [{ type: 'text', text }],
+          _meta: { 'com.google.antigravity/message': { target: 'new' } },
         });
-        return !res?.isError;
-      } catch {
-        return false;
+        if (res && !res.isError) return true;
+      } catch {}
+      if (caps.updateModelContext) {
+        await app.updateModelContext({ content: [{ type: 'text', text }] }).catch(() => {});
       }
+      return false;
     },
     async openExternalPreview(url: string) {
       try {

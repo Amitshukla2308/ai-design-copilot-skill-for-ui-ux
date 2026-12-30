@@ -30147,6 +30147,132 @@ function synthesizeThreeOptionsFromBrief({
     return opt;
   });
 }
+function hydrateBespokeOptions({
+  options = [],
+  brief = "Custom product design",
+  projectType = "general",
+  pageRoute = "/",
+  pageTitle,
+  ledger = null
+} = {}) {
+  const ctx = inferDomainContext(brief, projectType);
+  const hardVetoes = ledger?.hardVetoes || [];
+  const defaultNavs = ["curtain-monogram", "floating-dock", "split-rail"];
+  const defaultGrids = ["asymmetric-editorial", "spatial-canvas", "swiss-12-col"];
+  const defaultTypos = ["editorial-contrast", "kinetic-condensed", "architectural-grotesque"];
+  const defaultColors = ["split-terracotta-slate", "analogous-forest-stone", "achromatic-obsidian-signal"];
+  const defaultBrands = ["avant-garde-stage", "tactile-human-craft", "precision-instrument"];
+  return options.slice(0, 3).map((raw, idx) => {
+    const navId = raw.navPreset || raw.system?.navigation?.presetId || raw.system?.navigation?.style || defaultNavs[idx % 3];
+    const gridId = raw.gridPreset || raw.page?.grid?.presetId || raw.page?.grid?.pattern || defaultGrids[idx % 3];
+    const typoId = raw.typoPreset || raw.system?.typography?.presetId || defaultTypos[idx % 3];
+    const colorId = raw.colorPreset || raw.system?.color?.presetId || defaultColors[idx % 3];
+    const brandId = raw.brandPreset || raw.system?.brandStory?.presetId || defaultBrands[idx % 3];
+    const navSpec = NAVIGATION_PRESETS.find((n) => n.id === navId || n.style === navId) || NAVIGATION_PRESETS[0];
+    const gridSpec = GRID_PRESETS.find((g) => g.id === gridId || g.pattern === gridId) || GRID_PRESETS[0];
+    const typoSpec = TYPOGRAPHY_PRESETS.find((t) => t.id === typoId) || TYPOGRAPHY_PRESETS[0];
+    const colorSpec = COLOR_PRESETS.find((c) => c.id === colorId) || COLOR_PRESETS[0];
+    const brandSpec = BRAND_STORY_PRESETS.find((b) => b.id === brandId) || BRAND_STORY_PRESETS[0];
+    const system = {
+      navigation: { ...navSpec, presetId: navSpec.id, ...raw.system?.navigation || {}, ...raw.navigation || {} },
+      typography: { ...typoSpec, presetId: typoSpec.id, ...raw.system?.typography || {}, ...raw.typography || {} },
+      color: { ...colorSpec, presetId: colorSpec.id, ...raw.system?.color || {}, ...raw.color || {} },
+      brandStory: { ...brandSpec, presetId: brandSpec.id, ...raw.system?.brandStory || {}, ...raw.brandStory || {} }
+    };
+    const grid = {
+      presetId: gridSpec.id,
+      name: gridSpec.name,
+      pattern: gridSpec.pattern,
+      columns: gridSpec.columns,
+      gutterPx: gridSpec.gutterPx,
+      spacingRhythm: gridSpec.spacingRhythm,
+      bleed: gridSpec.bleed,
+      showWireframeOverlay: false,
+      ...raw.page?.grid || {},
+      ...raw.grid || {}
+    };
+    const initialSnapshot = {
+      colorPresetId: system.color.presetId,
+      navStyle: system.navigation.style,
+      cornerRadiusPx: system.brandStory.cornerRadiusPx,
+      surfaceMaterial: system.brandStory.surfaceMaterial,
+      accentWeightPct: system.color.accentWeightPct,
+      spacingRhythm: grid.spacingRhythm
+    };
+    enforceHardVetoesOnOption(system, grid, hardVetoes);
+    const siteMap = Array.isArray(raw.inferredSiteMap) && raw.inferredSiteMap.length > 0 ? raw.inferredSiteMap.map((r2) => ({
+      route: r2.route || "/explore",
+      title: r2.title || r2.role || "Page",
+      role: r2.role || r2.title || "Companion view",
+      compositionNote: r2.compositionNote || "Distinct layout sharing visual tokens"
+    })) : ctx.siteMap;
+    const rawSections = Array.isArray(raw.sections) ? raw.sections : Array.isArray(raw.page?.sections) ? raw.page.sections : [];
+    let hydratedSections = rawSections.map((s, sIdx) => {
+      const kind = s.kind || "feature-atelier";
+      const base = createSectionInstance(
+        kind,
+        {
+          ...ctx,
+          brandMark: raw.brandMark || s.props?.brandMark || ctx.brandMark,
+          navItems: s.props?.navItems || siteMap.map((p2) => p2.title)
+        },
+        kind === "navigation" ? system.navigation.style : s.variant,
+        sIdx
+      );
+      const variantsHtml = Array.isArray(s.variantsHtml) ? s.variantsHtml.filter(Boolean) : null;
+      const customHtml = s.customHtml || variantsHtml && variantsHtml[0] || null;
+      return {
+        ...base,
+        id: s.id || base.id,
+        label: s.label || base.label,
+        variant: kind === "navigation" ? system.navigation.style : s.variant || (variantsHtml ? "bespoke-1" : base.variant),
+        props: { ...base.props, ...s.props || {} },
+        customHtml,
+        variantsHtml,
+        variantIdx: 0
+      };
+    });
+    if (!hydratedSections.some((s) => s.kind === "navigation")) {
+      hydratedSections.unshift(
+        createSectionInstance(
+          "navigation",
+          {
+            ...ctx,
+            brandMark: raw.brandMark || ctx.brandMark,
+            navItems: siteMap.map((p2) => p2.title)
+          },
+          system.navigation.style,
+          0
+        )
+      );
+    }
+    const activePage = {
+      pageId: raw.page?.pageId || (pageRoute === "/" ? "home" : pageRoute.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")),
+      route: raw.page?.route || pageRoute,
+      title: raw.page?.title || pageTitle || siteMap[0]?.title || "Home",
+      grid,
+      sections: hydratedSections
+    };
+    const opt = {
+      id: raw.id || `opt-${idx + 1}`,
+      label: raw.label || `Option ${idx + 1}`,
+      brief,
+      projectType: raw.projectType || ctx.domain,
+      topology: grid.pattern,
+      signatureHook: raw.signatureHook || `${activePage.title} bespoke composition`,
+      whyItWorks: Array.isArray(raw.whyItWorks) && raw.whyItWorks.length > 0 ? raw.whyItWorks : [navSpec.whyItWorks, colorSpec.whyItWorks],
+      authoredBy: "agent",
+      system,
+      initialSnapshot,
+      page: activePage,
+      pages: Array.isArray(raw.pages) && raw.pages.length > 0 ? raw.pages : [JSON.parse(JSON.stringify(activePage))],
+      inferredSiteMap: siteMap,
+      html: ""
+    };
+    opt.html = renderBlueprintHtml(opt);
+    return opt;
+  });
+}
 function syncCurrentPageIntoPagesList(opt) {
   if (!Array.isArray(opt.pages) || opt.pages.length === 0) {
     opt.pages = [JSON.parse(JSON.stringify(opt.page))];
@@ -30324,15 +30450,22 @@ function mutateOptionBlueprint(option, action, payload = {}) {
   } else if (action === "cycle-section-variant") {
     const sec = next.page.sections.find((s) => s.id === payload.sectionId);
     if (sec) {
-      const spec = SECTION_CATALOG.find((c) => c.kind === sec.kind);
-      const variants = spec ? spec.variants : ["default"];
-      const nextVar = payload.variant || variants[(variants.indexOf(sec.variant) + 1) % variants.length];
-      sec.variant = nextVar;
-      sec.customHtml = null;
-      if (sec.kind === "navigation") {
-        const navSpec = NAVIGATION_PRESETS.find((n) => n.style === nextVar);
-        if (navSpec) next.system.navigation = { ...navSpec, presetId: navSpec.id };
-        propagateNavigationVariantAcrossPages(next, nextVar);
+      if (!payload.variant && Array.isArray(sec.variantsHtml) && sec.variantsHtml.length > 1) {
+        const nextIdx = ((sec.variantIdx || 0) + 1) % sec.variantsHtml.length;
+        sec.variantIdx = nextIdx;
+        sec.customHtml = sec.variantsHtml[nextIdx];
+        sec.variant = `bespoke-${nextIdx + 1}`;
+      } else {
+        const spec = SECTION_CATALOG.find((c) => c.kind === sec.kind);
+        const variants = spec ? spec.variants : ["default"];
+        const nextVar = payload.variant || variants[(variants.indexOf(sec.variant) + 1) % variants.length];
+        sec.variant = nextVar;
+        sec.customHtml = null;
+        if (sec.kind === "navigation") {
+          const navSpec = NAVIGATION_PRESETS.find((n) => n.style === nextVar);
+          if (navSpec) next.system.navigation = { ...navSpec, presetId: navSpec.id };
+          propagateNavigationVariantAcrossPages(next, nextVar);
+        }
       }
     }
   } else if (action === "update-section-content") {
@@ -32294,6 +32427,7 @@ async function startBridgeServer({ runtime, pluginRoot }) {
       const postRoutes = {
         "/api/mutate": (b) => runtime.appMutateBlueprint(b),
         "/api/prompt": (b) => runtime.appSubmitPrompt(b),
+        "/api/new": (b) => runtime.appNewSession(b),
         "/api/lock": (b) => runtime.appLockDesign(b),
         "/api/veto": (b) => runtime.appConfirmVeto(b),
         "/api/veto/remove": (b) => runtime.appRemoveVeto(b)
@@ -32374,6 +32508,56 @@ function detectRepoMode(repoPath) {
     detectedFiles
   };
 }
+async function trySpawnAntigravityConversation({ title, promptText }) {
+  const lsAddr = process.env.ANTIGRAVITY_LS_ADDRESS;
+  const csrf = process.env.ANTIGRAVITY_CSRF_TOKEN;
+  if (!lsAddr || !csrf || !promptText) return null;
+  try {
+    const body = {
+      title: title || "Design Copilot Studio",
+      model: "pro",
+      tags: ["design-copilot"],
+      prompt: [{ text: promptText }]
+    };
+    if (process.env.ANTIGRAVITY_PROJECT_ID) {
+      body.projectId = process.env.ANTIGRAVITY_PROJECT_ID;
+    }
+    const resp = await fetch(
+      `http://${lsAddr}/product.v1.ConversationService/CreateConversation`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Connect-Protocol-Version": "1",
+          "x-antigravity-csrf-token": csrf
+        },
+        body: JSON.stringify(body)
+      }
+    );
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    return data?.conversation?.id || null;
+  } catch {
+    return null;
+  }
+}
+function buildCreativeDirectorAgentPrompt({ sessionId, brief, projectType, hardVetoes = [] }) {
+  const vetoNote = hardVetoes.length > 0 ? `
+Active Global Hard Vetoes to obey: ${hardVetoes.map((v2) => v2.rule || v2.id || v2).join("; ")}.` : "";
+  return [
+    `Design 3 genuinely bespoke, from-scratch UI/UX options for Design Copilot Studio session "${sessionId}".`,
+    `Product brief: "${brief}" (projectType: "${projectType || "general"}").${vetoNote}`,
+    `Do NOT rely on generic SaaS templates or bare brief defaults. Think from first principles about what real users of "${brief}" actually need to see and do on screen, then call open_studio with:`,
+    `- sessionId: "${sessionId}"`,
+    `- brief: "${brief}"`,
+    `- projectType: "${projectType || "general"}"`,
+    `- options: an array of 3 distinct bespoke directions (id: "opt-1", "opt-2", "opt-3"), each with:`,
+    `  1. Plain-English label, brandMark, and 2 concise whyItWorks mentor notes.`,
+    `  2. Distinct navPreset ("floating-dock" | "editorial-spine" | "curtain-monogram" | "command-portal" | "contextual-morph" | "split-rail" | "minimal-horizon"), gridPreset ("asymmetric-editorial" | "spatial-canvas" | "modular-bento" | "split-workbench" | "swiss-12-col" | "manuscript-spine"), typoPreset, colorPreset (or custom OKLCH color overrides), and brandPreset.`,
+    `  3. Tailored inferredSiteMap (3-4 real routes for this specific product) and 4-6 bespoke sections. Give each content section rich, interactive customHtml (plus optional 2-item variantsHtml so "Try layout" cycles bespoke layouts!) styled strictly with var(--dc-*) CSS variables and classes (.dc-display, .dc-prose, .dc-mono, .dc-muted, .dc-surface, .dc-surface-elev, .dc-surface-alt, .dc-grid-5-7, .dc-btn-primary, .dc-btn-ghost, .dc-tag, .dc-row-item).`,
+    `  4. Write hand-crafted human copy: 1-2 word nav links, sentence-case headings, concrete domain numbers/units, verb+object buttons, and zero AI marketing buzzwords.`
+  ].join("\n");
+}
 async function tryOptionalLocalLlmSection({ prompt, section, brief }) {
   const baseUrl = process.env.DESIGN_COPILOT_LLM_URL;
   if (!baseUrl) return null;
@@ -32440,6 +32624,38 @@ async function createStudioRuntime({
     latestSessionId = session.sessionId;
     fs6.writeFileSync(latestPtrPath, JSON.stringify({ sessionId: session.sessionId }) + "\n", "utf8");
   }
+  function listRecentSessions(limit = 8) {
+    if (!fs6.existsSync(sessionsDir)) return [];
+    const entries = [];
+    for (const file2 of fs6.readdirSync(sessionsDir)) {
+      if (!file2.endsWith(".json")) continue;
+      try {
+        const s = JSON.parse(fs6.readFileSync(path6.join(sessionsDir, file2), "utf8"));
+        if (s?.sessionId && Array.isArray(s.options) && s.options.length > 0) {
+          entries.push({
+            sessionId: s.sessionId,
+            title: s.title || s.brief,
+            brief: s.brief,
+            projectType: s.projectType || "general",
+            createdAt: s.createdAt || "",
+            authoredBy: s.authoredBy || "starter-template",
+            generationStatus: s.generationStatus || "ready"
+          });
+        }
+      } catch {
+      }
+    }
+    return entries.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, limit);
+  }
+  function clearLatestPointer() {
+    latestSessionId = null;
+    if (fs6.existsSync(latestPtrPath)) {
+      try {
+        fs6.unlinkSync(latestPtrPath);
+      } catch {
+      }
+    }
+  }
   function activeOpt(session, optionId) {
     return session.options.find((o) => o.id === (optionId || session.selectedOptionId)) || session.options[0];
   }
@@ -32492,10 +32708,9 @@ async function createStudioRuntime({
       } : null;
     },
     async getCurrentBroadcastPayload() {
-      let session = readSession();
+      const session = readSession();
       if (!session) {
-        await runtime.openStudio({});
-        session = readSession();
+        return { type: "state", source: "ui", sessionId: null };
       }
       return buildBroadcastPayload(session);
     },
@@ -32533,29 +32748,60 @@ async function createStudioRuntime({
       options
     } = {}) {
       const reopenId = sessionId || latestSessionId;
-      if (!brief && !title && !options && reopenId) {
-        const existing = readSession(reopenId);
-        if (existing && Array.isArray(existing.options) && existing.options[0]?.system) {
-          const info2 = runtime.getBridgeInfo();
-          return {
-            content: [{ type: "text", text: `Reopened Design Copilot v2 session ${existing.sessionId}.` }],
-            structuredContent: {
-              sessionId: existing.sessionId,
-              title: existing.title,
-              brief: existing.brief,
-              mode: existing.mode,
-              previewUrl: info2?.previewUrl,
-              sseUrl: info2?.sseUrl,
-              options: existing.options.map(({ html, ...meta }) => meta)
-            }
-          };
+      if (!brief && !title && !options) {
+        if (reopenId) {
+          const existing = readSession(reopenId);
+          if (existing && Array.isArray(existing.options) && existing.options[0]?.system) {
+            latestSessionId = existing.sessionId;
+            const info3 = runtime.getBridgeInfo();
+            return {
+              content: [{ type: "text", text: `Reopened Design Copilot session ${existing.sessionId}.` }],
+              structuredContent: {
+                sessionId: existing.sessionId,
+                title: existing.title,
+                brief: existing.brief,
+                mode: existing.mode,
+                authoredBy: existing.authoredBy || "starter-template",
+                generationStatus: existing.generationStatus || "ready",
+                previewUrl: info3?.previewUrl,
+                sseUrl: info3?.sseUrl,
+                options: existing.options.map(({ html, ...meta }) => meta)
+              }
+            };
+          }
         }
+        const info2 = runtime.getBridgeInfo();
+        return {
+          content: [
+            {
+              type: "text",
+              text: "Design Copilot Studio opened in New Design composer mode. Enter a product brief to synthesize 3 bespoke options."
+            }
+          ],
+          structuredContent: {
+            sessionId: null,
+            emptyState: true,
+            recentSessions: listRecentSessions(),
+            previewUrl: info2?.previewUrl,
+            sseUrl: info2?.sseUrl
+          }
+        };
       }
-      const effectiveBrief = brief || title || "Interactive Product Experience";
-      const repoInfo = detectRepoMode(repoPath);
-      const effectiveMode = mode || repoInfo.mode;
+      const existingForUpdate = sessionId ? readSession(sessionId) : null;
+      const effectiveBrief = brief || title || existingForUpdate?.brief || "Custom Product Design";
+      const effectiveRepoPath = repoPath || existingForUpdate?.repoPath || null;
+      const repoInfo = detectRepoMode(effectiveRepoPath);
+      const effectiveMode = mode || existingForUpdate?.mode || repoInfo.mode;
       const ledger = loadLedger(dataDir);
-      const resolvedOptions = Array.isArray(options) && options.length > 0 && options[0].system ? options.map((o) => ({ ...o, html: o.html || renderBlueprintHtml(o) })) : synthesizeThreeOptionsFromBrief({
+      const hasBespokeOptions = Array.isArray(options) && options.length > 0;
+      const resolvedOptions = hasBespokeOptions ? hydrateBespokeOptions({
+        options,
+        brief: effectiveBrief,
+        projectType,
+        pageRoute,
+        pageTitle: title,
+        ledger
+      }) : synthesizeThreeOptionsFromBrief({
         brief: effectiveBrief,
         projectType,
         pageRoute,
@@ -32566,12 +32812,15 @@ async function createStudioRuntime({
       const session = {
         version: 2,
         sessionId: sid,
-        createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+        createdAt: existingForUpdate?.createdAt || (/* @__PURE__ */ new Date()).toISOString(),
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
         title: title || effectiveBrief.slice(0, 56),
         brief: effectiveBrief,
         projectType: resolvedOptions[0]?.projectType || projectType,
-        repoPath: repoPath || null,
+        repoPath: effectiveRepoPath,
         mode: effectiveMode,
+        authoredBy: hasBespokeOptions ? "agent" : "starter-template",
+        generationStatus: "ready",
         options: resolvedOptions,
         selectedOptionId: resolvedOptions[0].id,
         initialSnapshot: resolvedOptions[0].initialSnapshot || {
@@ -32609,21 +32858,58 @@ async function createStudioRuntime({
       };
     },
     async appGetSession({ sessionId } = {}) {
-      let session = readSession(sessionId);
-      if (!session || !session.options?.[0]?.system) {
-        await runtime.openStudio({});
-        session = readSession();
-      }
       const ledger = loadLedger(dataDir);
+      const info = runtime.getBridgeInfo();
+      const recentSessions = listRecentSessions();
+      if (sessionId === "new") {
+        return {
+          content: [{ type: "text", text: "Opened New Design composer." }],
+          structuredContent: {
+            session: null,
+            recentSessions,
+            catalogs: buildCatalogs(),
+            hardVetoes: ledger.hardVetoes,
+            canAutoSpawnConversation: Boolean(
+              process.env.ANTIGRAVITY_LS_ADDRESS && process.env.ANTIGRAVITY_CSRF_TOKEN
+            ),
+            previewUrl: info?.previewUrl,
+            sseUrl: info?.sseUrl
+          }
+        };
+      }
+      const session = readSession(sessionId);
+      if (!session || !session.options?.[0]?.system) {
+        return {
+          content: [{ type: "text", text: "No active session yet; ready for New Design brief." }],
+          structuredContent: {
+            session: null,
+            recentSessions,
+            catalogs: buildCatalogs(),
+            hardVetoes: ledger.hardVetoes,
+            canAutoSpawnConversation: Boolean(
+              process.env.ANTIGRAVITY_LS_ADDRESS && process.env.ANTIGRAVITY_CSRF_TOKEN
+            ),
+            previewUrl: info?.previewUrl,
+            sseUrl: info?.sseUrl
+          }
+        };
+      }
+      if (sessionId && session.sessionId !== latestSessionId) {
+        latestSessionId = session.sessionId;
+        fs6.writeFileSync(latestPtrPath, JSON.stringify({ sessionId: session.sessionId }) + "\n", "utf8");
+      }
       const opt = activeOpt(session);
       const { cssVars, colorSys, typoSys } = computeOptionCssVars(opt);
-      const info = runtime.getBridgeInfo();
       return {
         content: [{ type: "text", text: `Loaded v2 session ${session.sessionId}` }],
         structuredContent: {
           session,
+          recentSessions,
           catalogs: buildCatalogs(),
           hardVetoes: ledger.hardVetoes,
+          canAutoSpawnConversation: Boolean(
+            process.env.ANTIGRAVITY_LS_ADDRESS && process.env.ANTIGRAVITY_CSRF_TOKEN
+          ),
           cssVars,
           contrast: colorSys.contrast,
           scalePx: typoSys.scalePx,
@@ -32631,6 +32917,10 @@ async function createStudioRuntime({
           sseUrl: info?.sseUrl
         }
       };
+    },
+    async appNewSession() {
+      clearLatestPointer();
+      return runtime.appGetSession({ sessionId: "new" });
     },
     async appMutateBlueprint({ sessionId, optionId, action, payload = {} } = {}) {
       const session = readSession(sessionId);
@@ -32682,42 +32972,75 @@ async function createStudioRuntime({
       sessionId,
       optionId,
       scope = "section",
+      projectType = "general",
       sectionId,
-      prompt = ""
+      prompt = "",
+      spawnConversationIfNoChat = false
     } = {}) {
-      const session = readSession(sessionId);
-      if (!session) throw new Error(`Session not found: ${sessionId}`);
       const cleanPrompt = String(prompt || "").trim();
       if (!cleanPrompt) throw new Error("Prompt cannot be empty");
       if (scope === "raw-brief") {
         const ledger = loadLedger(dataDir);
-        session.brief = cleanPrompt;
-        session.title = cleanPrompt.slice(0, 56);
-        session.options = synthesizeThreeOptionsFromBrief({
+        let session2 = sessionId ? readSession(sessionId) : null;
+        const sid = session2?.sessionId || sessionId || `dc-${Date.now()}-${crypto2.randomBytes(3).toString("hex")}`;
+        const starterOptions = synthesizeThreeOptionsFromBrief({
           brief: cleanPrompt,
-          projectType: "general",
+          projectType: projectType || "general",
           ledger
         });
-        session.projectType = session.options[0]?.projectType || "general";
-        session.selectedOptionId = session.options[0].id;
-        session.initialSnapshot = session.options[0].initialSnapshot || session.initialSnapshot;
-        session.locked = false;
-        writeSession(session);
-        if (bridge) bridge.broadcast(buildBroadcastPayload(session, "ui"));
-        const agentPrompt2 = `Regenerate Design Copilot Studio session "${session.sessionId}" for raw brief: "${cleanPrompt}". Compose 3 bespoke, artistic wireframe and navigation options via open_studio.`;
-        const opt = activeOpt(session);
+        const inferredType = starterOptions[0]?.projectType || projectType || "general";
+        session2 = {
+          version: 2,
+          sessionId: sid,
+          createdAt: session2?.createdAt || (/* @__PURE__ */ new Date()).toISOString(),
+          updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+          title: cleanPrompt.slice(0, 56),
+          brief: cleanPrompt,
+          projectType: inferredType,
+          repoPath: session2?.repoPath || null,
+          mode: session2?.mode || "greenfield",
+          authoredBy: "starter-template",
+          generationStatus: "generating",
+          options: starterOptions,
+          selectedOptionId: starterOptions[0].id,
+          initialSnapshot: starterOptions[0].initialSnapshot,
+          locked: false
+        };
+        const agentPrompt2 = buildCreativeDirectorAgentPrompt({
+          sessionId: sid,
+          brief: cleanPrompt,
+          projectType: inferredType,
+          hardVetoes: ledger.hardVetoes
+        });
+        let spawnedConversationId = null;
+        if (spawnConversationIfNoChat) {
+          spawnedConversationId = await trySpawnAntigravityConversation({
+            title: `Design Copilot: ${cleanPrompt.slice(0, 44)}`,
+            promptText: agentPrompt2
+          });
+          if (spawnedConversationId) {
+            session2.spawnedConversationId = spawnedConversationId;
+          }
+        }
+        writeSession(session2);
+        if (bridge) bridge.broadcast(buildBroadcastPayload(session2, "ui"));
+        const opt = activeOpt(session2);
         const { cssVars: cssVars2, colorSys: colorSys2 } = computeOptionCssVars(opt);
         return {
           content: [{ type: "text", text: agentPrompt2 }],
           structuredContent: {
-            session,
+            session: session2,
+            recentSessions: listRecentSessions(),
             cssVars: cssVars2,
             contrast: colorSys2.contrast,
             agentPrompt: agentPrompt2,
+            spawnedConversationId,
             handledByLocalLlm: false
           }
         };
       }
+      const session = readSession(sessionId);
+      if (!session) throw new Error(`Session not found: ${sessionId}`);
       const idx = session.options.findIndex((o) => o.id === (optionId || session.selectedOptionId));
       const targetOpt = session.options[idx >= 0 ? idx : 0];
       const sec = targetOpt.page.sections.find((s) => s.id === sectionId) || targetOpt.page.sections[0];
@@ -32957,20 +33280,53 @@ function createMcpServer(runtime) {
     },
     async (args) => runtime.getTasteProfile(args || {})
   );
+  const bespokeSectionSchema = external_exports.object({
+    id: external_exports.string().optional(),
+    kind: external_exports.string().describe("Section kind, e.g. navigation, hero-stage, interactive-simulator, signal-ribbon, filter-command-bar, data-workbench, feature-atelier, comparison-matrix, story-proof-band, guided-form, empty-onboarding, editorial-footer"),
+    label: external_exports.string().optional().describe("Plain-English section name shown in Studio"),
+    variant: external_exports.string().optional(),
+    props: external_exports.record(external_exports.any()).optional(),
+    customHtml: external_exports.string().optional().describe("Bespoke HTML fragment styled strictly with var(--dc-*) tokens and .dc-* classes"),
+    variantsHtml: external_exports.array(external_exports.string()).optional().describe("2-3 alternative bespoke HTML layouts for this section so Try Layout cycles cleanly")
+  });
+  const bespokeOptionSchema = external_exports.object({
+    id: external_exports.string().optional(),
+    label: external_exports.string().describe("Plain-English direction title tailored to this product"),
+    brandMark: external_exports.string().optional(),
+    whyItWorks: external_exports.array(external_exports.string()).optional().describe("2 plain-English mentor notes explaining why this architecture fits"),
+    navPreset: external_exports.string().optional().describe("floating-dock | editorial-spine | curtain-monogram | command-portal | contextual-morph | split-rail | minimal-horizon"),
+    gridPreset: external_exports.string().optional().describe("asymmetric-editorial | spatial-canvas | modular-bento | split-workbench | swiss-12-col | manuscript-spine"),
+    typoPreset: external_exports.string().optional().describe("editorial-contrast | architectural-grotesque | poster-expressive | precision-mono-accent | warm-literary | kinetic-condensed"),
+    colorPreset: external_exports.string().optional().describe("split-terracotta-slate | achromatic-obsidian-signal | analogous-forest-stone | monochromatic-ink | complementary-cobalt-ochre | triadic-atelier | ivory-espresso | midnight-mineral"),
+    brandPreset: external_exports.string().optional().describe("avant-garde-stage | editorial-authority | tactile-human-craft | precision-instrument | guided-story-flow"),
+    color: external_exports.record(external_exports.any()).optional(),
+    typography: external_exports.record(external_exports.any()).optional(),
+    brandStory: external_exports.record(external_exports.any()).optional(),
+    inferredSiteMap: external_exports.array(
+      external_exports.object({
+        route: external_exports.string(),
+        title: external_exports.string().optional(),
+        role: external_exports.string().optional(),
+        compositionNote: external_exports.string().optional()
+      })
+    ).optional(),
+    sections: external_exports.array(bespokeSectionSchema).optional()
+  });
   K3(
     server,
     "open_studio",
     {
       title: "Design Copilot",
-      description: "Open Design Copilot Studio from a raw product brief with 3 full-styled options differing in wireframe sections, navigation choreography, typography, color harmony, and storytelling posture.",
+      description: "Open or update Design Copilot Studio with 3 bespoke, from-scratch UI/UX options tailored to the user brief (menu placement, spatial grid, typography, OKLCH color harmony, human copywriting, and bespoke HTML sections).",
       inputSchema: {
-        sessionId: external_exports.string().optional(),
+        sessionId: external_exports.string().optional().describe("Pass existing sessionId when fulfilling a Studio Generate 3 prompt"),
         brief: external_exports.string().optional().describe("Raw product or page brief"),
         title: external_exports.string().optional(),
         projectType: external_exports.string().optional(),
         repoPath: external_exports.string().optional(),
         pageRoute: external_exports.string().optional(),
-        mode: external_exports.enum(["greenfield", "existing-repo"]).optional()
+        mode: external_exports.enum(["greenfield", "existing-repo"]).optional(),
+        options: external_exports.array(bespokeOptionSchema).optional().describe("3 bespoke from-scratch options authored by the coding agent")
       },
       _meta: {
         ui: { resourceUri: APP_URI, visibility: ["model", "app"] },
@@ -33056,16 +33412,28 @@ function createMcpServer(runtime) {
     async (args) => runtime.appMutateBlueprint(args)
   );
   server.registerTool(
+    "app_new_session",
+    {
+      title: "Reset to New Design Composer",
+      description: "Internal app tool to clear active pointer and open the fresh New Design composer.",
+      inputSchema: {},
+      _meta: APP_ONLY_META
+    },
+    async () => runtime.appNewSession()
+  );
+  server.registerTool(
     "app_submit_prompt",
     {
       title: "Submit Raw Brief or Per-Section Prompt",
       description: "Internal app tool to reshape the page or a selected section from natural language.",
       inputSchema: {
-        sessionId: external_exports.string(),
+        sessionId: external_exports.string().optional(),
         optionId: external_exports.string().optional(),
         scope: external_exports.enum(["raw-brief", "section"]),
+        projectType: external_exports.string().optional(),
         sectionId: external_exports.string().optional(),
-        prompt: external_exports.string()
+        prompt: external_exports.string(),
+        spawnConversationIfNoChat: external_exports.boolean().optional()
       },
       _meta: APP_ONLY_META
     },

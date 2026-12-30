@@ -2,6 +2,7 @@ export interface StudioTransport {
   isMcpApp: boolean;
   canSendMessage: boolean;
   getSession(sessionId?: string): Promise<any>;
+  newSession(): Promise<any>;
   mutateBlueprint(payload: any): Promise<any>;
   submitPrompt(payload: any): Promise<any>;
   lockDesign(sessionId: string): Promise<any>;
@@ -107,11 +108,14 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     selectedSectionId: null as string | null,
     addSectionKind: 'interactive-simulator',
     draftBrief: null as string | null,
+    newProjectBrief: '',
+    newProjectType: 'general',
     draftSectionPrompt: '',
     previewScrollY: 0,
     pendingScrollToSection: false,
     liveToast: '',
     session: null,
+    recentSessions: [] as any[],
     catalogs: null,
     hardVetoes: [],
     cssVars: {},
@@ -119,10 +123,56 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     scalePx: null,
     previewUrl: '',
     pendingVeto: null,
+    pendingAgentBriefPrompt: '',
+    agentDispatchedAutomatically: false,
     pendingLockChatText: '',
     statusNote: '',
     busy: false,
   };
+
+  let pollTimer: any = null;
+
+  function stopGenerationPoller() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
+  function syncGenerationPoller() {
+    if (state.session?.generationStatus !== 'generating') {
+      stopGenerationPoller();
+      return;
+    }
+    if (pollTimer) return;
+    let ticks = 0;
+    const watchingSid = state.session.sessionId;
+    pollTimer = setInterval(async () => {
+      ticks++;
+      if (ticks > 100 || state.session?.sessionId !== watchingSid) {
+        stopGenerationPoller();
+        return;
+      }
+      try {
+        const latest = await transport.getSession(watchingSid);
+        if (
+          latest?.session &&
+          (latest.session.authoredBy === 'agent' || latest.session.generationStatus === 'ready')
+        ) {
+          stopGenerationPoller();
+          state.session = latest.session;
+          state.recentSessions = latest.recentSessions || state.recentSessions;
+          state.cssVars = latest.cssVars || state.cssVars;
+          state.contrast = latest.contrast || state.contrast;
+          state.scalePx = latest.scalePx || state.scalePx;
+          state.pendingAgentBriefPrompt = '';
+          state.viewMode = 'compare';
+          state.liveToast = '3 bespoke AI designs ready';
+          render();
+        }
+      } catch {}
+    }, 1800);
+  }
 
   function activeOption() {
     if (!state.session) return null;
@@ -213,33 +263,63 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     }
   }
 
-  async function submitRawBrief(briefText: string) {
-    if (!state.session || !briefText.trim()) return;
+  async function startFreshComposer() {
+    stopGenerationPoller();
+    try {
+      const payload = await transport.newSession();
+      state.session = null;
+      state.recentSessions = payload?.recentSessions || state.recentSessions;
+      state.pendingAgentBriefPrompt = '';
+      state.pendingLockChatText = '';
+      state.pendingVeto = null;
+      state.draftBrief = null;
+      state.liveToast = '';
+      state.statusNote = '';
+      render();
+    } catch (err: any) {
+      state.statusNote = `Reset error: ${err?.message || String(err)}`;
+      render();
+    }
+  }
+
+  async function submitRawBrief(briefText: string, projectTypeOverride?: string, createFreshId = false) {
+    if (!briefText.trim()) return;
     state.busy = true;
-    state.statusNote = 'Synthesizing 3 tailored directions...';
-    renderDrawerOnly();
+    state.statusNote = 'Sending brief to your Antigravity agent...';
+    render();
     try {
       const res = await transport.submitPrompt({
-        sessionId: state.session.sessionId,
+        sessionId: createFreshId ? undefined : state.session?.sessionId,
         scope: 'raw-brief',
+        projectType: projectTypeOverride || state.session?.projectType || state.newProjectType || 'general',
         prompt: briefText.trim(),
+        spawnConversationIfNoChat: !transport.canSendMessage,
       });
       if (res?.session) {
         state.session = res.session;
+        state.recentSessions = res.recentSessions || state.recentSessions;
         state.cssVars = res.cssVars || state.cssVars;
         state.contrast = res.contrast || state.contrast;
         state.draftBrief = null;
+        state.newProjectBrief = '';
         state.selectedSectionId = null;
         state.previewScrollY = 0;
         state.pendingVeto = null;
         state.pendingLockChatText = '';
         state.viewMode = 'compare';
-        state.liveToast = 'Generated 3 fresh directions. Click any card to customize it.';
         state.statusNote = '';
       }
-      if (res?.agentPrompt && transport.canSendMessage) {
-        await transport.sendChatMessage(res.agentPrompt);
+
+      let dispatched = Boolean(res?.spawnedConversationId);
+      if (!dispatched && res?.agentPrompt) {
+        dispatched = await transport.sendChatMessage(res.agentPrompt);
       }
+      state.agentDispatchedAutomatically = dispatched;
+      state.pendingAgentBriefPrompt = res?.agentPrompt || '';
+      state.liveToast = dispatched
+        ? 'Antigravity agent is crafting 3 bespoke options...'
+        : 'Copy prompt below into chat to generate bespoke AI options';
+      syncGenerationPoller();
     } catch (err: any) {
       state.statusNote = `Brief error: ${err?.message || String(err)}`;
     } finally {
@@ -334,11 +414,12 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
   }
 
   function ensureShellMounted() {
-    let shell = root.querySelector<HTMLElement>('.studio-shell');
+    let shell = root.querySelector<HTMLElement>('.studio-shell[data-shell-kind="workspace"]');
     if (!shell) {
       root.innerHTML = '';
       shell = document.createElement('div');
       shell.className = 'studio-shell';
+      shell.setAttribute('data-shell-kind', 'workspace');
       shell.innerHTML = `
         <header class="studio-topbar" id="dc-topbar"></header>
         <div class="studio-workspace" id="dc-workspace">
@@ -354,9 +435,126 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     return shell;
   }
 
+  function renderNewDesignComposer() {
+    root.innerHTML = '';
+    const shell = document.createElement('div');
+    shell.className = 'studio-shell';
+    shell.setAttribute('data-shell-kind', 'composer');
+    const domainTypes = [
+      { id: 'general', label: 'Web App / Product' },
+      { id: 'consumer_web', label: 'Store / Brand Site' },
+      { id: 'dashboard', label: 'Analytics / Dashboard' },
+      { id: 'ai_workspace', label: 'Developer / AI Tool' },
+      { id: 'creative_web', label: 'Editorial / Docs' },
+    ];
+
+    shell.innerHTML = `
+      <header class="studio-topbar">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <strong style="font-size:13.5px;">Design Copilot Studio</strong>
+          <span class="studio-badge">New Design</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${
+            transport.isMcpApp && state.previewUrl
+              ? `<button class="btn" id="btn-popout-new">Pop Out</button>`
+              : ''
+          }
+        </div>
+      </header>
+      <main class="new-design-stage">
+        <form class="new-design-card" id="dc-new-design-form">
+          <div>
+            <h1 style="font-size:19px;font-weight:600;margin-bottom:4px;">What are you building?</h1>
+            <p style="color:var(--dc-host-fg-2);font-size:12.5px;">
+              Describe your app, audience, and what people need to do on this screen. Your Antigravity agent will design 3 bespoke options from scratch.
+            </p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${domainTypes
+              .map(
+                (dt) =>
+                  `<button type="button" class="btn" data-new-ptype="${esc(dt.id)}" data-active="${state.newProjectType === dt.id}">${esc(dt.label)}</button>`
+              )
+              .join('')}
+          </div>
+          <textarea class="brief-textarea" id="dc-new-brief-area" placeholder="Example: A neighborhood bicycle repair workshop with upfront tune-up pricing, turnaround times, and same-week slot booking..." aria-label="Describe what you are building">${esc(state.newProjectBrief)}</textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:11.5px;color:var(--dc-host-fg-3);">Uses your active Antigravity chat model with zero extra API keys.</span>
+            <button class="btn btn-accent" type="submit" style="height:34px;padding:0 16px;" ${state.busy ? 'disabled' : ''}>
+              ${state.busy ? 'Starting...' : 'Design 3 Options with AI →'}
+            </button>
+          </div>
+          ${state.statusNote ? `<div class="status-note">${esc(state.statusNote)}</div>` : ''}
+        </form>
+        ${
+          state.recentSessions?.length > 0
+            ? `<div class="recent-sessions-box">
+                <div class="kicker-label">Or resume a recent local session</div>
+                ${state.recentSessions
+                  .map(
+                    (rs: any) => `
+                  <button type="button" class="recent-session-row" data-resume-sid="${esc(rs.sessionId)}">
+                    <div style="min-width:0;">
+                      <div style="font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(rs.brief || rs.title)}</div>
+                      <div style="font-size:11px;color:var(--dc-host-fg-3);">${esc(rs.projectType)}</div>
+                    </div>
+                    <span class="studio-badge">${rs.authoredBy === 'agent' ? 'AI Bespoke' : 'Starter'}</span>
+                  </button>`
+                  )
+                  .join('')}
+              </div>`
+            : ''
+        }
+      </main>
+    `;
+
+    root.appendChild(shell);
+
+    const area = shell.querySelector<HTMLTextAreaElement>('#dc-new-brief-area');
+    area?.addEventListener('input', () => {
+      state.newProjectBrief = area.value;
+    });
+    shell.querySelectorAll<HTMLElement>('[data-new-ptype]').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.newProjectType = b.getAttribute('data-new-ptype') || 'general';
+        renderNewDesignComposer();
+      });
+    });
+    shell.querySelector('#dc-new-design-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitRawBrief(area?.value || state.newProjectBrief, state.newProjectType, true);
+    });
+    shell.querySelectorAll<HTMLElement>('[data-resume-sid]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const sid = b.getAttribute('data-resume-sid') || undefined;
+        if (!sid) return;
+        const loaded = await transport.getSession(sid);
+        if (loaded?.session) {
+          state.session = loaded.session;
+          state.recentSessions = loaded.recentSessions || state.recentSessions;
+          state.cssVars = loaded.cssVars || {};
+          state.contrast = loaded.contrast || null;
+          state.scalePx = loaded.scalePx || null;
+          state.viewMode = 'compare';
+          syncGenerationPoller();
+          render();
+        }
+      });
+    });
+    shell.querySelector('#btn-popout-new')?.addEventListener('click', () => {
+      if (state.previewUrl) transport.openExternalPreview(state.previewUrl);
+    });
+  }
+
   function render() {
-    if (!state.session || !state.catalogs) {
+    if (!state.catalogs) {
       root.innerHTML = `<div style="padding:24px;color:var(--dc-host-fg-2);">Loading Design Copilot Studio...</div>`;
+      return;
+    }
+
+    if (!state.session) {
+      renderNewDesignComposer();
       return;
     }
 
@@ -377,11 +575,15 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
 
     const topbar = shell.querySelector<HTMLElement>('#dc-topbar')!;
     topbar.innerHTML = `
-      <form class="brief-form" id="dc-brief-form">
-        <input class="text-input" id="dc-brief-input" type="text" value="${esc(briefVal)}" placeholder="Describe your app or website idea..." aria-label="Raw product brief" />
-        <button class="btn btn-accent" type="submit">Generate 3</button>
-      </form>
+      <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:260px;max-width:650px;">
+        <button class="btn" id="btn-new-design" type="button" title="Start a fresh design from scratch">+ New Design</button>
+        <form class="brief-form" id="dc-brief-form" style="max-width:none;">
+          <input class="text-input" id="dc-brief-input" type="text" value="${esc(briefVal)}" placeholder="Describe your app or website idea..." aria-label="Raw product brief" />
+          <button class="btn btn-accent" type="submit">Generate 3</button>
+        </form>
+      </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span class="studio-badge" title="Generation provenance">${state.session.authoredBy === 'agent' ? 'AI Bespoke' : state.session.generationStatus === 'generating' ? 'Waiting for AI...' : 'Starter Wireframe'}</span>
         ${
           state.liveToast
             ? `<span class="live-toast-pill" title="${esc(state.liveToast)}">${esc(state.liveToast)}</span>`
@@ -410,8 +612,37 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     workspace.setAttribute('data-drawer', effectiveDrawerOpen ? 'open' : 'closed');
 
     const focusSlot = shell.querySelector<HTMLElement>('#dc-focus-bar-slot')!;
-    focusSlot.innerHTML = !isCompare
-      ? `<div class="focus-canvas-bar">
+    const syncBannerHtml =
+      state.session.generationStatus === 'generating'
+        ? `<div class="agent-sync-banner">
+            <div>
+              <strong>${
+                state.agentDispatchedAutomatically
+                  ? 'Your Antigravity agent is crafting 3 bespoke options from scratch...'
+                  : 'Ready for your Antigravity chat agent to design 3 bespoke options'
+              }</strong>
+              <span style="color:var(--dc-host-fg-2);margin-left:6px;">
+                ${
+                  state.agentDispatchedAutomatically
+                    ? 'Starter layout shown meanwhile. This window updates live automatically as soon as open_studio runs.'
+                    : 'Paste the prompt into an Antigravity chat tab. This window watches live and auto-updates when open_studio runs.'
+                }
+              </span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              ${
+                state.pendingAgentBriefPrompt
+                  ? `<button class="btn btn-accent" type="button" id="btn-copy-agent-brief" style="height:26px;">Copy Prompt for Chat</button>`
+                  : ''
+              }
+            </div>
+          </div>`
+        : '';
+
+    focusSlot.innerHTML =
+      syncBannerHtml +
+      (!isCompare
+        ? `<div class="focus-canvas-bar">
           <nav class="proto-picker" aria-label="Switch direction">
             ${state.session.options
               .map(
@@ -441,7 +672,18 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
             }
           </div>
         </div>`
-      : '';
+        : '');
+
+    shell.querySelector('#btn-new-design')?.addEventListener('click', () => {
+      startFreshComposer();
+    });
+    shell.querySelector('#btn-copy-agent-brief')?.addEventListener('click', async () => {
+      if (state.pendingAgentBriefPrompt && navigator.clipboard) {
+        await navigator.clipboard.writeText(state.pendingAgentBriefPrompt);
+        state.liveToast = 'Copied prompt. Paste in chat; Studio will auto-update.';
+        render();
+      }
+    });
 
     const briefInput = shell.querySelector<HTMLInputElement>('#dc-brief-input');
     briefInput?.addEventListener('input', () => {
@@ -659,8 +901,11 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
       const sections = opt.page.sections || [];
       const secIdx = sections.findIndex((s: any) => s.id === sec.id);
       const spec = cats.sectionCatalog.find((c: any) => c.kind === sec.kind);
-      const variants: string[] = spec?.variants || [sec.variant];
-      const varPos = Math.max(0, variants.indexOf(sec.variant)) + 1;
+      const hasBespokeVars = Array.isArray(sec.variantsHtml) && sec.variantsHtml.length > 1;
+      const totalVars = hasBespokeVars ? sec.variantsHtml.length : (spec?.variants || [sec.variant]).length;
+      const varPos = hasBespokeVars
+        ? ((sec.variantIdx || 0) % sec.variantsHtml.length) + 1
+        : Math.max(0, (spec?.variants || [sec.variant]).indexOf(sec.variant)) + 1;
 
       html += `
         <div class="section-inspector-box">
@@ -672,7 +917,7 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
             <span class="studio-badge">${esc(friendlyVariant(sec.variant))}</span>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
-            <button class="btn btn-accent" id="sec-variant" style="flex:1;" title="Switch between layouts for this section">Try layout ${varPos}/${variants.length} ↻</button>
+            <button class="btn btn-accent" id="sec-variant" style="flex:1;" title="Switch between layouts for this section">Try layout ${varPos}/${totalVars} ↻</button>
             <button class="btn" id="sec-up" title="Move section up" ${secIdx <= 0 ? 'disabled' : ''}>↑</button>
             <button class="btn" id="sec-down" title="Move section down" ${secIdx >= sections.length - 1 ? 'disabled' : ''}>↓</button>
             <button class="btn" id="sec-del" title="Remove section" ${sections.length <= 1 ? 'disabled' : ''}>Remove</button>
@@ -1377,13 +1622,15 @@ export function createStudioController(root: HTMLElement, transport: StudioTrans
     async load(sessionId?: string) {
       const payload = await transport.getSession(sessionId);
       if (payload) {
-        state.session = payload.session;
+        state.session = payload.session || null;
+        state.recentSessions = payload.recentSessions || [];
         state.catalogs = payload.catalogs;
         state.hardVetoes = payload.hardVetoes || [];
         state.cssVars = payload.cssVars || {};
         state.contrast = payload.contrast || null;
         state.scalePx = payload.scalePx || null;
         state.previewUrl = payload.previewUrl || '';
+        syncGenerationPoller();
         render();
       }
     },
